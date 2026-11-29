@@ -25,7 +25,10 @@ export function validateBrowserPlan(plan,inventory){
   ensure(Array.isArray(c.steps)&&c.steps.length<=10&&(c.kind!=='interaction'||c.steps.length>0),'invalid actions');
   for(const a of c.steps)ensure(['click','select','fill'].includes(a.action)&&text(a.selector)&&(a.action==='click'||typeof a.value==='string'),'invalid action');
   ensure(Array.isArray(c.checks)&&c.checks.length>0&&c.checks.length<=40,'essential checks required');
-  for(const k of c.checks)ensure(text(k.selector)&&(k.textIncludes===undefined||text(k.textIncludes)),'invalid essential check');
+  for(const k of c.checks){
+   ensure(text(k.selector)&&(k.textIncludes===undefined||text(k.textIncludes)),'invalid essential check');
+   if(k.spatial!==undefined)ensure(k.spatial!==null&&typeof k.spatial==='object'&&!Array.isArray(k.spatial)&&k.spatial.mode==='scroll-x'&&text(k.spatial.containerSelector)&&k.spatial.containerSelector.length<=512&&Object.keys(k.spatial).every(x=>['mode','containerSelector'].includes(x)),'invalid explicit scroll spatial policy');
+  }
   ensure(c.kind!=='interaction'||c.checks.some(k=>text(k.textIncludes)),'interaction needs a textual outcome assertion');
   if(c.semanticProbes!==undefined)validateSemanticProbes(c.semanticProbes);
  }

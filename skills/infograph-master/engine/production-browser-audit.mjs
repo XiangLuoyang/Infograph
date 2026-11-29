@@ -1,5 +1,6 @@
 // Trusted standalone HTML only; offline browser is not a hostile-code sandbox.
 import {chromium} from 'playwright';
+import {inspectEssential} from './essential-spatial.mjs';
 import {inspectVmiRuntime,validateVmiRuntimePlan} from './vmi-runtime-qa.mjs';
 import {evaluateSemanticProbe} from './runtime-semantic-probes.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -21,18 +22,6 @@ function layoutAudit(){
   }catch{issues.push({kind:'svg-bounds-unavailable',id:svg.id||'svg-'+index})}
  }
  return issues;
-}
-function inspectEssential(el){
- const r=el.getBoundingClientRect(),cs=getComputedStyle(el),issues=[];
- if(!el.getClientRects().length||r.width<=0||r.height<=0||cs.visibility!=='visible'||Number(cs.opacity)===0)issues.push('not-visible');
- if(r.left< -2||r.right>innerWidth+2)issues.push('outside-horizontal-viewport');
- for(let p=el.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){
-  const s=getComputedStyle(p),b=p.getBoundingClientRect();
-  if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)===0)issues.push('hidden-ancestor');
-  if(['hidden','clip'].includes(s.overflowX)&&(r.left<b.left-2||r.right>b.right+2))issues.push('clipped-x');
-  if(['hidden','clip'].includes(s.overflowY)&&(r.top<b.top-2||r.bottom>b.bottom+2))issues.push('clipped-y');
- }
- return {issues:[...new Set(issues)],text:String(el.innerText??el.textContent??'').slice(0,4000),bounds:[r.x,r.y,r.width,r.height]};
 }
 async function inspectIntegration(page,viewport,c,rt,lifecycle){
  const results=[];
@@ -111,7 +100,7 @@ export async function auditProductionHTML(file,plan,dir,{trusted=false,integrati
      const loc=page.locator(k.selector);
      if(await loc.count()!==1){issues.push({kind:'essential-target-not-unique',selector:k.selector});continue}
      await loc.waitFor({state:'visible',timeout:2500}).catch(()=>{});
-     const observed=await loc.evaluate(inspectEssential);observations.push({selector:k.selector,...observed});
+     const observed=await loc.evaluate(inspectEssential,k.spatial??null);observations.push({selector:k.selector,...observed});
      for(const kind of observed.issues)issues.push({kind,selector:k.selector});
      if(k.textIncludes!==undefined&&!observed.text.includes(k.textIncludes))issues.push({kind:'outcome-mismatch',selector:k.selector});
     }

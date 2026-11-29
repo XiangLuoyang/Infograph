@@ -1,3 +1,4 @@
+import {reviewFixture} from './test-review-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -14,6 +15,7 @@ const call=(args,ok=true)=>{const r=spawnSync(process.execPath,[cli,...args],{en
 const save=(name,v)=>{const p=join(dir,name);writeFileSync(p,JSON.stringify(v));return p};
 const run=join(dir,'run'),rev=1;
 const plan={revision:rev,purpose:'monitor',opportunities:{revision:rev,inventory:[{id:'s',page:'p',ref:'fixture'}],slices:[{id:'s',revision:rev,task:'compare',relation:'constraint',ref:'fixture',selectedFamily:'mechanism',rationale:'synthetic',rendererPlan:'SVG',candidates:['bar','mechanism'],mechanism:'selected',mechanismRef:'fixture',evidenceBoundary:'qualitative',expression:'none'}]},quality:{revision:rev,purpose:'monitor',substantial:true,multiRoute:false,mixedModes:false,semanticInteraction:false,richScene:false,areas:Array.from({length:6},(_,i)=>({id:'QD0'+(i+1),applicable:i===5,reason:'synthetic',design:{revision:rev,status:'pass',ref:'fixture'}}))},execution:{revision:rev,purpose:'monitor',substantial:true,records:[...new Set(rules.flatMap(g=>g.requires))].map(key=>({key,revision:rev,status:'pass',ref:'fixture'}))}};
+plan.browserContract=reviewFixture(plan.opportunities.inventory);
 try{
  call(['start-workflow','create',source,run]);
  const task=call(['task',run,'production-plan']);

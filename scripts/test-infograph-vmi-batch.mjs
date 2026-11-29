@@ -1,3 +1,4 @@
+import {reviewFixture} from './test-review-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -16,6 +17,7 @@ const call=(args,ok=true)=>{const r=spawnSync(process.execPath,[cli,...args],{en
 const save=(name,v)=>{const p=join(dir,name);writeFileSync(p,JSON.stringify(v));return p};
 const selected=['s1','s2'],revision=1;
 const plan={revision,purpose:'monitor',opportunities:{revision,inventory:selected.map(id=>({id,page:'p',ref:'fixture'})),slices:selected.map(id=>({id,revision,task:'compare',relation:'constraint',ref:'fixture',selectedFamily:'mechanism',rationale:'synthetic',rendererPlan:'SVG',candidates:['bar','mechanism'],mechanism:'selected',mechanismRef:'fixture',evidenceBoundary:'qualitative',expression:'none'}))},quality:{revision,purpose:'monitor',substantial:true,multiRoute:false,mixedModes:false,semanticInteraction:false,richScene:false,areas:Array.from({length:6},(_,i)=>({id:'QD0'+(i+1),applicable:i===5,reason:'synthetic',design:{revision,status:'pass',ref:'fixture'}}))},execution:{revision,purpose:'monitor',substantial:true,records:[...new Set(rules.flatMap(g=>g.requires))].map(key=>({key,revision,status:'pass',ref:'fixture'}))}};
+plan.browserContract=reviewFixture(plan.opportunities.inventory);
 const addition={query:'synthetic provenance fixture',evidenceRef:'fixture:existing-source',verificationNotes:'test clone, not new real-world research',graph:{...structuredClone(objects[0]),id:'synthetic-local-object'}};
 // The studio fixture alone deliberately leaves open discovery unresolved. Add two
 // explicitly synthetic exact-match graphs in distinct domains for ready-scene tests.
@@ -85,7 +87,7 @@ try{
  call(['retry-vmi',fixed,save('already-good.json',patch('s2',{reviews:[]})),badDest],false);
  // Explicit fallback replans only failed static scenes; successful scene and inventory survive.
  const replacement={sliceId:'s2',family:'bar',rendererPlan:'host SVG chart',reason:'synthetic compiler failure, previously compared plain representation',evidenceRef:'fixture:plain-comparison',semanticPreservation:'retain source constraint and comparison in the replacement',limitations:'qualitative mechanism detail lost; no claim of physical simulation'};
- const fallbackSpec={revision:2,replacements:[replacement],quality:structuredClone(plan.quality),execution:structuredClone(plan.execution),globalReviews:[]};
+ const fallbackSpec={revision:2,replacements:[replacement],quality:structuredClone(plan.quality),execution:structuredClone(plan.execution),globalReviews:[],browserContract:structuredClone(plan.browserContract)};
  fallbackSpec.quality.revision=2;fallbackSpec.quality.areas.forEach(a=>a.design.revision=2);
  fallbackSpec.execution.revision=2;fallbackSpec.execution.records.forEach(r=>{r.revision=2;r.ref='synthetic reassessment'});
  assert.throws(()=>prepareVmiFallback(plan,exploration,lockedInput,open,selected,fallbackSpec),/resolved discovery/);

@@ -1,3 +1,4 @@
+import {reviewFixture} from './test-review-fixture.mjs';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -17,6 +18,7 @@ const quality={revision:rev,purpose:'monitor',substantial:true,multiRoute:false,
 const opp={revision:rev,inventory:[{id:'s',page:'p',ref:'fixture:source'}],slices:[{id:'s',revision:rev,task:'compare',relation:'rank',ref:'fixture:source',selectedFamily:'bar',rationale:'common scale',rendererPlan:'SVG',candidates:['bar','dot'],mechanism:'none',expression:'none'}]};
 const execution={revision:rev,purpose:'monitor',substantial:true,records:[...new Set(rules.flatMap(g=>g.requires))].map(key=>({key,revision:rev,status:'pass',ref:'fixture:'+key}))};
 const plan={revision:rev,purpose:'monitor',quality,opportunities:opp,execution};
+plan.browserContract=reviewFixture(plan.opportunities.inventory);
 try{
  const run=join(dir,'create');call(['start-workflow','create',source,run]);
  assert.equal(call(['status',run]).next,'production-plan');

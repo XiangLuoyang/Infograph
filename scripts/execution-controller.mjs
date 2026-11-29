@@ -5,6 +5,8 @@ import {prepareReconstruction,planReconstruction} from '../skills/infograph-mast
 import {readFileSync} from 'node:fs';
 import {compileArtDirections,selectArtDirection,artDirectionCSS} from '../skills/infograph-master/engine/art-direction-production.mjs';
 import {sceneInputs,hasVmiPreview,MAX_SCENES} from './execution-vmi.mjs';
+import {compileReviewContract} from '../skills/infograph-master/engine/review-contract.mjs';
+import {validateBrowserPlan} from './execution-artifact.mjs';
 import {specialistRequirements,runSpecialists} from './execution-specialists.mjs';
 const rules=JSON.parse(readFileSync(new URL('../skills/infograph-master/references/execution-gates.json',import.meta.url),'utf8'));
 const artPresets=JSON.parse(readFileSync(new URL('../skills/infograph-master/engine/art-directions.json',import.meta.url),'utf8'));
@@ -77,7 +79,8 @@ export function evaluateProduction(stage,input,run,prior){
   if(!gates.buildEligible)blockers.push('execution-gates');
   if(new Set(opportunities.inventory.map(s=>s.page)).size>1&&!quality.multiRoute)blockers.push('multi-route quality context required');
   if(selectedMechanisms.length>MAX_SCENES)blockers.push('VMI batch exceeds eight scenes; split scope');
-  return {revision,purpose,selectedMechanisms,...(fallbacks.length?{fallbacks}:{}),specialists:specialistRequirements(quality,opportunities),opportunity,depth,gates,...(artDirection?{artDirection}:{}),blockers,designEligible:blockers.length===0,releaseAuthorized:false,scope:'structural audit of authored inputs, not factual or aesthetic verification'};
+  const browserContract=input.browserContract===undefined?undefined:compileReviewContract(input.browserContract,specialistRequirements(quality,opportunities).inventory,validateBrowserPlan);
+  return {revision,purpose,selectedMechanisms,...(browserContract?{browserContract}:{}),...(fallbacks.length?{fallbacks}:{}),specialists:specialistRequirements(quality,opportunities),opportunity,depth,gates,...(artDirection?{artDirection}:{}),blockers,designEligible:blockers.length===0,releaseAuthorized:false,scope:'structural audit of authored inputs, not factual or aesthetic verification'};
  }
  throw Error('unknown production stage');
 }

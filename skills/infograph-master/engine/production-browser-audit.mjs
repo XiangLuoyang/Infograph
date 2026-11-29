@@ -1,3 +1,4 @@
+import {artScopeVerdict} from './browser-failure-attribution.mjs';
 // Trusted standalone HTML only; offline browser is not a hostile-code sandbox.
 import {chromium} from 'playwright';
 import {compileTransitionPlan,observeTransition,evaluateTransition} from './interaction-transitions.mjs';
@@ -42,7 +43,7 @@ async function inspectIntegration(page,viewport,c,rt,lifecycle){
   }
   const stylesheet=await activeCSS('ART',rt.art.css);
   const styleApplied=stylesheet&&actual.visible&&actual.background===rgb(rt.art.palette.canvas)&&actual.color===rgb(rt.art.palette.text);
-  return {ok:styleApplied&&!outside.length&&!unresolved.length,blocked:styleApplied&&!outside.length&&unresolved.length>0,...actual,scoped:outside.length===0&&unresolved.length===0,stylesheet,styleApplied,unresolved,outside};
+  return {...artScopeVerdict({styleApplied,unresolved,outside}),...actual,scoped:outside.length===0&&unresolved.length===0,stylesheet,styleApplied,unresolved,outside};
  });
  const tier=rt?.spatial?.tiers.find(t=>viewport.width>=t.minWidth&&viewport.height>=t.minHeight);
  const layout=rt?.spatial?.layouts.find(l=>l.tierId===tier?.id&&l.sliceId===c.sliceId&&l.generated);

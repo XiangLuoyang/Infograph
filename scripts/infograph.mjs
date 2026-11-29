@@ -13,6 +13,7 @@ import {geometryTemplate,geometryLibrary} from '../skills/infograph-master/visua
 import {proposeCompositions,compositionPreview} from '../skills/infograph-master/engine/composition-candidates.mjs';
 import {compileArtDirections,selectArtDirection,artDirectionCSS,artDirectionPreview} from '../skills/infograph-master/engine/art-direction-production.mjs';
 import {semanticTask,submitSemantic,semanticStatus} from './execution-semantic.mjs';
+import {REVIEW_POLICY,requireVerifiedReview} from '../skills/infograph-master/engine/production-review-policy.mjs';
 import {bindArtifact,browserReview,artifactStatus} from './execution-artifact.mjs';
 import {authoringTask,hydrateInput} from './execution-authoring.mjs';
 import {constructVmiPacket} from '../skills/infograph-master/engine/vmi-authoring.mjs';
@@ -191,6 +192,7 @@ async function verifiedDesign(dir){
  for(const stage of stageNames)if(existsSync(join(dir,stage))){const v=await checkStage(dir,stage,run);stages[stage]=v.output;fingerprints[stage]=v.receipt.outputSha256}
  const status=productionStatus(run,stages);
  assert(status.buildEligible===true,'pre-build eligibility required');
+ requireVerifiedReview(run,stages['production-plan']);
  return {status,stages:fingerprints,sourceSha256:run.source.sha256,inventory:stages['production-plan'].specialists.inventory,revision:stages['production-plan'].revision,...(stages['production-plan'].browserContract?{browserContract:stages['production-plan'].browserContract}:{}),...(stages['production-plan'].fallbacks?.length?{fallbacks:stages['production-plan'].fallbacks}:{}),integration:integrationContract(stages)};
 }
 async function forkArtifact(dir,dest){
@@ -255,7 +257,7 @@ async function main(){
   assert(['redesign','create','critique'].includes(task),'task must be redesign, create or critique');
   const source=resolve(sourcePath),dir=resolve(runPath),bytes=read(source),env=await preflight();
   mkdirSync(dir); // parent must exist; never overwrite prior evidence
-  const record={schema:1,task,workflow:cmd==='start-workflow'?'production':'vmi-only',source:{path:source,sha256:hash(bytes),bytes:bytes.length},preflight:env,releaseAuthorized:false,scope:'P0 execution evidence, not design acceptance'};
+  const record={schema:1,task,workflow:cmd==='start-workflow'?'production':'vmi-only',...(cmd==='start-workflow'&&task!=='critique'?{reviewPolicy:REVIEW_POLICY}:{}),source:{path:source,sha256:hash(bytes),bytes:bytes.length},preflight:env,releaseAuthorized:false,scope:'P0 execution evidence, not design acceptance'};
   write(join(dir,'run.json'),record);console.log(JSON.stringify(record,null,2));if(env.status!=='available')process.exitCode=1;return;
  }
  if(cmd==='task'&&args.length===2){
@@ -292,7 +294,7 @@ async function main(){
  if(cmd==='retry'&&args.length===3){await forkRun(resolve(args[0]),args[1],resolve(args[2]));return}
  if(cmd==='integration-task'&&args.length===1){
   const design=await verifiedDesign(resolve(args[0]));
-  console.log(JSON.stringify(integrationTask(design.integration),null,2));return;
+  console.log(JSON.stringify({...integrationTask(design.integration),...(design.browserContract?{browserContract:design.browserContract}:{} )},null,2));return;
  }
  if(cmd==='assemble-artifact'&&args.length===3){
   const design=await verifiedDesign(resolve(args[0])),template=read(resolve(args[1])).toString('utf8'),file=resolve(args[2]);

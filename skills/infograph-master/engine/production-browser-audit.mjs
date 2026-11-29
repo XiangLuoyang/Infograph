@@ -27,17 +27,22 @@ function layoutAudit(){
 }
 async function inspectIntegration(page,viewport,c,rt,lifecycle){
  const results=[];
- const check=async(id,fn)=>{try{const observed=await fn();results.push({id,status:observed.ok?'pass':'fail',observed})}catch(e){results.push({id,status:'fail',observed:{reason:String(e.message??e).slice(0,300)}})}};
+ const check=async(id,fn)=>{try{const observed=await fn();results.push({id,status:observed.ok?'pass':observed.blocked?'blocked':'fail',observed})}catch(e){results.push({id,status:'fail',observed:{reason:String(e.message??e).slice(0,300)}})}};
  const activeCSS=async(id,css)=>{const s=page.locator('style[data-ig-engine='+JSON.stringify(id)+']');return await s.count()===1&&await s.evaluate((e,css)=>e.textContent===css&&Boolean(e.sheet)&&!e.sheet.disabled,css)};
  const rgb=s=>'rgb('+[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)).join(', ')+')';
  if(rt?.art)await check('ART',async()=>{
   const loc=page.locator('[data-ig-art='+JSON.stringify(rt.art.id)+']');
   if(await loc.count()!==1)return {ok:false,reason:'unique art root required'};
   const actual=await loc.evaluate(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color,visible:e.getClientRects().length>0&&getComputedStyle(e).visibility==='visible'}));
-  let scoped=true;
-  for(const k of c.checks){const target=page.locator(k.selector);if(await target.count()!==1||!await target.evaluate((e,id)=>Boolean(e.closest('[data-ig-art='+JSON.stringify(id)+']')),rt.art.id)){scoped=false;break}}
+  const unresolved=[],outside=[];
+  for(const k of c.checks){
+   const scope=await inspectTargetScope(page,k),target=page.locator(k.selector),count=await target.count();
+   if(!scope.ok||count!==1){unresolved.push({selector:k.selector,count,scope});continue}
+   if(!await target.evaluate((e,id)=>Boolean(e.closest('[data-ig-art='+JSON.stringify(id)+']')),rt.art.id))outside.push(k.selector);
+  }
   const stylesheet=await activeCSS('ART',rt.art.css);
-  return {ok:stylesheet&&actual.visible&&scoped&&actual.background===rgb(rt.art.palette.canvas)&&actual.color===rgb(rt.art.palette.text),...actual,scoped,stylesheet};
+  const styleApplied=stylesheet&&actual.visible&&actual.background===rgb(rt.art.palette.canvas)&&actual.color===rgb(rt.art.palette.text);
+  return {ok:styleApplied&&!outside.length&&!unresolved.length,blocked:styleApplied&&!outside.length&&unresolved.length>0,...actual,scoped:outside.length===0&&unresolved.length===0,stylesheet,styleApplied,unresolved,outside};
  });
  const tier=rt?.spatial?.tiers.find(t=>viewport.width>=t.minWidth&&viewport.height>=t.minHeight);
  const layout=rt?.spatial?.layouts.find(l=>l.tierId===tier?.id&&l.sliceId===c.sliceId&&l.generated);
@@ -98,7 +103,7 @@ export async function auditProductionHTML(file,plan,dir,{trusted=false,integrati
     await context.route('**/*',async route=>{if(blocked.length<30)blocked.push(route.request().resourceType());await route.abort()});
     page.setDefaultTimeout(2500);page.on('pageerror',e=>{if(errors.length<20)errors.push(String(e).slice(0,500))});page.on('dialog',d=>d.dismiss().catch(()=>{}));context.on('page',p=>{if(p!==page)p.close().catch(()=>{})});
     await page.setContent(bytes.toString('utf8'),{waitUntil:'load',timeout:5000});
-    for(const [step,a] of c.steps.entries()){const scope=await inspectTargetScope(page,a);if(!scope.ok){issues.push({kind:'semantic-target-scope-failed',phase:'action',target:a.target,scope});throw Error('action scope failed: '+scope.reason)}const loc=page.locator(a.selector);if(await loc.count()!==1)throw Error('action target not unique: '+a.selector);
+    for(const [step,a] of c.steps.entries()){const scope=await inspectTargetScope(page,a);if(!scope.ok){issues.push({kind:'semantic-target-scope-failed',phase:'action',target:a.target,scope});throw Object.assign(Error('action scope failed: '+scope.reason),{igRecorded:true})}const loc=page.locator(a.selector);const count=await loc.count();if(count!==1){issues.push({kind:'action-target-not-unique',selector:a.selector,step,count});throw Object.assign(Error('action target not unique: '+a.selector),{igRecorded:true})}
      const probes=transitions.filter(p=>p.step===step),before=[];
      for(const p of probes)before.push(await observeTransition(page,p));
      if(a.action==='click')await loc.click();else if(a.action==='select')await loc.selectOption({value:a.value});else await loc.fill(a.value);
@@ -141,7 +146,7 @@ export async function auditProductionHTML(file,plan,dir,{trusted=false,integrati
      if(result.status!=='pass')issues.push({kind:'semantic-probe-failed',probeId:p.id,selector:p.selector,reason:result.reason});
     }
     r.integration=await inspectIntegration(page,viewport,c,integration,plan.vmiLifecycle);
-    for(const item of r.integration)if(item.status!=='pass')issues.push({kind:'engine-application-failed',id:item.id,observation:item.observed});
+    for(const item of r.integration)if(item.status!=='pass')issues.push({kind:item.status==='blocked'?'engine-application-blocked':'engine-application-failed',id:item.id,observation:item.observed});
     await page.evaluate(()=>document.fonts.ready);
     issues.push(...await page.evaluate(layoutAudit));
     const filename=viewport.id+'--'+c.id+'.png';
@@ -149,7 +154,7 @@ export async function auditProductionHTML(file,plan,dir,{trusted=false,integrati
      const png=await page.screenshot({fullPage:true,animations:'disabled',caret:'hide',timeout:5000});
      await writeFile(join(dir,filename),png,{flag:'wx'});r.capture={filename,sha256:hash(png)};
     }
-   }catch(e){issues.push({kind:'browser-operation-failed',message:String(e.message??e).slice(0,500)})}
+   }catch(e){if(!e.igRecorded)issues.push({kind:'browser-operation-failed',message:String(e.message??e).slice(0,500)})}
    finally{
     if(errors.length)issues.push({kind:'page-errors',errors});
     if(blocked.length)issues.push({kind:'blocked-resources',resourceTypes:blocked});

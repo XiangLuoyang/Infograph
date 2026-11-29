@@ -1,3 +1,4 @@
+import {reviewFixture} from './test-review-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -16,7 +17,8 @@ const call=(args,ok=true)=>{const r=spawnSync(process.execPath,[cli,...args],{en
 const save=(name,value)=>{const path=join(dir,name);writeFileSync(path,JSON.stringify(value));return path};
 const makePlan=(purpose,inventory,flags,areas)=>{
  const revision=1;
- return {revision,purpose,opportunities:{revision,inventory,slices:inventory.map(x=>({id:x.id,revision,task:'compare '+x.id,relation:'rank',ref:x.ref,selectedFamily:x.id,candidates:[x.id,'bar'],rationale:'synthetic comparison',rendererPlan:'SVG',mechanism:'none',expression:'none'}))},
+ const browserContract=reviewFixture(inventory);if(flags.semanticInteraction){const sliceId=inventory[0].id;browserContract.cases.push({id:'synthetic-interaction',sliceId,kind:'interaction',steps:[{action:'click',target:{scope:'slice',id:'control'}}],checks:[{target:{scope:'slice',id:'metric'},textIncludes:'2'}],transitions:[{id:'change',step:0,target:{scope:'slice',id:'metric'},kind:'number',before:1,after:2,sourceRef:'synthetic planning fixture'}]});}
+ return {revision,purpose,browserContract,opportunities:{revision,inventory,slices:inventory.map(x=>({id:x.id,revision,task:'compare '+x.id,relation:'rank',ref:x.ref,selectedFamily:x.id,candidates:[x.id,'bar'],rationale:'synthetic comparison',rendererPlan:'SVG',mechanism:'none',expression:'none'}))},
  quality:{revision,purpose,substantial:true,multiRoute:false,mixedModes:false,semanticInteraction:false,richScene:false,...flags,areas:Array.from({length:6},(_,i)=>{const id='QD0'+(i+1);return {id,applicable:areas.includes(id)||id==='QD06',reason:'synthetic disposition',design:{revision,status:'pass',ref:'fixture:'+id}}})},
  execution:{revision,purpose,substantial:true,records:[...new Set(rules.flatMap(g=>g.requires))].map(key=>({key,revision,status:'pass',ref:'fixture:'+key}))}};
 };

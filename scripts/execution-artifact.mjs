@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {compileTransitionPlan,verifyTransitionEvidence} from '../skills/infograph-master/engine/interaction-transitions.mjs';
 import {compileBrowserTargets,TARGET_PROTOCOL} from '../skills/infograph-master/engine/semantic-targets.mjs';
 import {verifyIntegratedHTML} from './execution-integration.mjs';
 import {validateSemanticProbes,evaluateSemanticProbe} from '../skills/infograph-master/engine/runtime-semantic-probes.mjs';
@@ -15,6 +16,7 @@ const id=x=>text(x)&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function validateBrowserPlan(raw,inventory){
  const plan=compileBrowserTargets(raw);
+ compileTransitionPlan(plan);
  ensure(plan?.version===1&&Array.isArray(plan.viewports)&&plan.viewports.length>=2&&plan.viewports.length<=6,'2–6 viewports required');
  const vp=new Set();
  for(const v of plan.viewports){ensure(id(v.id)&&!vp.has(v.id)&&Number.isInteger(v.width)&&v.width>=320&&v.width<=2560&&Number.isInteger(v.height)&&v.height>=320&&v.height<=1600,'invalid viewport');vp.add(v.id)}
@@ -81,6 +83,7 @@ export function artifactStatus(dir,design){
  ensure(qr.reportSha256===hash(bytes)&&qr.outputSha256===receipt.outputSha256&&qr.planSha256===receipt.planSha256&&report.outputSha256===receipt.outputSha256&&report.planSha256===receipt.planSha256,'browser evidence mismatch');
  if(report.status==='blocked')return {...result,status:'browser-blocked',reason:report.reason};
  if(report.status==='error')return {...result,status:'browser-error',reason:report.reason};
+ const transitions=compileTransitionPlan(plan);
  const expected=new Set(plan.viewports.flatMap(v=>plan.cases.map(c=>v.id+'--'+c.id))),seen=new Set();
  for(const c of report.cases){
   const key=c.viewportId+'--'+c.caseId;ensure(expected.has(key)&&!seen.has(key),'unknown or duplicate browser case');seen.add(key);
@@ -94,6 +97,7 @@ export function artifactStatus(dir,design){
    seenProbes.add(p.id);
    if(o.result.status!=='pass')ensure(c.status!=='pass'&&c.issues.some(i=>i.kind==='semantic-probe-failed'&&i.probeId===p.id),'failed probe cannot pass browser case');
   }
+  verifyTransitionEvidence(transitions.get(c.caseId),c.transitions??[],c.status==='pass');
   if(c.status==='pass'){
    ensure(seenProbes.size===planned.length,'passing case missing semantic probes');
    if(plan.targetProtocol===TARGET_PROTOCOL){

@@ -25,13 +25,17 @@ export function inspectEssential(el, spatial = null) {
     }
    }finally{p.scrollTo({left:original,behavior:'instant'});}
    const moved=max<=tol||Math.max(...positions)-Math.min(...positions)>=max-tol;
-   let wrapperClipped=false;
+   let wrapperClipped=false,intermediateClipped=false;
+   for(let a=el.parentElement;a&&a!==p;a=a.parentElement){
+    const st=getComputedStyle(a),q=a.getBoundingClientRect();
+    if(['hidden','clip','auto','scroll'].includes(st.overflowX)&&(r.left<q.left-tol||r.right>q.right+tol))intermediateClipped=true;
+   }
    for(let a=p.parentElement;a&&a!==document.body&&a!==document.documentElement;a=a.parentElement){
     const st=getComputedStyle(a),q=a.getBoundingClientRect();
     if(['hidden','clip','auto','scroll'].includes(st.overflowX)&&(b.left<q.left-tol||b.right>q.right+tol))wrapperClipped=true;
    }
-   scroll={bounded,allowed,leftReach,rightReach,moved,wrapperClipped,maxScroll:max,positions,restored:Math.abs(p.scrollLeft-original)<=tol};
-   if(!bounded||!allowed||!leftReach||!rightReach||!moved||wrapperClipped||!scroll.restored)issues.push('scroll-container-unreachable');
+   scroll={bounded,allowed,leftReach,rightReach,moved,wrapperClipped,intermediateClipped,maxScroll:max,positions,restored:Math.abs(p.scrollLeft-original)<=tol};
+   if(!bounded||!allowed||!leftReach||!rightReach||!moved||wrapperClipped||intermediateClipped||!scroll.restored)issues.push('scroll-container-unreachable');
   }
  }
  if(outside&&(!scroll||issues.length))issues.push('outside-horizontal-viewport');

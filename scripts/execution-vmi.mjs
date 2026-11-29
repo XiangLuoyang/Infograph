@@ -109,7 +109,8 @@ export function prepareVmiRetry(input,output,selected,patch){
 export function prepareVmiFallback(previousPlan,exploreInput,packetInput,packetOutput,selected,spec){
  const status=vmiRetryStatus(packetInput,packetOutput,selected);
  const exact=(x,ks)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===ks.length&&ks.every(k=>Object.hasOwn(x,k));
- ensure(exact(spec,['revision','replacements','quality','execution','globalReviews']),'fallback requires revision, replacements, re-authored quality/execution and globalReviews');
+ const contractFields=previousPlan.browserContract===undefined?[]:['browserContract'];
+ ensure(exact(spec,['revision','replacements','quality','execution','globalReviews',...contractFields]),'fallback requires revision, replacements, re-authored quality/execution, globalReviews and browserContract when previously frozen');
  ensure(Number.isInteger(spec.revision)&&spec.revision===previousPlan.revision+1,'fallback requires next plan revision');
  ensure(Array.isArray(spec.replacements)&&spec.replacements.length>0,'explicit fallback replacements required');
  ensure(Array.isArray(spec.globalReviews),'reassess global representation reviews');
@@ -140,6 +141,7 @@ export function prepareVmiFallback(previousPlan,exploreInput,packetInput,packetO
  plan.opportunities.globalReviews=structuredClone(spec.globalReviews);
  delete plan.opportunities.renderReview;
  plan.quality=structuredClone(spec.quality);plan.execution=structuredClone(spec.execution);
+ if(contractFields.length){ensure(spec.browserContract&&typeof spec.browserContract==='object','fallback requires explicitly re-authored browserContract');plan.browserContract=structuredClone(spec.browserContract);}
  plan.fallbacks=[...(previousPlan.fallbacks??[]),...records];
  const retained=selected.filter(id=>!choices.has(id));
  return {plan,retained,replacements:records,explore:retained.length?{scenes:explored.filter(s=>retained.includes(s.sliceId))}:null,packet:retained.length?{scenes:rows.filter(s=>retained.includes(s.sliceId))}:null};

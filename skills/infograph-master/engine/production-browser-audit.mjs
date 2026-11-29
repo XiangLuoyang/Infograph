@@ -1,5 +1,6 @@
 // Trusted standalone HTML only; offline browser is not a hostile-code sandbox.
 import {chromium} from 'playwright';
+import {compileBrowserTargets,inspectTargetScope} from './semantic-targets.mjs';
 import {inspectEssential} from './essential-spatial.mjs';
 import {inspectVmiRuntime,validateVmiRuntimePlan} from './vmi-runtime-qa.mjs';
 import {evaluateSemanticProbe} from './runtime-semantic-probes.mjs';
@@ -80,6 +81,7 @@ async function inspectIntegration(page,viewport,c,rt,lifecycle){
 }
 export async function auditProductionHTML(file,plan,dir,{trusted=false,integration=null}={}){
  if(!trusted)throw Error('explicit trusted standalone HTML required');
+ plan=compileBrowserTargets(plan);
  validateVmiRuntimePlan(plan,integration);
  const bytes=await readFile(file);if(bytes.length>8*1024*1024)throw Error('HTML too large');
  let browser;try{browser=await chromium.launch()}catch(e){throw Object.assign(new Error('Chromium launch failed: '+String(e.message??e)),{code:'BROWSER_LAUNCH_FAILED'})}
@@ -93,14 +95,16 @@ export async function auditProductionHTML(file,plan,dir,{trusted=false,integrati
     await context.route('**/*',async route=>{if(blocked.length<30)blocked.push(route.request().resourceType());await route.abort()});
     page.setDefaultTimeout(2500);page.on('pageerror',e=>{if(errors.length<20)errors.push(String(e).slice(0,500))});page.on('dialog',d=>d.dismiss().catch(()=>{}));context.on('page',p=>{if(p!==page)p.close().catch(()=>{})});
     await page.setContent(bytes.toString('utf8'),{waitUntil:'load',timeout:5000});
-    for(const a of c.steps){const loc=page.locator(a.selector);if(await loc.count()!==1)throw Error('action target not unique: '+a.selector);
+    for(const a of c.steps){const scope=await inspectTargetScope(page,a);if(!scope.ok){issues.push({kind:'semantic-target-scope-failed',phase:'action',target:a.target,scope});throw Error('action scope failed: '+scope.reason)}const loc=page.locator(a.selector);if(await loc.count()!==1)throw Error('action target not unique: '+a.selector);
      if(a.action==='click')await loc.click();else if(a.action==='select')await loc.selectOption({value:a.value});else await loc.fill(a.value);
     }
     for(const k of c.checks){
+     const targetScope=await inspectTargetScope(page,k);
+     if(!targetScope.ok){issues.push({kind:'semantic-target-scope-failed',phase:'check',target:k.target,scope:targetScope});continue}
      const loc=page.locator(k.selector);
      if(await loc.count()!==1){issues.push({kind:'essential-target-not-unique',selector:k.selector});continue}
      await loc.waitFor({state:'visible',timeout:2500}).catch(()=>{});
-     const observed=await loc.evaluate(inspectEssential,k.spatial??null);observations.push({selector:k.selector,...observed});
+     const observed=await loc.evaluate(inspectEssential,k.spatial??null);observations.push({selector:k.selector,...(k.target?{target:k.target,targetScope}:{}),...observed});
      for(const kind of observed.issues)issues.push({kind,selector:k.selector});
      if(k.textIncludes!==undefined&&!observed.text.includes(k.textIncludes))issues.push({kind:'outcome-mismatch',selector:k.selector});
     }
@@ -108,6 +112,7 @@ export async function auditProductionHTML(file,plan,dir,{trusted=false,integrati
     for(const p of c.semanticProbes??[]){
      let observation;
      try{
+      const scope=await inspectTargetScope(page,p);if(!scope.ok)throw Error('semantic probe scope failed: '+scope.reason);
       observation=await page.locator(p.selector).evaluateAll(els=>{
        const visible=els.filter(e=>{
         const rect=e.getBoundingClientRect();

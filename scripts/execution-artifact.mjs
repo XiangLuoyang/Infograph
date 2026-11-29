@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {assertReviewContract} from '../skills/infograph-master/engine/review-contract.mjs';
 import {compileTransitionPlan,verifyTransitionEvidence} from '../skills/infograph-master/engine/interaction-transitions.mjs';
 import {compileBrowserTargets,TARGET_PROTOCOL} from '../skills/infograph-master/engine/semantic-targets.mjs';
 import {verifyIntegratedHTML} from './execution-integration.mjs';
@@ -45,20 +46,22 @@ export function bindArtifact(dir,file,planFile,design){
  ensure(bytes.length>0&&bytes.length<=8*1024*1024,'HTML size limit');
  ensure(/\.html?$/i.test(file),'standalone HTML required');
  validateBrowserPlan(plan,design.inventory);
+ assertReviewContract(plan,design.browserContract);
  validateVmiRuntimePlan(plan,design.integration?.runtime);
  const integration=verifyIntegratedHTML(bytes.toString('utf8'),design.integration??{slots:[]});
  const folder=join(dir,'artifact');mkdirSync(folder);
- const receipt={version:1,sourceSha256:design.sourceSha256,designStages:design.stages,outputPath:resolve(file),outputSha256:hash(bytes),planSha256:hash(planBytes),inventory:design.inventory,integration,releaseAuthorized:false};
+ const receipt={version:1,sourceSha256:design.sourceSha256,designStages:design.stages,outputPath:resolve(file),outputSha256:hash(bytes),planSha256:hash(planBytes),inventory:design.inventory,integration,...(design.browserContract?{browserContractSha256:design.browserContract.sha256}:{}),releaseAuthorized:false};
  writeFileSync(join(folder,'output.html'),bytes,{flag:'wx'});writeFileSync(join(folder,'plan.json'),planBytes,{flag:'wx'});write(join(folder,'receipt.json'),receipt);
  return {status:'artifact-bound',...receipt};
 }
 export function verifyBinding(dir,design){
  const folder=join(dir,'artifact'),r=json(join(folder,'receipt.json'));
- ensure(design.status.buildEligible===true&&r.sourceSha256===design.sourceSha256&&eq(r.designStages,design.stages)&&eq(r.inventory,design.inventory),'design evidence mismatch');
+ ensure(design.status.buildEligible===true&&r.sourceSha256===design.sourceSha256&&eq(r.designStages,design.stages)&&eq(r.inventory,design.inventory)&&r.browserContractSha256===design.browserContract?.sha256,'design evidence mismatch');
  ensure(hash(read(join(folder,'output.html')))===r.outputSha256&&hash(read(r.outputPath))===r.outputSha256,'artifact bytes changed');
  ensure(eq(r.integration,verifyIntegratedHTML(read(join(folder,'output.html')).toString('utf8'),design.integration??{slots:[]})),'engine fragment binding mismatch');
  const planBytes=read(join(folder,'plan.json'));ensure(hash(planBytes)===r.planSha256,'browser plan changed');
  const plan=validateBrowserPlan(JSON.parse(planBytes.toString('utf8')),design.inventory);
+ assertReviewContract(plan,design.browserContract);
  validateVmiRuntimePlan(plan,design.integration?.runtime);
  return {folder,receipt:r,plan};
 }

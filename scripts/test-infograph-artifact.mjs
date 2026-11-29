@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {validateBrowserPlan} from './execution-artifact.mjs';
 const dir=mkdtempSync(join(tmpdir(),'ig-production-browser-')),cli=fileURLToPath(new URL('./infograph.mjs',import.meta.url));
 const rules=JSON.parse(readFileSync(new URL('../skills/infograph-master/references/execution-gates.json',import.meta.url),'utf8'));
@@ -17,8 +18,9 @@ const numeric=(expected)=>({id:'metric',kind:'number',target:target('metric'),un
 plan.cases[0].semanticProbes=[numeric(10),{id:'hidden',kind:'count',target:target('hidden-result'),unit:'elements',sourceRef:'fixture baseline',expected:0},{id:'missing',kind:'missing',target:target('na'),unit:'ratio',sourceRef:'fixture no baseline',tokens:['—']}];
 plan.cases[1].semanticProbes=[{id:'revealed',kind:'count',target:target('result'),unit:'elements',sourceRef:'fixture after navigation',expected:1}];
 plan.cases[2].semanticProbes=[numeric(30)];
+plan.cases[0].checks.push({target:target('wide'),spatial:{mode:'scroll-x',containerTarget:target('scroll')}});
 production.browserContract=plan;
-const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><button id="nav" data-ig-target="nav">next</button><section data-ig-slice="s1"><button id="update" data-ig-target="update">change</button><p data-ig-target="hidden-result" hidden>20</p><p id="metric" data-ig-target="metric">10</p><p id="na" data-ig-target="na">—</p><svg width="200" height="100" viewBox="0 0 200 100"><rect width="100" height="50"/></svg></section><section id="second-slice" data-ig-slice="s2" hidden><p id="result" data-ig-target="result">20</p></section><script>nav.onclick=()=>{document.getElementById("second-slice").hidden=false};update.onclick=()=>{metric.textContent="30"}</script>';
+const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><button id="nav" data-ig-target="nav">next</button><section data-ig-slice="s1"><button id="update" data-ig-target="update">change</button><p data-ig-target="hidden-result" hidden>20</p><p id="metric" data-ig-target="metric">10</p><p id="na" data-ig-target="na">—</p><div data-ig-target="scroll" style="max-width:100%;overflow-x:auto"><div data-ig-target="wide" style="width:800px;height:24px">wide fixture</div></div><svg width="200" height="100" viewBox="0 0 200 100"><rect width="100" height="50"/></svg></section><section id="second-slice" data-ig-slice="s2" hidden><p id="result" data-ig-target="result">20</p></section><script>nav.onclick=()=>{document.getElementById("second-slice").hidden=false};update.onclick=()=>{metric.textContent="30"}</script>';
 try{
  assert.throws(()=>validateBrowserPlan({...plan,cases:[plan.cases[0]]},inventory),/baseline/);
  assert.throws(()=>validateBrowserPlan({...plan,viewports:[plan.viewports[0],{...plan.viewports[0],id:'wide'}]},inventory),/mobile/);
@@ -36,6 +38,22 @@ try{
  const pass=call(['browser-review','--trusted',good.run]);assert.equal(pass.cases.length,6);
  const status=call(['artifact-status',good.run]);assert.equal(status.status,'browser-observed-pass');
  assert.deepEqual(status.semanticProbes,{planned:10,observed:10,failed:0});
+ // Simulate internally contradictory but rehashed local reports; not an authentication test.
+ const reportPath=join(good.run,'artifact','browser','report.json'),receiptPath=join(good.run,'artifact','browser','receipt.json'),originalReport=readFileSync(reportPath),originalReceipt=readFileSync(receiptPath);
+ for(const mutate of [
+  r=>r.status='observed-fail',
+  r=>r.sourceSha256='0'.repeat(64),
+  r=>r.cases[0].sliceId='s2',
+  r=>r.cases[0].issues.push({kind:'document-overflow-x'}),
+  r=>delete r.cases.find(c=>c.caseId==='first'&&c.viewportId==='mobile').observations[1].scroll,
+  r=>r.cases.find(c=>c.caseId==='change').transitions=[],
+  r=>r.cases[0].status='fail'
+ ]){
+  const report=JSON.parse(originalReport);mutate(report);const bytes=Buffer.from(JSON.stringify(report));
+  writeFileSync(reportPath,bytes);writeFileSync(receiptPath,JSON.stringify({...JSON.parse(originalReceipt),reportSha256:createHash('sha256').update(bytes).digest('hex')}));
+  try{call(['artifact-status',good.run],false);}finally{writeFileSync(reportPath,originalReport);writeFileSync(receiptPath,originalReceipt);}
+ }
+ assert.equal(call(['artifact-status',good.run]).status,'browser-observed-pass');
  call(['delivery-check',good.run,good.output],false);
  const draftHandoff=join(dir,'draft-handoff');
  assert.equal(call(['prepare-handoff',good.run,good.output,draftHandoff,'unverified-draft']).classification,'unverified-draft');
@@ -95,6 +113,14 @@ try{
  writeFileSync(semanticOutput,semanticBytes);assert.equal(call(['verify-handoff',fork,handoff]).eligible,true);
  const cap=join(good.run,'artifact','browser','desktop--first.png');const png=readFileSync(cap);writeFileSync(cap,'tampered');call(['artifact-status',good.run],false);writeFileSync(cap,png);
  writeFileSync(good.output,html+'<!-- changed -->');call(['artifact-status',good.run],false);
+ const noOp=setup('noOp',html.replace('metric.textContent="30"',''));
+ const noOpReport=call(['browser-review','--trusted',noOp.run],false);
+ assert.ok(noOpReport.cases.some(c=>c.caseId==='change'&&c.issues.some(x=>x.kind==='interaction-transition-failed')));
+ call(['delivery-check',noOp.run,noOp.output,'unverified-draft'],false);
+ const duplicateTarget=setup('duplicateTarget',html.replace('>10</p>','>10</p><p data-ig-target="metric">10</p>'));
+ const duplicateReport=call(['browser-review','--trusted',duplicateTarget.run],false);
+ assert.ok(duplicateReport.cases.some(c=>c.issues.some(x=>x.kind==='essential-target-not-unique')));
+ call(['delivery-check',duplicateTarget.run,duplicateTarget.output,'unverified-draft'],false);
  const wrongMetric=setup('wrongMetric',html.replace('>10</p>','>100</p>'));
  const wrongRun=call(['browser-review','--trusted',wrongMetric.run],false);
  assert.ok(wrongRun.cases.some(c=>c.issues.some(x=>x.kind==='semantic-probe-failed'&&x.probeId==='metric')));

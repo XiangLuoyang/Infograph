@@ -53,6 +53,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - run: node --test skills/infograph-master/engine/review-contract.test.mjs
       - run: node scripts/test-infograph-execution.mjs
       - run: node scripts/test-infograph-production.mjs
       - run: node scripts/test-infograph-integration.mjs

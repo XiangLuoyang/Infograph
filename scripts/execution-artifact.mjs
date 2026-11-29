@@ -87,11 +87,14 @@ export function artifactStatus(dir,design){
  ensure(qr.reportSha256===hash(bytes)&&qr.outputSha256===receipt.outputSha256&&qr.planSha256===receipt.planSha256&&report.outputSha256===receipt.outputSha256&&report.planSha256===receipt.planSha256,'browser evidence mismatch');
  if(report.status==='blocked')return {...result,status:'browser-blocked',reason:report.reason};
  if(report.status==='error')return {...result,status:'browser-error',reason:report.reason};
+ ensure(['observed-pass','observed-fail'].includes(report.status)&&report.sourceSha256===receipt.outputSha256&&Array.isArray(report.cases),'invalid browser report identity/status');
  const transitions=compileTransitionPlan(plan);
  const expected=new Set(plan.viewports.flatMap(v=>plan.cases.map(c=>v.id+'--'+c.id))),seen=new Set();
  for(const c of report.cases){
   const key=c.viewportId+'--'+c.caseId;ensure(expected.has(key)&&!seen.has(key),'unknown or duplicate browser case');seen.add(key);
-  const planned=plan.cases.find(x=>x.id===c.caseId).semanticProbes??[];
+  const caseSpec=plan.cases.find(x=>x.id===c.caseId);
+  ensure(c.sliceId===caseSpec.sliceId&&['pass','fail'].includes(c.status)&&Array.isArray(c.issues)&&((c.status==='pass')===(c.issues.length===0&&Boolean(c.capture))),'browser case status contradicts evidence');
+  const planned=caseSpec.semanticProbes??[];
   const observed=c.semanticProbes??[];
   ensure(Array.isArray(observed)&&observed.length<=planned.length,'invalid semantic probe evidence');
   const seenProbes=new Set();
@@ -107,6 +110,10 @@ export function artifactStatus(dir,design){
    if(plan.targetProtocol===TARGET_PROTOCOL){
     const checks=plan.cases.find(x=>x.id===c.caseId).checks;
     ensure(Array.isArray(c.observations)&&c.observations.length===checks.length&&checks.every((k,i)=>{const o=c.observations[i];return o.selector===k.selector&&eq(o.target,k.target)&&o.targetScope?.ok===true&&Array.isArray(o.issues)&&o.issues.length===0&&(k.textIncludes===undefined||typeof o.text==='string'&&o.text.includes(k.textIncludes));}),'passing case missing semantic target evidence');
+    for(const [i,k] of checks.entries())if(k.spatial?.mode==='scroll-x'){
+     const s=c.observations[i].scroll;
+     ensure(s&&['bounded','allowed','leftReach','rightReach','moved','restored'].every(x=>s[x]===true)&&s.wrapperClipped===false&&s.intermediateClipped===false&&Number.isFinite(s.maxScroll)&&s.maxScroll>=0&&Array.isArray(s.positions)&&s.positions.length===3&&s.positions.every(Number.isFinite)&&Math.max(...s.positions)-Math.min(...s.positions)>=s.maxScroll-2,'passing case missing valid scroll evidence');
+    }
    }
    const rt=design.integration?.runtime,plannedCase=plan.cases.find(x=>x.id===c.caseId),v=plan.viewports.find(x=>x.id===c.viewportId);
    const expectedIntegration=[];
@@ -125,5 +132,6 @@ export function artifactStatus(dir,design){
  }
  ensure(seen.size===expected.size,'incomplete browser matrix');
  const passed=report.cases.every(c=>c.status==='pass');
+ ensure(report.status===(passed?'observed-pass':'observed-fail'),'browser report status contradicts case matrix');
  return {...result,status:passed?'browser-observed-pass':'browser-observed-fail',cases:report.cases.length,semanticProbes:{planned:plan.viewports.length*plan.cases.reduce((n,c)=>n+(c.semanticProbes?.length??0),0),observed:report.cases.reduce((n,c)=>n+(c.semanticProbes?.length??0),0),failed:report.cases.reduce((n,c)=>n+(c.semanticProbes??[]).filter(o=>o.result.status!=='pass').length,0)},failureAttribution:summarizeBrowserFailures(report.cases),failures:report.cases.filter(c=>c.status!=='pass').map(c=>({caseId:c.caseId,viewportId:c.viewportId,issues:c.issues})),reportSha256:qr.reportSha256};
 }

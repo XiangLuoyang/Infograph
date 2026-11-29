@@ -37,6 +37,7 @@ jobs:
       - run: npx playwright install chromium
         if: runner.os == 'Windows'
         working-directory: skills/infograph-master/engine
+      - run: node --test skills/infograph-master/engine/essential-spatial.test.mjs skills/infograph-master/engine/semantic-targets.test.mjs skills/infograph-master/engine/interaction-transitions.test.mjs
       - run: node scripts/test-infograph-artifact.mjs
       - run: node skills/infograph-master/engine/test-art-direction-browser.mjs
       - run: node skills/infograph-master/engine/test-vmi-surface-browser.mjs

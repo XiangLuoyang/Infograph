@@ -1,3 +1,4 @@
+import {summarizeBrowserFailures} from '../skills/infograph-master/engine/browser-failure-attribution.mjs';
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -124,5 +125,5 @@ export function artifactStatus(dir,design){
  }
  ensure(seen.size===expected.size,'incomplete browser matrix');
  const passed=report.cases.every(c=>c.status==='pass');
- return {...result,status:passed?'browser-observed-pass':'browser-observed-fail',cases:report.cases.length,semanticProbes:{planned:plan.viewports.length*plan.cases.reduce((n,c)=>n+(c.semanticProbes?.length??0),0),observed:report.cases.reduce((n,c)=>n+(c.semanticProbes?.length??0),0),failed:report.cases.reduce((n,c)=>n+(c.semanticProbes??[]).filter(o=>o.result.status!=='pass').length,0)},failures:report.cases.filter(c=>c.status!=='pass').map(c=>({caseId:c.caseId,viewportId:c.viewportId,issues:c.issues})),reportSha256:qr.reportSha256};
+ return {...result,status:passed?'browser-observed-pass':'browser-observed-fail',cases:report.cases.length,semanticProbes:{planned:plan.viewports.length*plan.cases.reduce((n,c)=>n+(c.semanticProbes?.length??0),0),observed:report.cases.reduce((n,c)=>n+(c.semanticProbes?.length??0),0),failed:report.cases.reduce((n,c)=>n+(c.semanticProbes??[]).filter(o=>o.result.status!=='pass').length,0)},failureAttribution:summarizeBrowserFailures(report.cases),failures:report.cases.filter(c=>c.status!=='pass').map(c=>({caseId:c.caseId,viewportId:c.viewportId,issues:c.issues})),reportSha256:qr.reportSha256};
 }

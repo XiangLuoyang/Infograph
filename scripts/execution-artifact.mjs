@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {compileBrowserTargets,TARGET_PROTOCOL} from '../skills/infograph-master/engine/semantic-targets.mjs';
 import {verifyIntegratedHTML} from './execution-integration.mjs';
 import {validateSemanticProbes,evaluateSemanticProbe} from '../skills/infograph-master/engine/runtime-semantic-probes.mjs';
 import {validateVmiRuntimePlan,evaluateVmiRuntime} from '../skills/infograph-master/engine/vmi-runtime-qa.mjs';
@@ -12,7 +13,8 @@ const ensure=(ok,msg)=>{if(!ok)throw Error(msg)};
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const id=x=>text(x)&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export function validateBrowserPlan(plan,inventory){
+export function validateBrowserPlan(raw,inventory){
+ const plan=compileBrowserTargets(raw);
  ensure(plan?.version===1&&Array.isArray(plan.viewports)&&plan.viewports.length>=2&&plan.viewports.length<=6,'2–6 viewports required');
  const vp=new Set();
  for(const v of plan.viewports){ensure(id(v.id)&&!vp.has(v.id)&&Number.isInteger(v.width)&&v.width>=320&&v.width<=2560&&Number.isInteger(v.height)&&v.height>=320&&v.height<=1600,'invalid viewport');vp.add(v.id)}
@@ -33,7 +35,7 @@ export function validateBrowserPlan(plan,inventory){
   if(c.semanticProbes!==undefined)validateSemanticProbes(c.semanticProbes);
  }
  ensure([...expected].every(s=>coverage.has(s)),'each inventory slice needs a baseline case');
- return plan;
+ return raw;
 }
 export function bindArtifact(dir,file,planFile,design){
  ensure(design.status.buildEligible===true,'pre-build eligibility required');
@@ -72,7 +74,7 @@ export async function browserReview(dir,design){
  return output;
 }
 export function artifactStatus(dir,design){
- const {folder,receipt,plan}=verifyBinding(dir,design),qa=join(folder,'browser');
+ const {folder,receipt,plan:rawPlan}=verifyBinding(dir,design),plan=compileBrowserTargets(rawPlan),qa=join(folder,'browser');
  const result={outputSha256:receipt.outputSha256,releaseAuthorized:false,deliveryEligible:false,scope:'local evidence integrity only, not signed attestation or visual approval'};
  if(!existsSync(qa))return {...result,status:'browser-pending'};
  const qr=json(join(qa,'receipt.json')),bytes=read(join(qa,'report.json')),report=JSON.parse(bytes.toString('utf8'));
@@ -94,6 +96,10 @@ export function artifactStatus(dir,design){
   }
   if(c.status==='pass'){
    ensure(seenProbes.size===planned.length,'passing case missing semantic probes');
+   if(plan.targetProtocol===TARGET_PROTOCOL){
+    const checks=plan.cases.find(x=>x.id===c.caseId).checks;
+    ensure(Array.isArray(c.observations)&&c.observations.length===checks.length&&checks.every((k,i)=>{const o=c.observations[i];return o.selector===k.selector&&eq(o.target,k.target)&&o.targetScope?.ok===true&&Array.isArray(o.issues)&&o.issues.length===0&&(k.textIncludes===undefined||typeof o.text==='string'&&o.text.includes(k.textIncludes));}),'passing case missing semantic target evidence');
+   }
    const rt=design.integration?.runtime,plannedCase=plan.cases.find(x=>x.id===c.caseId),v=plan.viewports.find(x=>x.id===c.viewportId);
    const expectedIntegration=[];
    if(rt?.art)expectedIntegration.push('ART');

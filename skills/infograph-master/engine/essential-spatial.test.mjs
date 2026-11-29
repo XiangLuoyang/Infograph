@@ -32,10 +32,13 @@ test('explicit scroll permits reachable content without relaxing containment',as
      ['page-overflow','overflow-x:visible;',scroll('#wrap'),false],
      ['hidden-target','overflow-x:auto;',scroll('#wrap'),false],
      ['wrapper-clipped','overflow-x:auto;',scroll('#wrap'),false],
+     ['nested-scroll','overflow-x:auto;',scroll('#wrap'),false],
     ]){
      const targetstyle='width:800px;height:50px;'+(name==='hidden-target'?'visibility:hidden;':'');
      const outer=name==='wrapper-clipped'?'width:100px;overflow:hidden;':'';
-     await page.setContent('<style>body{margin:0} #wrap{width:calc(100vw - 20px);margin:10px;'+css+'}</style><div style="'+outer+'"><div id="wrap" class="wrap"><div id="target" style="'+targetstyle+'">test</div></div></div><div id="other" class="wrap"></div>');
+     const innerStart=name==='nested-scroll'?'<div style="width:100px;overflow-x:auto">':'';
+     const innerEnd=name==='nested-scroll'?'</div>':'';
+     await page.setContent('<style>body{margin:0} #wrap{width:calc(100vw - 20px);margin:10px;'+css+'}</style><div style="'+outer+'"><div id="wrap" class="wrap">'+innerStart+'<div id="target" style="'+targetstyle+'">test</div>'+innerEnd+'</div></div><div id="other" class="wrap"></div>');
      const observed=await page.locator('#target').evaluate(inspectEssential,policy);
      const root=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2);
      assert.equal(observed.issues.length===0&&root,expected,width+' '+name+' '+JSON.stringify(observed));

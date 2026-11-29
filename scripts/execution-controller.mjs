@@ -5,6 +5,7 @@ import {prepareReconstruction,planReconstruction} from '../skills/infograph-mast
 import {readFileSync} from 'node:fs';
 import {compileArtDirections,selectArtDirection,artDirectionCSS} from '../skills/infograph-master/engine/art-direction-production.mjs';
 import {sceneInputs,hasVmiPreview,MAX_SCENES} from './execution-vmi.mjs';
+import {requireProductionReview,requireVerifiedReview} from '../skills/infograph-master/engine/production-review-policy.mjs';
 import {compileReviewContract} from '../skills/infograph-master/engine/review-contract.mjs';
 import {validateBrowserPlan} from './execution-artifact.mjs';
 import {specialistRequirements,runSpecialists} from './execution-specialists.mjs';
@@ -49,6 +50,7 @@ export function evaluateProduction(stage,input,run,prior){
  }
  if(stage==='specialist-plan')return runSpecialists(input,prior['production-plan'].output,prior);
  if(stage==='production-plan'){
+  requireProductionReview(run,input);
   const {revision,purpose,opportunities,quality,execution}=input;
   ensure(Number.isInteger(revision)&&revision>=1,'revision required');
   ensure(opportunities?.revision===revision&&quality?.revision===revision&&execution?.revision===revision,'all plan revisions must match');
@@ -97,6 +99,7 @@ export function productionStatus(run,stages){
  const p=stages['production-plan'];
  if(!p)return next('production-plan');
  if(!p.designEligible)return next('production-plan',p.blockers);
+ requireVerifiedReview(run,p);
  if(p.selectedMechanisms.length){
   if(!stages['vmi-explore'])return next('vmi-explore');
   const v=stages['vmi-packet'];

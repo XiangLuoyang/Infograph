@@ -1,5 +1,6 @@
 // Trusted standalone HTML only; offline browser is not a hostile-code sandbox.
 import {chromium} from 'playwright';
+import {compileTransitionPlan,observeTransition,evaluateTransition} from './interaction-transitions.mjs';
 import {compileBrowserTargets,inspectTargetScope} from './semantic-targets.mjs';
 import {inspectEssential} from './essential-spatial.mjs';
 import {inspectVmiRuntime,validateVmiRuntimePlan} from './vmi-runtime-qa.mjs';
@@ -82,6 +83,7 @@ async function inspectIntegration(page,viewport,c,rt,lifecycle){
 export async function auditProductionHTML(file,plan,dir,{trusted=false,integration=null}={}){
  if(!trusted)throw Error('explicit trusted standalone HTML required');
  plan=compileBrowserTargets(plan);
+ const transitionPlans=compileTransitionPlan(plan);
  validateVmiRuntimePlan(plan,integration);
  const bytes=await readFile(file);if(bytes.length>8*1024*1024)throw Error('HTML too large');
  let browser;try{browser=await chromium.launch()}catch(e){throw Object.assign(new Error('Chromium launch failed: '+String(e.message??e)),{code:'BROWSER_LAUNCH_FAILED'})}
@@ -91,12 +93,20 @@ export async function auditProductionHTML(file,plan,dir,{trusted=false,integrati
    const context=await browser.newContext({offline:true,serviceWorkers:'block',acceptDownloads:false,viewport:{width:viewport.width,height:viewport.height},reducedMotion:'reduce'});
    const page=await context.newPage(),issues=[],observations=[],errors=[],blocked=[];
    const r={viewportId:viewport.id,caseId:c.id,sliceId:c.sliceId,status:'fail',issues,observations,semanticProbes:[],integration:[]};
+   const transitions=transitionPlans.get(c.id);if(transitions.length)r.transitions=[];
    try{
     await context.route('**/*',async route=>{if(blocked.length<30)blocked.push(route.request().resourceType());await route.abort()});
     page.setDefaultTimeout(2500);page.on('pageerror',e=>{if(errors.length<20)errors.push(String(e).slice(0,500))});page.on('dialog',d=>d.dismiss().catch(()=>{}));context.on('page',p=>{if(p!==page)p.close().catch(()=>{})});
     await page.setContent(bytes.toString('utf8'),{waitUntil:'load',timeout:5000});
-    for(const a of c.steps){const scope=await inspectTargetScope(page,a);if(!scope.ok){issues.push({kind:'semantic-target-scope-failed',phase:'action',target:a.target,scope});throw Error('action scope failed: '+scope.reason)}const loc=page.locator(a.selector);if(await loc.count()!==1)throw Error('action target not unique: '+a.selector);
+    for(const [step,a] of c.steps.entries()){const scope=await inspectTargetScope(page,a);if(!scope.ok){issues.push({kind:'semantic-target-scope-failed',phase:'action',target:a.target,scope});throw Error('action scope failed: '+scope.reason)}const loc=page.locator(a.selector);if(await loc.count()!==1)throw Error('action target not unique: '+a.selector);
+     const probes=transitions.filter(p=>p.step===step),before=[];
+     for(const p of probes)before.push(await observeTransition(page,p));
      if(a.action==='click')await loc.click();else if(a.action==='select')await loc.selectOption({value:a.value});else await loc.fill(a.value);
+     for(const [i,p] of probes.entries()){
+      const after=await observeTransition(page,p),result=evaluateTransition(p,before[i],after);
+      r.transitions.push({before:before[i],after,result});
+      if(result.status!=='pass')issues.push({kind:'interaction-transition-failed',transitionId:p.id,step,reason:result.reason});
+     }
     }
     for(const k of c.checks){
      const targetScope=await inspectTargetScope(page,k);

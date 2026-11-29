@@ -1,4 +1,5 @@
 // Blank authoring scaffolds, never benchmark answers or invented pass records.
+import {requiresFrozenReview} from '../skills/infograph-master/engine/production-review-policy.mjs';
 import {activationTemplate} from '../skills/infograph-master/engine/vmi-capability-activation.mjs';
 import {bindScenes,sceneInputs} from './execution-vmi.mjs';
 const refs={
@@ -31,7 +32,9 @@ export function authoringTask(stage,run,prior,rules,previous=null){
  }
  case 'production-plan':
   assignment='Inventory all pages and slices, choose representation alternatives, assess QD applicability and attach actual evidence. Set purpose consistently; no default pass.';
-  template={revision,purpose:null,opportunities:{revision,inventory:[],slices:[],globalReviews:[]},quality:{revision,purpose:null,substantial:true,multiRoute:null,mixedModes:null,semanticInteraction:null,richScene:null,areas:['QD01','QD02','QD03','QD04','QD05','QD06'].map(id=>area(revision,id))},execution:{revision,purpose:null,substantial:true,records:[...new Set(rules.flatMap(g=>g.requires))].map(k=>rec(revision,k))}};break;
+  template={revision,purpose:null,opportunities:{revision,inventory:[],slices:[],globalReviews:[]},quality:{revision,purpose:null,substantial:true,multiRoute:null,mixedModes:null,semanticInteraction:null,richScene:null,areas:['QD01','QD02','QD03','QD04','QD05','QD06'].map(id=>area(revision,id))},execution:{revision,purpose:null,substantial:true,records:[...new Set(rules.flatMap(g=>g.requires))].map(k=>rec(revision,k))}};
+  if(requiresFrozenReview(run)){template.browserContract={version:1,targetProtocol:'semantic-v1',interactionProtocol:'transition-v1',viewports:[{id:'desktop',width:1440,height:900},{id:'mobile',width:390,height:844}],cases:[]};assignment+=' Before build, author the complete browserContract: every slice baseline, meaningful interactions with exact transitions, independent expected results, stable DOM identities, and applicable VMI lifecycle. No post-build edits.';references.push('references/frozen-review-policy.md');}
+  break;
  case 'vmi-explore':
   required(p,'production-plan');assignment='Author distinct directed abstractions of the same decision. Use the ontology vocabulary, actual evidence, essential relations and limitations.';
   {const scenes=p.selectedMechanisms.map(sliceId=>({sliceId,perspectives:[blankPerspective(),blankPerspective()],sourceAdditions:[]}));template=scenes.length===1?scenes[0]:{scenes};locked=['sliceId (per scene)'];}break;

@@ -1,0 +1,31 @@
+{
+  "name": "infograph",
+  "version": "1.3.0-candidate",
+  "private": true,
+  "type": "module",
+  "description": "Full-spectrum visual representation research, interactive HTML studios, and fail-closed Agent Skill execution architecture.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "preflight": "node scripts/infograph.mjs preflight",
+    "test": "npm run test:golden && npm run test:execution && npm run test:vmi && npm run test:vi && npm run test:engine && npm run audit",
+    "test:golden": "node tests/golden-six.test.mjs",
+    "test:execution": "node scripts/test-infograph-execution.mjs && node scripts/test-infograph-production.mjs && node scripts/test-infograph-specialists.mjs && node scripts/test-infograph-authoring.mjs && node scripts/test-infograph-vmi-batch.mjs && node scripts/test-infograph-delivery.mjs && node scripts/test-skill-discovery.mjs && node scripts/test-audit-dependencies.mjs",
+    "test:vmi": "node skills/infograph-master/visual-metaphor-intelligence/tests/analogy.test.mjs && node skills/infograph-master/visual-metaphor-intelligence/tests/exploration.test.mjs && node skills/infograph-master/visual-metaphor-intelligence/tests/creative.test.mjs && node skills/infograph-master/visual-metaphor-intelligence/tests/scene.test.mjs && node skills/infograph-master/visual-metaphor-intelligence/tests/studio.test.mjs",
+    "test:vi": "node skills/infograph-master/visual-intelligence/test-business.mjs && node skills/infograph-master/visual-intelligence/test-concept.mjs && node skills/infograph-master/visual-intelligence/test-information-composition.mjs && node skills/infograph-master/visual-intelligence/test-representation-regression.mjs && node skills/infograph-master/visual-intelligence/test-scientific.mjs && node skills/infograph-master/visual-intelligence/test-specialist-adapter.mjs && node skills/infograph-master/visual-intelligence/test-studio-output.mjs",
+    "test:engine": "node -e \"import('node:fs').then(async fs=>{const {spawnSync}=await import('node:child_process');const dir='skills/infograph-master/engine';for(const f of fs.readdirSync(dir).filter(x=>/^test-.*\\.mjs$/.test(x)).sort()){const r=spawnSync(process.execPath,[dir+'/'+f],{stdio:'inherit'});if(r.status!==0)process.exit(r.status??1)}})\"",
+    "test:browser": "node scripts/test-infograph-artifact.mjs",
+    "test:portable": "node scripts/build-portable-skill.mjs && node scripts/test-relocated-execution.mjs dist/portable-skill",
+    "build:catalog": "node scripts/build-catalog-hub.mjs",
+    "build:portable": "node scripts/build-portable-skill.mjs",
+    "build:studios": "node scripts/build-studios.mjs",
+    "verify:portable": "node scripts/verify-portable-skill.mjs dist/portable-skill",
+    "verify:studios": "node scripts/verify-studios.mjs",
+    "audit": "node scripts/audit-dependencies.mjs >/dev/null && node scripts/audit-skill-portability.mjs >/dev/null && node scripts/audit-knowledge-index.mjs >/dev/null && node scripts/audit-skill-discovery.mjs . >/dev/null"
+  },
+  "optionalDependencies": {
+    "esbuild": "0.25.5",
+    "playwright": "1.51.1"
+  }
+}

@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Infograph · 全领域图型选型与统一目录</title>
+<style>
+:root{
+  --bg:#10171c;--panel:#182127;--panel-2:#1d282f;--edge:#314049;--text:#e2eae9;--dim:#96a8ad;
+  --accent:#b9cfbe;--accent-strong:#6ea58a;--gold:#d2b483;--warn:#dfb37d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1540px;margin:0 auto;padding:28px 30px 64px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--edge);padding-bottom:22px}
+.kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700}
+h1{font-size:clamp(26px,3.2vw,42px);font-weight:560;letter-spacing:-.035em;margin:8px 0 8px;line-height:1.12}
+.lede{color:var(--dim);max-width:860px;margin:0;font-size:13px;line-height:1.7}
+.navlinks{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #3c4f57;background:#1b262d;color:var(--text);padding:9px 13px;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#263936;border-color:#688b7b;text-decoration:none}
+.btn.primary{background:#29463c;border-color:#5a8b74;color:#eef6f0}
+.btn.primary:hover{background:#33584b}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.stat{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:14px 16px}
+.stat strong{display:block;font-size:26px;font-weight:580;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.stat span{font-size:11px;color:var(--dim)}
+
+.wizard{background:linear-gradient(155deg,#19252c,#141d22);border:1px solid #384e57;border-radius:14px;padding:20px 22px;margin:22px 0}
+.wizard-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.wizard-head h2{margin:0;font-size:18px;font-weight:580}
+.wizard-head span{font-size:12px;color:var(--dim)}
+.goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.goal{text-align:left;background:#131c21;border:1px solid #2e4048;border-radius:9px;padding:11px 12px;cursor:pointer}
+.goal:hover{border-color:#587872;background:#1b282d}
+.goal[aria-pressed="true"]{background:#233732;border-color:#689c82}
+.goal strong{display:block;font-size:13px;color:#edf4f0}
+.goal small{display:block;font-size:11px;color:var(--dim);margin-top:3px}
+.rec-box{margin-top:14px;display:grid;grid-template-columns:1.3fr 1fr;gap:16px;padding:16px;border-radius:10px;background:#11191e;border:1px solid #2b3b42}
+.rec-box h3{margin:0 0 6px;font-size:14px;color:var(--accent)}
+.rec-box p{margin:0 0 10px;font-size:12px;color:var(--dim);line-height:1.7}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.chip{border:1px solid #415c58;background:#1a2b2c;color:#cde4dc;border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer}
+.chip:hover{background:#27423e}
+.anti{border-left:3px solid var(--warn);padding-left:12px;font-size:12px;color:#dfd2be}
+.anti strong{display:block;color:var(--warn);margin-bottom:4px}
+
+.tracks{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px}
+.track{background:#162026;border:1px solid var(--edge);border-radius:999px;padding:7px 14px;font-size:12px;cursor:pointer;color:var(--dim)}
+.track[aria-pressed="true"]{background:#273c36;border-color:#66947c;color:#eff6f2}
+.toolbar{display:grid;grid-template-columns:2fr 1.1fr 1fr auto;gap:10px;margin-bottom:12px}
+input[type="search"],select{background:#131c21;border:1px solid var(--edge);border-radius:8px;padding:10px 12px;font-size:13px;min-width:0}
+.status-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin:10px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(305px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:10px}
+.card.is-golden{border-color:#699a80;background:linear-gradient(160deg,#1a2c29,#152025)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cid{font-size:11px;color:#829ea4;font-variant-numeric:tabular-nums}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:10px;border:1px solid #3f575d;border-radius:999px;padding:2px 8px;color:#c0d8d5;white-space:nowrap}
+.badge.l4{border-color:#68a384;background:#203a31;color:#d6f2df}
+.badge.l1{border-color:#8a7750;color:#ebd6ab}
+.badge.ext{border-color:#51647a;color:#c3d7ee}
+.glyph{height:68px;border:1px solid #2c3c44;border-radius:8px;background:#10181d;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.glyph svg{width:100%;height:100%}
+.card h4{margin:0;font-size:17px;font-weight:600;line-height:1.35}
+.en{font-size:12px;color:#a9bfc4;margin-top:2px}
+.meta-line{font-size:12px;color:var(--dim);line-height:1.6;margin:0}
+.card-foot{margin-top:auto;padding-top:10px;border-top:1px solid #293840;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px}
+.engine{color:#9ab6bc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+.pager{display:flex;justify-content:center;align-items:center;gap:12px;margin:28px 0 12px}
+.pager button:disabled{opacity:.35;cursor:default}
+footer{border-top:1px solid var(--edge);padding-top:20px;margin-top:24px;font-size:12px;color:var(--dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media(max-width:1024px){.goals{grid-template-columns:repeat(2,minmax(0,1fr))}.rec-box{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}}
+@media(max-width:600px){.wrap{padding:18px 14px 48px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.goals{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="kicker">Infograph · Visual Representation Hub</div>
+    <h1>全领域图型选型与统一目录</h1>
+    <p class="lede">统一检索 630 项基线图型、134 项专业学科扩展增量与 6 个可运行 SVG 原型。支持“先判关系与任务，再选编码与图型”交互向导；严格区分“研究名称索引”与“已验证 HTML 组件”。</p>
+  </div>
+  <div class="navlinks">
+    <a class="btn" href="../index.html">← 主展厅</a>
+    <a class="btn primary" href="../examples/golden-six/index.html">Golden Six 原型 ↗</a>
+    <a class="btn" href="./visual_representation_atlas.html">V0.1 独立版</a>
+    <a class="btn" href="./extensions/index.html">学科增量独立版</a>
+  </div>
+</header>
+
+<section class="stats" aria-label="目录统计">
+  <div class="stat"><strong id="mTotal">764</strong><span>统一去重图型名称（630 + 134）</span></div>
+  <div class="stat"><strong id="mFam">24</strong><span>基础分类 + 18 专业扩展学科</span></div>
+  <div class="stat"><strong id="mDirect">197</strong><span>直接名称证据（185 基线 + 12 扩展）</span></div>
+  <div class="stat"><strong id="mProto">6</strong><span>可运行可导出 Golden Six 原型</span></div>
+</section>
+
+<section class="wizard" aria-label="任务选型向导">
+  <div class="wizard-head">
+    <h2>选型向导：先判信息关系，再选可视化图型</h2>
+    <span>依据《五维设计语言与布局语法》：图型本体 ≠ 投影 / 材质 / 动画</span>
+  </div>
+  <div class="goals" id="goals"></div>
+  <div class="rec-box" id="recBox"></div>
+</section>
+
+<div class="tracks" id="tracks" role="group" aria-label="数据来源轨筛选"></div>
+<div class="toolbar">
+  <input id="search" type="search" placeholder="搜索中文名 / English / 领域 / 问题 / 技术路线…" aria-label="搜索图型">
+  <select id="groupFilter" aria-label="按分类或学科筛选"><option value="">全部分类与学科</option></select>
+  <select id="levelFilter" aria-label="按证据等级筛选">
+    <option value="">全部成熟度 / 证据等级</option>
+    <option value="L4_prototype">L4 · 可运行 SVG 原型 (6)</option>
+    <option value="L1">L1 · 来源目录直接列名</option>
+    <option value="L0">L0 · 类别线索 / 待逐项核对</option>
+  </select>
+  <button class="btn" id="exportCsv">导出当前 CSV</button>
+</div>
+
+<div class="status-bar">
+  <span id="statusText">正在加载目录…</span>
+  <span>说明：21 项在英文归一化后与 V0.1 重合的扩展条目已合并标注于对应基线卡片，避免重复计数。</span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="pager">
+  <button class="btn" id="prevBtn">← 上一页</button>
+  <span id="pageInfo" style="font-size:12px;color:var(--dim)"></span>
+  <button class="btn" id="nextBtn">下一页 →</button>
+</div>
+
+<footer>
+  <span>Offline-first static hub · 数据来源 `catalog/catalog-data.js` · 仅做选型参考，不代表全部条目已具备可运行组件。</span>
+  <span><a href="../docs/foundations/five-dimension-design-grammar.md">五维设计语法</a> · <a href="../docs/research/open-domain-coverage-map.md">107 学科覆盖图</a></span>
+</footer>
+</div>
+
+<script src="./catalog-data.js"></script>
+<script>
+(function(){
+const CAT=window.INFOGRAPH_CATALOG;
+if(!CAT){document.getElementById("statusText").textContent="无法加载 catalog-data.js";return;}
+
+const GOALS=[
+ {id:"compare",title:"排名、对比与目标偏差",sub:"谁高谁低、距离基准差多少",families:["F01","F22"],picks:["Bar Chart","Bullet Graph","Diverging Bar Chart","Slope Chart","Waterfall Chart"],rationale:"精确量值比较优先使用共同量尺上的位置与长度（Cleveland & McGill）。有目标值或正负偏差时，优先用 Bullet 或发散条形图。",avoid:"避免无排序的彩色 3D 柱图、用圆面积或角度比较细微差异。"},
+ {id:"time",title:"时间趋势、阶段与时距",sub:"随时间演变、里程碑、运行线",families:["F02","F18"],picks:["Line Chart","Horizon Chart","Gantt Chart","Candlestick Chart","Time-Distance Diagram"],rationale:"连续时间序列用位置与斜率表达趋势；存在发车/班次或阶段排期时，选择时距图（Stringline）或甘特图。",avoid:"避免类别过多时使用无区分度的堆叠面积图，或用时间动画暗示未经验证的因果。"},
+ {id:"dist",title:"分布形态、误差与模型诊断",sub:"离散度、长尾、异常值、置信区间",families:["F03","F24"],picks:["Box Plot","Violin Plot","Histogram","Ridgeline Plot","Q-Q Plot"],rationale:"避免用单一均值掩盖双峰或长尾分布；结合箱线/小提琴图或误差带保留原始样本离散度。",avoid:"避免只展示平均数而隐藏样本量与方差，或将小样本直方图过度平滑。"},
+ {id:"comp",title:"结构组成、占比与树形层级",sub:"部分与整体、下钻嵌套、集合交集",families:["F05","F08"],picks:["Stacked Bar Chart","Treemap","Sunburst Chart","UpSet Plot","Venn Diagram"],rationale:"静态部分-整体且类别 <=5 可选占比条或矩形树图；超过 3 个集合的交集比较优先使用 UpSet Plot 而非复杂韦恩图。",avoid:"避免超过 5 个扇区的饼图、3D 爆炸饼图或未标注总量的百分比图。"},
+ {id:"multi",title:"相关性、多变量与矩阵",sub:"两两关系、聚类、热力与特征矩阵",families:["F04","F19","F23"],picks:["Scatter Plot","Heatmap","Parallel Coordinates","Hertzsprung-Russell Diagram","ATT&CK Matrix"],rationale:"用双轴位置编码连续变量相关性；多维字段比较可用平行坐标或矩阵热力；天体物理分类如 H–R 图需注意反向温度与对数轴语义。",avoid:"避免把散点图上的相关性直接写成因果结论，或在未经标注的情况下扭曲坐标轴方向。"},
+ {id:"flow",title:"流向、转化、流程与系统",sub:"漏斗、资金/货物流、BPMN 与架构",families:["F06","F12","F13","F14"],picks:["Sankey Diagram","Alluvial Diagram","BPMN Diagram","Swimlane Flowchart","Service Blueprint"],rationale:"流向和转化必须显式核验流量守恒与分叉口径；业务治理与跨角色职责用泳道图或服务蓝图表达责任边界。",avoid:"避免节点连线交叉混乱的无拓扑布线，或未核验总流量的装饰性桑基图。"},
+ {id:"geo",title:"地理空间、区域与三维地形",sub:"行政区分布、轨迹、地质剖面",families:["F09","F11"],picks:["Choropleth Map","Flow Map","3D Extruded Map","Stratigraphic Column","Geologic Cross Section"],rationale:"空间关系服务于位置、邻接与区域对比；精确数值排名应配套排序条形图而非仅靠地图颜色或 3D 柱高。",avoid:"避免用大面积低值省份主导视觉重心（面积偏差），或把程序化 3D 地形冒充真实测绘 DEM。"},
+ {id:"eng",title:"工程原理与专业学科符号",sub:"机械拆解、电路网表、科学场、医学",families:["F10","F15","F16","F17","EXT"],picks:["Exploded View","Circuit Schematic","Cutaway Diagram","Volume Rendering","Kaplan-Meier Curve"],rationale:"工程与科学图型依赖严格的领域符号与拓扑约束（如电路网表节点守恒、爆炸图部件 ID 一致性、地层深度比例）。",avoid:"避免让视觉美感覆盖专业符号规范，或将概念性示意图宣称为 CAD/EDA 合规工程图。"}
+];
+
+const GLYPHS={
+ F01:'<rect x="20" y="34" width="16" height="24" fill="#6ea58a"/><rect x="44" y="18" width="16" height="40" fill="#b9cfbe"/><rect x="68" y="26" width="16" height="32" fill="#6ea58a"/><rect x="92" y="12" width="16" height="46" fill="#d2b483"/><line x1="12" y1="58" x2="128" y2="58" stroke="#47616b"/>',
+ F02:'<polyline fill="none" stroke="#b9cfbe" stroke-width="2.5" points="14,48 36,38 56,42 78,22 102,28 124,14"/><circle cx="78" cy="22" r="3.5" fill="#d2b483"/><line x1="12" y1="58" x2="128" y2="58" stroke="#47616b"/>',
+ F03:'<path d="M16,56 Q44,54 58,24 Q70,6 82,24 Q96,54 124,56" fill="#6ea58a33" stroke="#b9cfbe" stroke-width="2"/><line x1="45" y1="48" x2="95" y2="48" stroke="#d2b483" stroke-width="3"/>',
+ F04:'<circle cx="30" cy="46" r="3.5" fill="#6ea58a"/><circle cx="48" cy="36" r="4.5" fill="#b9cfbe"/><circle cx="66" cy="30" r="3.5" fill="#6ea58a"/><circle cx="88" cy="22" r="5" fill="#d2b483"/><circle cx="104" cy="18" r="3.5" fill="#b9cfbe"/><line x1="18" y1="54" x2="118" y2="14" stroke="#47616b" stroke-dasharray="3 3"/>',
+ F05:'<rect x="18" y="12" width="52" height="44" rx="2" fill="#2c4a46" stroke="#6ea58a"/><rect x="74" y="12" width="46" height="24" rx="2" fill="#3a524c" stroke="#b9cfbe"/><rect x="74" y="40" width="24" height="16" rx="2" fill="#524634" stroke="#d2b483"/><rect x="102" y="40" width="18" height="16" rx="2" fill="#253a42" stroke="#6d8c96"/>',
+ F06:'<path d="M16,18 C52,18 68,26 122,26" fill="none" stroke="#6ea58a" stroke-width="8" opacity=".75"/><path d="M16,44 C52,44 68,36 122,36" fill="none" stroke="#d2b483" stroke-width="5" opacity=".75"/><rect x="12" y="12" width="6" height="40" fill="#b9cfbe"/><rect x="120" y="18" width="6" height="28" fill="#b9cfbe"/>',
+ F07:'<line x1="28" y1="34" x2="68" y2="18" stroke="#53727b" stroke-width="1.5"/><line x1="28" y1="34" x2="72" y2="48" stroke="#53727b" stroke-width="1.5"/><line x1="68" y1="18" x2="110" y2="34" stroke="#d2b483" stroke-width="1.5"/><circle cx="28" cy="34" r="6" fill="#6ea58a"/><circle cx="68" cy="18" r="7" fill="#d2b483"/><circle cx="72" cy="48" r="5" fill="#b9cfbe"/><circle cx="110" cy="34" r="6" fill="#6ea58a"/>',
+ F08:'<circle cx="56" cy="34" r="18" fill="#6ea58a33" stroke="#6ea58a" stroke-width="1.8"/><circle cx="84" cy="34" r="18" fill="#d2b48333" stroke="#d2b483" stroke-width="1.8"/>',
+ F09:'<polygon points="24,20 58,14 78,28 60,48 28,44" fill="#284641" stroke="#6ea58a" stroke-width="1.5"/><polygon points="62,24 102,18 116,42 84,54 64,46" fill="#3a4c3e" stroke="#d2b483" stroke-width="1.5"/>',
+ F10:'<rect x="20" y="20" width="22" height="28" rx="3" fill="none" stroke="#b9cfbe" stroke-width="1.8"/><rect x="58" y="16" width="20" height="36" rx="3" fill="#29443e" stroke="#d2b483" stroke-width="1.8"/><rect x="94" y="22" width="22" height="24" rx="3" fill="none" stroke="#6ea58a" stroke-width="1.8"/><line x1="42" y1="34" x2="58" y2="34" stroke="#d2b483" stroke-dasharray="3 2"/><line x1="78" y1="34" x2="94" y2="34" stroke="#d2b483" stroke-dasharray="3 2"/>',
+ F12:'<rect x="14" y="24" width="24" height="20" rx="4" fill="#263c44" stroke="#6ea58a"/><rect x="58" y="24" width="24" height="20" rx="4" fill="#263c44" stroke="#b9cfbe"/><polygon points="102,34 114,22 126,34 114,46" fill="#3b3626" stroke="#d2b483"/><line x1="38" y1="34" x2="58" y2="34" stroke="#b9cfbe"/><line x1="82" y1="34" x2="102" y2="34" stroke="#d2b483"/>',
+ F22:'<path d="M32,48 A36,36 0 0,1 108,48" fill="none" stroke="#324850" stroke-width="8" stroke-linecap="round"/><path d="M32,48 A36,36 0 0,1 92,22" fill="none" stroke="#6ea58a" stroke-width="8" stroke-linecap="round"/><line x1="70" y1="48" x2="90" y2="25" stroke="#d2b483" stroke-width="2.5"/>',
+ F23:'<rect x="20" y="14" width="30" height="16" fill="#29463c" stroke="#6ea58a"/><rect x="55" y="14" width="30" height="16" fill="#263942" stroke="#b9cfbe"/><rect x="90" y="14" width="30" height="16" fill="#463a26" stroke="#d2b483"/><rect x="20" y="34" width="30" height="16" fill="#223138" stroke="#496069"/><rect x="55" y="34" width="30" height="16" fill="#29463c" stroke="#6ea58a"/><rect x="90" y="34" width="30" height="16" fill="#223138" stroke="#496069"/>',
+ EXT:'<circle cx="42" cy="34" r="14" fill="none" stroke="#d2b483" stroke-width="1.8"/><path d="M56,34 L82,34 L90,22 L100,46 L110,34 L126,34" fill="none" stroke="#6ea58a" stroke-width="2"/>'
+};
+function glyphFor(familyId){
+ const inner=GLYPHS[familyId]||GLYPHS[familyId==='F11'?'F09':familyId==='F13'||familyId==='F14'?'F12':familyId==='F15'||familyId==='F16'||familyId==='F17'?'EXT':familyId==='F18'||familyId==='F21'?'F02':familyId==='F19'||familyId==='F20'||familyId==='F24'?'F03':'F04'];
+ return '<svg viewBox="0 0 140 68" aria-hidden="true">'+inner+'</svg>';
+}
+
+const $=id=>document.getElementById(id);
+let activeGoal="compare",activeTrack="all",page=1;
+const PAGE_SIZE=48;
+
+$("mTotal").textContent=CAT.meta.unifiedTotal;
+$("mFam").textContent=CAT.meta.familyCount;
+$("mProto").textContent=CAT.meta.goldenCount;
+
+// Build group filter options (24 families + extension disciplines)
+const familyGroups=CAT.families.map(f=>({value:"fam:"+f.id,label:f.id+" · "+f.cn}));
+const extDomains=[...new Set(CAT.items.filter(x=>x.track==="extension").map(x=>x.domain))].sort((a,b)=>a.localeCompare(b,"zh-CN")).map(d=>({value:"dom:"+d,label:"扩展学科 · "+d}));
+const gf=$("groupFilter");
+const og1=document.createElement("optgroup");og1.label="24 类基础与专业家族";
+for(const o of familyGroups){const opt=document.createElement("option");opt.value=o.value;opt.textContent=o.label;og1.append(opt)}
+const og2=document.createElement("optgroup");og2.label="18 个扩展学科领域";
+for(const o of extDomains){const opt=document.createElement("option");opt.value=o.value;opt.textContent=o.label;og2.append(opt)}
+gf.append(og1,og2);
+
+function renderWizard(){
+ const goalsEl=$("goals");goalsEl.textContent="";
+ for(const g of GOALS){
+  const b=document.createElement("button");
+  b.type="button";b.className="goal";b.setAttribute("aria-pressed",String(g.id===activeGoal));
+  b.innerHTML="<strong></strong><small></small>";
+  b.querySelector("strong").textContent=g.title;
+  b.querySelector("small").textContent=g.sub;
+  b.onclick=()=>{activeGoal=g.id;renderWizard()};
+  goalsEl.append(b);
+ }
+ const g=GOALS.find(x=>x.id===activeGoal)||GOALS[0];
+ const box=$("recBox");
+ box.innerHTML=`<div>
+  <h3>推荐家族与编码理由</h3>
+  <p>${g.rationale}</p>
+  <div class="chips" id="recChips"></div>
+  <button class="btn primary" id="applyGoal">在下方目录筛选该任务推荐 (${g.families.join(" / ")})</button>
+ </div>
+ <div class="anti">
+  <strong>典型反模式与边界提醒</strong>
+  <p style="margin:0;color:#dfd2be">${g.avoid}</p>
+ </div>`;
+ const chips=$("recChips");
+ for(const pick of g.picks){
+  const c=document.createElement("button");c.type="button";c.className="chip";c.textContent=pick;
+  c.onclick=()=>{$("search").value=pick;activeTrack="all";$("groupFilter").value="";page=1;renderTracks();renderGrid()};
+  chips.append(c);
+ }
+ $("applyGoal").onclick=()=>{
+  $("search").value="";
+  if(g.families.length===1||g.families[0]!=="EXT")$("groupFilter").value="fam:"+g.families[0];
+  else $("groupFilter").value="";
+  activeTrack=g.families.includes("EXT")?"extension":"all";
+  page=1;renderTracks();renderGrid();
+  document.getElementById("grid").scrollIntoView({behavior:"smooth",block:"start"});
+ };
+}
+
+const TRACKS=[
+ {id:"all",label:"全部去重候选 ("+CAT.meta.unifiedTotal+")"},
+ {id:"golden",label:"Golden Six 实作原型 ("+CAT.meta.goldenCount+")"},
+ {id:"baseline",label:"V0.1 研究基线 ("+CAT.meta.baselineCount+")"},
+ {id:"extension",label:"第二轮学科净增量 ("+CAT.meta.extensionNetNew+")"}
+];
+function renderTracks(){
+ const el=$("tracks");el.textContent="";
+ for(const t of TRACKS){
+  const b=document.createElement("button");b.type="button";b.className="track";b.textContent=t.label;
+  b.setAttribute("aria-pressed",String(t.id===activeTrack));
+  b.onclick=()=>{activeTrack=t.id;page=1;renderTracks();renderGrid()};
+  el.append(b);
+ }
+}
+
+function filtered(){
+ const q=$("search").value.trim().toLowerCase();
+ const gfVal=$("groupFilter").value;
+ const lv=$("levelFilter").value;
+ return CAT.items.filter(item=>{
+  if(activeTrack==="golden"&&!item.goldenId)return false;
+  if(activeTrack==="baseline"&&item.track!=="baseline")return false;
+  if(activeTrack==="extension"&&item.track!=="extension")return false;
+  if(gfVal.startsWith("fam:")&&item.familyId!==gfVal.slice(4))return false;
+  if(gfVal.startsWith("dom:")&&item.domain!==gfVal.slice(4))return false;
+  if(lv&&item.level!==lv)return false;
+  if(q){
+   const hay=[item.id,item.zh,item.en,item.family,item.familyEn,item.domain,item.question,item.data,item.engine,item.extId||""].join(" ").toLowerCase();
+   if(!hay.includes(q))return false;
+  }
+  return true;
+ });
+}
+
+function renderGrid(){
+ const list=filtered();
+ const totalPages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
+ if(page>totalPages)page=totalPages;
+ const start=(page-1)*PAGE_SIZE;
+ const slice=list.slice(start,start+PAGE_SIZE);
+ $("statusText").textContent=`匹配 ${list.length} / ${CAT.meta.unifiedTotal} 项 · 第 ${page} / ${totalPages} 页`;
+ $("pageInfo").textContent=`${page} / ${totalPages}`;
+ $("prevBtn").disabled=page<=1;
+ $("nextBtn").disabled=page>=totalPages;
+
+ const grid=$("grid");grid.textContent="";
+ if(!slice.length){
+  const empty=document.createElement("div");
+  empty.style.cssText="grid-column:1/-1;padding:32px;text-align:center;color:var(--dim);border:1px dashed var(--edge);border-radius:12px";
+  empty.textContent="没有匹配的图型条目，请调整筛选条件或清空搜索词。";
+  grid.append(empty);return;
+ }
+ for(const x of slice){
+  const card=document.createElement("article");
+  card.className="card"+(x.goldenId?" is-golden":"");
+  const levelBadge=x.level==="L4_prototype"?'<span class="badge l4">L4 原型已实作</span>':x.level==="L1"?'<span class="badge l1">L1 直接列名</span>':'<span class="badge">L0 待逐项核对</span>';
+  const trackBadge=x.track==="extension"?'<span class="badge ext">学科扩展</span>':x.extId?'<span class="badge ext">基线+扩展重合</span>':'';
+  card.innerHTML=`
+   <div class="card-top"><span class="cid">${x.id} · ${x.family}</span><div class="badges">${levelBadge}${trackBadge}</div></div>
+   <div class="glyph">${glyphFor(x.familyId)}</div>
+   <div><h4></h4><div class="en"></div></div>
+   <p class="meta-line"></p>
+   <div class="card-foot">
+    <span class="engine"></span>
+    <span class="foot-actions" style="display:flex;gap:10px;align-items:center"></span>
+   </div>`;
+  card.querySelector("h4").textContent=x.zh;
+  card.querySelector(".en").textContent=x.en;
+  card.querySelector(".meta-line").textContent="适用问题："+x.question;
+  card.querySelector(".engine").textContent=x.engine;
+  const acts=card.querySelector(".foot-actions");
+  if(x.goldenId){
+   const a=document.createElement("a");a.href="../examples/golden-six/index.html#"+x.goldenId;a.textContent="打开原型 ↗";a.style.fontWeight="600";acts.append(a);
+  }
+  if(x.sourceUrl){
+   const s=document.createElement("a");s.href=x.sourceUrl;s.target="_blank";s.rel="noopener noreferrer";s.textContent="来源";acts.append(s);
+  }
+  grid.append(card);
+ }
+}
+
+$("search").addEventListener("input",()=>{page=1;renderGrid()});
+$("groupFilter").addEventListener("change",()=>{page=1;renderGrid()});
+$("levelFilter").addEventListener("change",()=>{page=1;renderGrid()});
+$("prevBtn").onclick=()=>{if(page>1){page--;renderGrid();window.scrollTo({top:0,behavior:"smooth"})}};
+$("nextBtn").onclick=()=>{page++;renderGrid();window.scrollTo({top:0,behavior:"smooth"})};
+$("exportCsv").onclick=()=>{
+ const rows=filtered();
+ const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv="\uFEFFid,track,family_id,domain,zh,en,level,engine,source_url\n"+rows.map(r=>[r.id,r.track,r.familyId,r.domain,r.zh,r.en,r.level,r.engine,r.sourceUrl].map(esc).join(",")).join("\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="infograph-catalog-filtered.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+};
+
+renderWizard();renderTracks();renderGrid();
+})();
+</script>
+</body>
+</html>

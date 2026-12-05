@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,rmSync,cpSync,mkdirSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,cpSync,existsSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
-const root=resolve(process.argv[2]??'dist/portable-skill'),temp=mkdtempSync(join(tmpdir(),'infograph-portable-'));
+const root=resolve(process.argv[2]??'dist/portable-skill');
+if(!existsSync(root)){console.error('Missing portable package at '+root+'. Run `node scripts/build-portable-skill.mjs` first.');process.exit(1)}
+const temp=mkdtempSync(join(tmpdir(),'infograph-portable-'));
 const run=(cwd,args)=>{const r=spawnSync(process.execPath,args,{cwd,encoding:'utf8',maxBuffer:16*1024*1024});assert.equal(r.status,0,r.stderr||r.stdout);return r.stdout};
 try{
  const copied=join(temp,'installed');cpSync(root,copied,{recursive:true});

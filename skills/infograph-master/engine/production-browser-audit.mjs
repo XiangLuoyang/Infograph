@@ -43,7 +43,12 @@ export async function auditProductionHTML(file,plan,dir,{trusted=false}={}){
    const page=await context.newPage(),issues=[],observations=[],errors=[],blocked=[];
    const r={viewportId:viewport.id,caseId:c.id,sliceId:c.sliceId,status:'fail',issues,observations};
    try{
-    await context.route('**/*',async route=>{if(blocked.length<30)blocked.push(route.request().resourceType());await route.abort()});
+    await context.route('**/*',async route=>{
+     const url=route.request().url();
+     if(/^(?:about|data|blob):/i.test(url)){await route.continue();return}
+     if(blocked.length<30)blocked.push(route.request().resourceType());
+     await route.abort();
+    });
     page.setDefaultTimeout(2500);page.on('pageerror',e=>{if(errors.length<20)errors.push(String(e).slice(0,500))});page.on('dialog',d=>d.dismiss().catch(()=>{}));context.on('page',p=>{if(p!==page)p.close().catch(()=>{})});
     await page.setContent(bytes.toString('utf8'),{waitUntil:'load',timeout:5000});
     for(const a of c.steps){const loc=page.locator(a.selector);if(await loc.count()!==1)throw Error('action target not unique: '+a.selector);

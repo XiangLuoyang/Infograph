@@ -51,5 +51,9 @@ try{
  const fail=call(['browser-review','--trusted',bad.run],false);assert.ok(fail.cases.some(c=>c.issues.some(x=>x.kind==='svg-viewbox-overflow')));assert.ok(fail.cases.some(c=>c.issues.some(x=>x.kind==='document-overflow-x')));
  assert.equal(call(['artifact-status',bad.run],false).status,'browser-observed-fail');
  call(['delivery-check',bad.run,bad.output],false);call(['delivery-check',bad.run,bad.output,'unverified-draft'],false);
+ const dataUri=setup('datauri',html+'<img alt="inline svg" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2210%22%20height%3D%2210%22%3E%3C%2Fsvg%3E">');
+ assert.equal(call(['browser-review','--trusted',dataUri.run]).status,'observed-pass');
+ const extNet=setup('extnet',html+'<img alt="remote" src="https://example.com/pixel.png">');
+ const blocked=call(['browser-review','--trusted',extNet.run],false);assert.ok(blocked.cases.some(c=>c.issues.some(x=>x.kind==='blocked-resources')));
  console.log('P3a production browser, coverage, crop and hash tests passed');
 }finally{rmSync(dir,{recursive:true,force:true})}

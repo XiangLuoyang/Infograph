@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Infograph · Run 验收与人工审阅台</title>
+<style>
+:root{
+  --bg:#10171c;--panel:#182127;--panel-2:#1d282f;--edge:#314049;--text:#e2eae9;--dim:#96a8ad;
+  --accent:#b9cfbe;--gold:#d2b483;--ok:#7bc699;--bad:#e5978d;--warn:#dfb37d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1520px;margin:0 auto;padding:26px 28px 64px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;border-bottom:1px solid var(--edge);padding-bottom:20px}
+.kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700}
+h1{font-size:clamp(24px,3vw,38px);font-weight:560;letter-spacing:-.035em;margin:6px 0 8px}
+.lede{color:var(--dim);max-width:850px;margin:0;font-size:13px;line-height:1.7}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #3c4f57;background:#1b262d;color:var(--text);padding:9px 13px;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#263936;border-color:#688b7b;text-decoration:none}
+.btn.primary{background:#29463c;border-color:#5a8b74;color:#eef6f0}
+.btn:disabled{opacity:.4;cursor:default}
+
+.loader{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:18px;margin:18px 0;display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.loader h2{margin:0 0 8px;font-size:16px}
+.drop{border:1px dashed #4a636d;border-radius:10px;padding:14px;background:#121b20;display:flex;flex-direction:column;gap:10px;min-width:0}
+textarea,input[type="text"],input[type="file"],select{width:100%;max-width:100%;background:#11191e;border:1px solid var(--edge);border-radius:7px;padding:8px 10px;font-size:13px;min-width:0}
+textarea{font:12px/1.5 ui-monospace,monospace;min-height:92px;resize:vertical}
+
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px 14px}
+.stat strong{display:block;font-size:15px;word-break:break-all}
+.stat span{font-size:11px;color:var(--dim)}
+
+.main-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;align-items:start;margin-top:18px}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:18px;min-width:0}
+.panel h2{margin:0 0 12px;font-size:17px}
+.capture-card{border:1px solid #2e3e46;border-radius:10px;padding:12px;background:#121a1f;margin-bottom:12px}
+.capture-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}
+.tag{font-size:10px;border-radius:999px;padding:2px 8px;border:1px solid #445c63}
+.tag.pass{border-color:#5b9977;color:var(--ok);background:#1a3126}
+.tag.fail{border-color:#a55d55;color:var(--bad);background:#331e1d}
+.shot-box{border:1px solid #2c3b42;border-radius:7px;background:#0b1115;padding:6px;margin-bottom:8px;text-align:center}
+.shot-box img{max-width:100%;max-height:280px;object-fit:contain;border-radius:4px}
+
+.dim-group{border:1px solid #2c3c44;border-radius:10px;padding:12px;margin-bottom:12px;background:#131c21}
+.dim-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dim-title strong{font-size:14px;color:var(--accent)}
+.check-row{border-top:1px solid #25333a;padding:10px 0}
+.check-row:first-of-type{border-top:0;padding-top:4px}
+.check-top{display:grid;grid-template-columns:1fr 140px;gap:8px;align-items:center;margin-bottom:6px}
+.check-fields{display:grid;gap:6px;margin-top:6px}
+.fail-fields{display:grid;grid-template-columns:130px 1fr 1fr;gap:6px}
+.cap-checks{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;margin-top:4px}
+.cap-pill{display:inline-flex;align-items:center;gap:4px;border:1px solid #354952;border-radius:6px;padding:3px 7px;background:#182329;cursor:pointer}
+.cap-pill input{width:auto;margin:0}
+
+.status-banner{padding:12px 14px;border-radius:9px;margin:14px 0;font-size:13px;border-left:4px solid var(--gold);background:#1b252a}
+.status-banner.ok{border-left-color:var(--ok);background:#172721}
+.status-banner.err{border-left-color:var(--bad);background:#2a1b1c}
+.cli-box{background:#0e1519;border:1px solid #2b3c44;border-radius:8px;padding:10px 12px;font:12px/1.6 ui-monospace,monospace;color:#c9ded2;overflow-x:auto;margin-top:10px}
+@media(max-width:1000px){.loader,.main-grid,.summary{grid-template-columns:1fr}}
+@media(max-width:600px){.wrap{padding:16px 12px 48px}.fail-fields,.check-top{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="kicker">Infograph · Human-in-the-Loop QA (P3b)</div>
+    <h1>Run 验收与人工审阅台</h1>
+    <p class="lede">纯本地离线读取 CLI 生成的 <code>run-dir</code> 产物、浏览器截图与检查报告，辅助人类或独立审阅者逐图检查、填写 6 维度 25 项 Rubric，并导出符合 <code>critique-submit</code> 契约的 <code>review.json</code>。</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn" href="../../index.html">← 主展厅</a>
+    <button class="btn" id="loadDemo">加载合成演示 Run</button>
+    <button class="btn primary" id="exportBtn" disabled>导出 review.json</button>
+  </div>
+</header>
+
+<section class="loader" aria-label="载入 Run 数据">
+  <div class="drop">
+    <h2>方式一：直接选择本地 Run 目录（推荐）</h2>
+    <p style="margin:0;font-size:12px;color:var(--dim)">选择一次执行后的 <code>&lt;run-dir&gt;</code> 文件夹；文件仅在本地浏览器内存中读取，不会上传。</p>
+    <input type="file" id="dirInput" webkitdirectory directory multiple aria-label="选择 run-dir 目录">
+  </div>
+  <div class="drop">
+    <h2>方式二：粘贴 <code>critique-task</code> CLI 输出 JSON</h2>
+    <textarea id="taskJson" placeholder="粘贴 node scripts/infograph.mjs critique-task <run-dir> 的输出 JSON…"></textarea>
+    <div style="display:flex;gap:8px"><button class="btn" id="parseTaskBtn">解析 critique-task</button></div>
+  </div>
+</section>
+
+<section class="summary" aria-label="Run 摘要">
+  <div class="stat"><strong id="sRun">未载入</strong><span>任务 / 工作流 / Revision</span></div>
+  <div class="stat"><strong id="sBrowser">—</strong><span>浏览器观测状态 (artifact/browser)</span></div>
+  <div class="stat"><strong id="sOutput">—</strong><span>产物 SHA-256 绑定</span></div>
+  <div class="stat"><strong id="sReport">—</strong><span>浏览器报告 SHA-256 绑定</span></div>
+</section>
+
+<div id="validationBanner" class="status-banner">请先选择本地 <code>run-dir</code> 目录、粘贴 <code>critique-task</code> JSON，或点击右上角“加载合成演示 Run”。</div>
+
+<div class="main-grid">
+  <section class="panel">
+    <h2>01 / 截图逐张检查（Capture Reviews）</h2>
+    <p style="margin:0 0 12px;font-size:12px;color:var(--dim)"><code>execution-critique.mjs</code> 要求每一张真实浏览器截图都具备基于 SHA-256 绑定的具体观察记录。</p>
+    <div id="capturesList"></div>
+  </section>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0">02 / 六维度 Critique Rubric</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:100%">
+        <input type="text" id="reviewerName" placeholder="审阅者标识（如 human-qa）" style="flex:1 1 150px;min-width:0">
+        <select id="reviewerKind" style="flex:1 1 150px;min-width:0">
+          <option value="independent-human">independent-human</option>
+          <option value="independent-model">independent-model</option>
+          <option value="agent-self">agent-self</option>
+        </select>
+      </div>
+    </div>
+    <p style="margin:0 0 12px;font-size:12px;color:var(--dim)">核心维度 <code>evidence</code>、<code>visual</code>、<code>engineering</code> 不可标记为 <code>not-applicable</code>；<code>visual</code> 与 <code>interaction</code> 的有效项必须勾选至少一张截图作为证据引用。</p>
+    <div id="rubricList"></div>
+    <div class="cli-box" id="cliPreview">node scripts/infograph.mjs critique-submit &lt;run-dir&gt; review.json</div>
+  </section>
+</div>
+</div>
+
+<script>
+(function(){
+const RUBRIC=[
+ {id:"evidence",core:true,label:"Evidence / 证据与口径",checks:["traceability","metric-integrity","claim-support"]},
+ {id:"narrative",core:false,label:"Narrative / 叙事推进",checks:["central-question","progression","decision-closure"]},
+ {id:"representation",core:false,label:"Representation / 图型表达",checks:["relation-fit","encoding-integrity","domain-accuracy"]},
+ {id:"visual",core:true,label:"Visual / 视觉层级与可读性",checks:["hierarchy","composition","legibility","art-direction","material-coherence","runtime-legibility"]},
+ {id:"interaction",core:false,label:"Interaction / 交互与降级",checks:["task-fit","essential-visibility","accessible-alternative","contextual-focus-fit"]},
+ {id:"engineering",core:true,label:"Engineering / 工程与响应性",checks:["runtime","responsive","export-integrity","renderer-fitness","responsive-composition","baseline-regression"]}
+];
+
+const $=id=>document.getElementById(id);
+let state=null;
+
+function makeSvgPreviewUrl(label,sub){
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#f7f8f6"/><rect x="24" y="24" width="592" height="60" rx="8" fill="#182127"/><text x="44" y="60" font-family="sans-serif" font-size="18" fill="#e2eae9">${label}</text><rect x="24" y="102" width="592" height="228" rx="8" fill="#ffffff" stroke="#c8d4ce"/><rect x="52" y="190" width="90" height="100" fill="#6ea58a"/><rect x="172" y="145" width="90" height="145" fill="#2c4a46"/><rect x="292" y="210" width="90" height="80" fill="#d2b483"/><rect x="412" y="160" width="90" height="130" fill="#507378"/><text x="44" y="128" font-family="sans-serif" font-size="13" fill="#46585e">${sub}</text></svg>`;
+ return "data:image/svg+xml,"+encodeURIComponent(svg);
+}
+
+function initState({runLabel,revision,browserStatus,outputSha256,reportSha256,captures,reviews,captureReviews}){
+ state={
+  runLabel,revision,browserStatus,outputSha256,reportSha256,
+  captures,
+  captureReviews:captures.map(c=>{
+   const prev=captureReviews?.find(x=>x.id===c.id);
+   return {id:c.id,sha256:c.sha256,observation:prev?.observation||""};
+  }),
+  reviews:RUBRIC.flatMap(d=>d.checks.map(chk=>{
+   const prev=reviews?.find(x=>x.dimension===d.id&&x.check===chk);
+   return {
+    dimension:d.id,check:chk,revision,
+    status:prev?.status||"not-run",
+    ref:prev?.ref||"",
+    observation:prev?.observation||"",
+    captureIds:prev?.captureIds||[],
+    severity:prev?.severity||"major",
+    issue:prev?.issue||"",
+    repair:prev?.repair||"",
+    rationale:prev?.rationale||""
+   };
+  }))
+ };
+ if(!$("reviewerName").value)$("reviewerName").value="human-reviewer";
+ renderAll();
+}
+
+function renderAll(){
+ if(!state)return;
+ $("sRun").textContent=`${state.runLabel} (rev ${state.revision})`;
+ $("sBrowser").textContent=state.browserStatus||"unknown";
+ $("sOutput").textContent=state.outputSha256?state.outputSha256.slice(0,16)+"…":"missing";
+ $("sReport").textContent=state.reportSha256?state.reportSha256.slice(0,16)+"…":"missing";
+
+ const capEl=$("capturesList");capEl.textContent="";
+ if(!state.captures.length){
+  capEl.innerHTML='<p style="color:var(--dim);font-size:12px">当前未包含截图条目。</p>';
+ }else{
+  state.captures.forEach((c,idx)=>{
+   const cr=state.captureReviews[idx];
+   const card=document.createElement("div");card.className="capture-card";
+   card.innerHTML=`
+    <div class="capture-head">
+     <strong>${c.id} <span style="color:var(--dim);font-weight:400">(${c.sliceId||"slice"})</span></strong>
+     <span class="tag ${c.status==='pass'?'pass':'fail'}">${c.status||'unknown'}</span>
+    </div>
+    <div class="shot-box">${c.imgUrl?'<img alt="'+c.id+'">':'<span style="font-size:12px;color:var(--dim)">仅导入了 CLI 哈希清单（无本地图片文件；选择完整 run-dir 可预览原图）</span>'}</div>
+    <div style="font-size:11px;color:var(--dim);margin-bottom:6px">SHA-256: ${c.sha256.slice(0,20)}…</div>
+    <input type="text" placeholder="记录此截图的真实视觉/布局观察（必填）">`;
+   if(c.imgUrl)card.querySelector("img").src=c.imgUrl;
+   const inp=card.querySelector("input");
+   inp.value=cr.observation;
+   inp.oninput=()=>{cr.observation=inp.value;validateState()};
+   capEl.append(card);
+  });
+ }
+
+ const rubEl=$("rubricList");rubEl.textContent="";
+ for(const dim of RUBRIC){
+  const grp=document.createElement("div");grp.className="dim-group";
+  grp.innerHTML=`<div class="dim-title"><strong>${dim.label}</strong><span style="font-size:11px;color:var(--dim)">${dim.core?"核心维度（不可豁免）":"可按适用性说明豁免"}</span></div>`;
+  for(const chk of dim.checks){
+   const r=state.reviews.find(x=>x.dimension===dim.id&&x.check===chk);
+   const row=document.createElement("div");row.className="check-row";
+   const top=document.createElement("div");top.className="check-top";
+   const name=document.createElement("strong");name.style.fontSize="13px";name.textContent=chk;
+   const sel=document.createElement("select");
+   const opts=dim.core?["not-run","pass","fail"]:["not-run","pass","fail","not-applicable"];
+   for(const o of opts){const op=document.createElement("option");op.value=o;op.textContent=o;sel.append(op)}
+   sel.value=r.status;
+   top.append(name,sel);
+   row.append(top);
+
+   const fields=document.createElement("div");fields.className="check-fields";
+   const updateFields=()=>{
+    fields.textContent="";
+    if(r.status==="not-run"){validateState();return;}
+    const obs=document.createElement("input");obs.type="text";obs.placeholder="具体检查观察 observation（必填）";obs.value=r.observation;
+    obs.oninput=()=>{r.observation=obs.value;validateState()};
+    const ref=document.createElement("input");obs.style.marginBottom="0";ref.type="text";ref.placeholder="证据引用 ref（如 artifact/browser/report.json）";ref.value=r.ref;
+    ref.oninput=()=>{r.ref=ref.value;validateState()};
+    fields.append(obs,ref);
+    if(r.status==="fail"){
+     const ff=document.createElement("div");ff.className="fail-fields";
+     const sev=document.createElement("select");
+     for(const sv of ["blocker","major","minor"]){const op=document.createElement("option");op.value=sv;op.textContent=sv;sev.append(op)}
+     sev.value=r.severity;sev.onchange=()=>{r.severity=sev.value;validateState()};
+     const iss=document.createElement("input");iss.type="text";iss.placeholder="缺陷描述 issue（必填）";iss.value=r.issue;iss.oninput=()=>{r.issue=iss.value;validateState()};
+     const rep=document.createElement("input");rep.type="text";rep.placeholder="修复路径 repair（必填）";rep.value=r.repair;rep.oninput=()=>{r.repair=rep.value;validateState()};
+     ff.append(sev,iss,rep);fields.append(ff);
+    }
+    if(r.status==="not-applicable"){
+     const rat=document.createElement("input");rat.type="text";rat.placeholder="不适用理由 rationale（必填）";rat.value=r.rationale;
+     rat.oninput=()=>{r.rationale=rat.value;validateState()};
+     fields.append(rat);
+    }
+    if(state.captures.length){
+     const capBox=document.createElement("div");capBox.className="cap-checks";
+     const label=document.createElement("span");label.style.color="var(--dim)";label.textContent=(dim.id==="visual"||dim.id==="interaction")?"关联截图（必选 ≥1）:":"关联截图:";
+     capBox.append(label);
+     for(const c of state.captures){
+      const pill=document.createElement("label");pill.className="cap-pill";
+      const cb=document.createElement("input");cb.type="checkbox";cb.checked=r.captureIds.includes(c.id);
+      cb.onchange=()=>{if(cb.checked){if(!r.captureIds.includes(c.id))r.captureIds.push(c.id)}else{r.captureIds=r.captureIds.filter(x=>x!==c.id)}validateState()};
+      pill.append(cb,document.createTextNode(c.id));
+      capBox.append(pill);
+     }
+     fields.append(capBox);
+    }
+    validateState();
+   };
+   sel.onchange=()=>{r.status=sel.value;updateFields()};
+   row.append(fields);
+   updateFields();
+   grp.append(row);
+  }
+  rubEl.append(grp);
+ }
+ validateState();
+}
+
+function validateState(){
+ if(!state){$("exportBtn").disabled=true;return;}
+ const errs=[];
+ if(!$("reviewerName").value.trim())errs.push("请填写审阅者标识");
+ const missingObs=state.captureReviews.filter(x=>!x.observation.trim()).map(x=>x.id);
+ if(missingObs.length)errs.push(`尚有 ${missingObs.length} 张截图未填写观察（如 ${missingObs[0]}）`);
+ let checkedCount=0;
+ for(const r of state.reviews){
+  if(r.status==="not-run")continue;
+  checkedCount++;
+  if(!r.observation.trim()||!r.ref.trim()){errs.push(`${r.dimension}:${r.check} 缺少 observation 或 ref`);break}
+  if(["visual","interaction"].includes(r.dimension)&&r.status!=="not-applicable"&&!r.captureIds.length){errs.push(`${r.dimension}:${r.check} 需至少关联一张截图`);break}
+  if(r.status==="fail"&&(!r.issue.trim()||!r.repair.trim())){errs.push(`${r.dimension}:${r.check} 为 fail，需填写 issue 与 repair`);break}
+  if(r.status==="not-applicable"&&!r.rationale.trim()){errs.push(`${r.dimension}:${r.check} 为 not-applicable，需填写 rationale`);break}
+ }
+ const banner=$("validationBanner");
+ if(errs.length){
+  banner.className="status-banner err";
+  banner.textContent=`尚未满足 critique-submit 契约（已填写 ${checkedCount}/25 项）：`+errs.join("；");
+  $("exportBtn").disabled=true;
+ }else{
+  banner.className="status-banner ok";
+  banner.textContent=`契约校验就绪（已填写 ${checkedCount}/25 项，所有截图观察已绑定 SHA-256）。可导出 review.json 并提交给 CLI。`;
+  $("exportBtn").disabled=false;
+ }
+}
+
+$("reviewerName").addEventListener("input",validateState);
+
+$("dirInput").addEventListener("change",async e=>{
+ const files=[...e.target.files];
+ if(!files.length)return;
+ try{
+  const byRel=new Map();
+  for(const f of files){
+   const parts=(f.webkitRelativePath||f.name).split("/");
+   const rel=parts.length>1?parts.slice(1).join("/"):parts[0];
+   byRel.set(rel,f);
+  }
+  const readJson=async rel=>{const f=byRel.get(rel);return f?JSON.parse(await f.text()):null};
+  const run=await readJson("run.json");
+  const prod=await readJson("production-plan/output.json");
+  const art=await readJson("artifact/receipt.json");
+  const brRec=await readJson("artifact/browser/receipt.json");
+  const brRep=await readJson("artifact/browser/report.json");
+  if(!art||!brRec||!brRep)throw Error("未在所选目录中找到 artifact/receipt.json 或 artifact/browser/report.json");
+  const captures=(brRep.cases||[]).filter(c=>c.capture).map(c=>{
+   const id=c.viewportId+"--"+c.caseId;
+   const png=byRel.get("artifact/browser/"+c.capture.filename);
+   return {id,sliceId:c.sliceId,sha256:c.capture.sha256,status:c.status,imgUrl:png?URL.createObjectURL(png):null};
+  });
+  const rootName=files[0].webkitRelativePath?.split("/")[0]||"run-dir";
+  initState({
+   runLabel:(run?.task||"run")+" / "+(run?.workflow||"production"),
+   revision:prod?.revision??1,
+   browserStatus:brRep.status,
+   outputSha256:art.outputSha256,
+   reportSha256:brRec.reportSha256,
+   captures
+  });
+  $("cliPreview").textContent=`node scripts/infograph.mjs critique-submit ${rootName} review.json`;
+ }catch(err){
+  $("validationBanner").className="status-banner err";
+  $("validationBanner").textContent="读取目录失败："+err.message;
+ }finally{e.target.value=""}
+});
+
+$("parseTaskBtn").onclick=()=>{
+ try{
+  const parsed=JSON.parse($("taskJson").value);
+  const t=parsed.template;
+  if(!t||!Array.isArray(parsed.captures))throw Error("非标准 critique-task 输出结构");
+  initState({
+   runLabel:"critique-task",
+   revision:t.revision??1,
+   browserStatus:parsed.browserStatus||"unknown",
+   outputSha256:t.outputSha256,
+   reportSha256:t.reportSha256,
+   captures:parsed.captures,
+   captureReviews:t.captureReviews,
+   reviews:t.reviews
+  });
+ }catch(err){
+  $("validationBanner").className="status-banner err";
+  $("validationBanner").textContent="解析 JSON 失败："+err.message;
+ }
+};
+
+$("loadDemo").onclick=()=>{
+ const demoCaps=[
+  {id:"desktop--s1",sliceId:"s1",sha256:"a".repeat(64),status:"pass",imgUrl:makeSvgPreviewUrl("Desktop 1440×900 · s1","合成演练截图：顶部指标对齐，图例无重叠")},
+  {id:"mobile--s1",sliceId:"s1",sha256:"b".repeat(64),status:"pass",imgUrl:makeSvgPreviewUrl("Mobile 390×844 · s1","合成演练截图：单栏重排，无横向溢出")}
+ ];
+ initState({
+  runLabel:"redesign / synthetic-demo",revision:1,browserStatus:"observed-pass",
+  outputSha256:"c".repeat(64),reportSha256:"d".repeat(64),
+  captures:demoCaps,
+  captureReviews:[
+   {id:"desktop--s1",sha256:"a".repeat(64),observation:"桌面端主视觉柱状图对齐基线清晰，标题与副标题层次分明"},
+   {id:"mobile--s1",sha256:"b".repeat(64),observation:"390px 窄屏未出现横向溢出，结论摘要位于首屏可见区域"}
+  ],
+  reviews:[
+   {dimension:"evidence",check:"traceability",status:"pass",ref:"production-plan/output.json",observation:"指标口径与 source 快照一致",captureIds:["desktop--s1"]},
+   {dimension:"visual",check:"hierarchy",status:"pass",ref:"artifact/browser/desktop--s1.png",observation:"标题-结论-主图阅读顺序清晰",captureIds:["desktop--s1","mobile--s1"]}
+  ]
+ });
+};
+
+$("exportBtn").onclick=()=>{
+ if(!state)return;
+ const payload={
+  outputSha256:state.outputSha256,
+  reportSha256:state.reportSha256,
+  revision:state.revision,
+  reviewer:$("reviewerName").value.trim(),
+  reviewerKind:$("reviewerKind").value,
+  captureReviews:state.captureReviews.map(x=>({id:x.id,sha256:x.sha256,observation:x.observation.trim()})),
+  reviews:state.reviews.map(r=>{
+   const base={dimension:r.dimension,check:r.check,revision:state.revision,status:r.status,ref:r.ref.trim(),observation:r.observation.trim(),captureIds:[...r.captureIds]};
+   if(r.status==="fail"){base.severity=r.severity;base.issue=r.issue.trim();base.repair=r.repair.trim()}
+   if(r.status==="not-applicable"){base.rationale=r.rationale.trim()}
+   return base;
+  })
+ };
+ const blob=new Blob([JSON.stringify(payload,null,2)+"\n"],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download="review.json";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+})();
+</script>
+</body>
+</html>

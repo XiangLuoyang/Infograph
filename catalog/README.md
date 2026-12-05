@@ -16,6 +16,7 @@ A **research catalog, not a verified 630-component renderer**. The goal is a cro
 
 ## Available artifacts
 
+- **[Unified Visual Representation Hub & Recommender](index.html)**: task-led chart recommender + merged searchable catalog (630 baseline + 134 net-new seeds + Golden Six links), offline-ready via `catalog-data.js`.
 - [Searchable offline HTML index](visual_representation_atlas.html): open locally in a browser; filters and labels are a directory, not rendered examples of every type.
 - [Full JSON catalog](visual_representation_atlas.json): **630** named candidates in **24** families, with source-category attribution.
 - [All 630 types (CSV)](types.csv) and [24 families (CSV)](families.csv): Excel-friendly UTF-8 BOM exports from the JSON source.

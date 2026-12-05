@@ -22,7 +22,7 @@ The Master Skill now combines narrative, color, typography, composition, materia
 | **[Interactive workbench / 统一工作台](index.html)** | Unified offline hub: Catalog Recommender, Golden Six, Studios, Run Review & 15 HTML demos |
 | **[Visual Representation Hub / 选型与全库](catalog/index.html)** | Unified 764-entry recommender + catalog (630 baseline + 134 net-new seeds + Golden Six) |
 | **[Run Review Workbench / 人工审阅台](examples/run-review/index.html)** | Offline P3b inspector for CLI `run-dir` screenshots and `critique-submit` JSON export |
-| **[Express vs. Enterprise / 轻量模式指南](docs/EXPRESS-MODE.md)** | When to use fast Express workflow vs. full P1–P4 replay-verified CLI |
+| **[Standard reporting / 日常标准化汇报](docs/EXPRESS-MODE.md)** | 4-step standardized-floor / varied-style reporting loop + one-command `check-report.mjs` browser QA |
 | **[Professional types / 专业图型增量](catalog/extensions/index.html)** | Search 155 professional candidates across 18 disciplines (134 new exact-name candidates) |
 | **[107-domain coverage map / 学科覆盖地图](docs/research/open-domain-coverage-map.md)** | 10 domain clusters; 18 seeded, 12 baseline-partial, 77 still unaudited |
 | **[Agent Skills / Skills与引擎](docs/engineering/agent-skills-and-renderers.md)** | 20 researched Skill links, maturity caveats, and renderer selection |

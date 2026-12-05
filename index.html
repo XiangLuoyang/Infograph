@@ -112,7 +112,8 @@ dialog pre{background:#0d1418;border:1px solid #2b3b42;border-radius:8px;padding
       通过 <code>scripts/infograph.mjs</code> 执行阶段性检查、浏览器截图取证，并在「Run 验收与人工审阅台」由人类查看截图并导出 <code>critique-submit</code> JSON。
     </div>
   </div>
-  <pre>npm run preflight          # 检查 Node 22+ 与 VMI 本体状态
+  <pre>npm run check:report -- report.html # 一键截桌面/手机图并做硬指标体检
+npm run preflight          # 检查 Node 22+ 与 VMI 本体状态
 npm test                   # 运行 Golden Six + 引擎 + 执行架构 + 静态审计
 npm run build:studios      # 生成可双击离线打开的 7 个 Studio（dist/studios/）
 python3 -m http.server     # 本地预览全部 ES Module 设计工作台</pre>

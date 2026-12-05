@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,existsSync,rmSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+
+const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
+const cli=resolve(root,'scripts/check-report.mjs');
+const temp=mkdtempSync(join(tmpdir(),'ig-check-report-'));
+
+function run(args,expectOk=true){
+ const r=spawnSync(process.execPath,[cli,...args,'--json'],{encoding:'utf8',maxBuffer:8*1024*1024});
+ assert.equal(r.status,expectOk?0:1,r.stderr||r.stdout);
+ return JSON.parse(r.stdout);
+}
+
+try{
+ // 1. Clean self-contained dashboard report with data URI + SVG + tabular-nums
+ const goodHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+  *{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#1d2824;font:15px/1.6 system-ui,sans-serif}
+  main{max-width:1120px;margin:auto;padding:24px}
+  .kpi{font-variant-numeric:tabular-nums;font-size:28px;font-weight:700}
+  svg{max-width:100%;height:auto;display:block}
+ </style></head><body><main>
+  <h1>Q3 渠道经营简报：泰国库存周转回升至 4.2 周</h1>
+  <p>口径：2026 Q3 合成示例数据，单位：万美元 / 周。</p>
+  <div class="kpi">104.6%</div>
+  <svg width="320" height="120" viewBox="0 0 320 120"><rect x="10" y="20" width="120" height="80" fill="#2c5e4f"/></svg>
+  <img alt="inline badge" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2210%22%20r%3D%228%22%20fill%3D%22%232c5e4f%22%2F%3E%3C%2Fsvg%3E">
+ </main></body></html>`;
+ const goodFile=join(temp,'good.html'),goodOut=join(temp,'good-out');
+ writeFileSync(goodFile,goodHtml);
+ const good=run([goodFile,'--out',goodOut],true);
+ assert.equal(good.status,'pass');
+ assert.equal(good.blockingCount,0);
+ assert.equal(good.warningCount,0);
+ assert.equal(good.viewports.length,2);
+ assert.ok(existsSync(good.viewports[0].screenshots.fold.path));
+ assert.ok(existsSync(good.viewports[0].screenshots.full.path));
+ assert.ok(existsSync(join(goodOut,'report.json')));
+
+ // 2. Broken report: horizontal overflow, SVG viewBox overflow, external image, page error
+ const badHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+  <h1>Broken fixture</h1>
+  <div style="width:2200px">overflow</div>
+  <svg width="200" height="100" viewBox="0 0 200 100"><rect x="240" y="10" width="80" height="50" fill="#000"/></svg>
+  <img alt="remote" src="https://example.com/blocked.png">
+  <script>throw new Error('intentional synthetic page error')</script>
+ </body></html>`;
+ const badFile=join(temp,'bad.html'),badOut=join(temp,'bad-out');
+ writeFileSync(badFile,badHtml);
+ const bad=run([badFile,'--out',badOut],false);
+ assert.equal(bad.status,'fail');
+ const kinds=new Set(bad.viewports.flatMap(v=>v.blocking.map(b=>b.kind)));
+ for(const k of ['document-overflow-x','svg-viewbox-overflow','page-errors','blocked-external-resources']){
+  assert.ok(kinds.has(k),'missing expected blocking defect: '+k);
+ }
+
+ // 3. Low contrast: warning by default, blocking under --strict-contrast
+ const lowContrastHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#ffffff;color:#d8d8d8;font:14px sans-serif}</style></head><body><h1>Low contrast title</h1><p>Hard to read text</p></body></html>`;
+ const lcFile=join(temp,'low-contrast.html');
+ writeFileSync(lcFile,lowContrastHtml);
+ const lcWarn=run([lcFile,'--out',join(temp,'lc-warn')],true);
+ assert.equal(lcWarn.status,'pass');
+ assert.ok(lcWarn.viewports.some(v=>v.warnings.some(w=>w.kind==='low-contrast')));
+ const lcStrict=run([lcFile,'--out',join(temp,'lc-strict'),'--strict-contrast'],false);
+ assert.equal(lcStrict.status,'fail');
+ assert.ok(lcStrict.viewports.some(v=>v.blocking.some(b=>b.kind==='low-contrast')));
+
+ // 4. Real repo dashboard smoke check (ensures local multi-viewport execution works)
+ const realDash=resolve(root,'examples/dashboards/sea_business_dashboard_atlas_v1.html');
+ const realOut=join(temp,'real-out');
+ const realRes=spawnSync(process.execPath,[cli,realDash,'--out',realOut,'--json'],{encoding:'utf8',maxBuffer:8*1024*1024});
+ const realReport=JSON.parse(realRes.stdout);
+ assert.equal(realReport.viewports.length,2);
+ assert.ok(existsSync(realReport.viewports[0].screenshots.fold.path));
+
+ console.log('PASS: check-report standalone browser QA tests (clean, defects, contrast, real dashboard)');
+}finally{
+ rmSync(temp,{recursive:true,force:true});
+}

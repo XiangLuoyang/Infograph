@@ -6,7 +6,14 @@ description: Create evidence-grounded visualizations, business dashboards, narra
 Use the full repository; paths below are relative to this skill unless stated. Do not copy this file alone. Read references/context-guide.md first. Use its compact index to choose initial references; consult references/modes.md only for deeper domain routes. Always load references/acceptance.md and references/design-principles.md; budget cannot waive blocking requirements. Default to Standard for dashboards, Express for a single simple chart. Combine modes when needed; Runtime is optional, never a creativity constraint.
 
 ## Execution
-**Execution architecture — candidate workflow (substantial create/redesign/critique):**
+**Route A — Standard Dashboard & Report Creation (default for everyday reporting):**
+Use `references/standard-reporting.md` for business dashboards, executive reports, and standalone interactive HTML where you want a **standardized quality floor without cookie-cutter templates**:
+1. Lock audience, decision, metric definitions, units, period, baseline, and fact-vs-assumption boundaries.
+2. Explicitly choose this artifact's **Layout Spine** (`Editorial`/`Matrix`/`Hierarchical`/`Flow`/`Spatial`), **Visual Atmosphere** (anti-AI-slop palette, typography, surface coherence), and task-fit charts (use VMI only when a physical/system analogy clarifies a mechanism).
+3. Implement the self-contained offline HTML following `references/design-principles.md` (DP01–DP05) and `references/acceptance.md`.
+4. When shell/Playwright is available, run `node scripts/check-report.mjs <report.html> --out <qa-dir>` to verify desktop/mobile overflow, SVG viewBox bounds, console/page errors, offline resource isolation, and contrast, then inspect the generated screenshots and repair defects before handoff. Disclose if browser QA could not be run.
+
+**Route B — Full P1–P4 Execution Architecture (complex multi-page redesigns, specialist compilation, or formal SHA-bound audits):**
 1. From the repository/package root execute `node scripts/infograph.mjs preflight`, then `node scripts/infograph.mjs start-workflow <redesign|create|critique> <source> <new-run-dir>`. Read repo:docs/EXECUTION-ARCHITECTURE.md for exact contracts. Keep private run files outside the repository.
 2. Execute `status <run-dir>` through the same CLI; use `task <run-dir> <stage>` to obtain the current assignment, references and blank scaffold. Author real evidence; execute `run <run-dir> <stage> <input.json>`. Inspect actual output. Repeat until pre-build eligibility (or critique-ready for critique-only). For reconstruction use actual source observations; do not copy benchmark answers. Use `retry <old-run> <stage> <new-run>` for repair.
 3. When a mechanism is selected, execute VMI discovery and packet stages, inspect candidate comparisons and resolve open discovery or explicitly revise the representation choice. Preserve the plain alternative. When specialist-plan is requested run applicable compilers, not a manual imitation. Compiler evidence is not rendered quality.

@@ -7,7 +7,22 @@ Use this playbook whenever explaining an **abstract business, organizational, or
 1. **Use VMI P1–P3 as the analytical brain**: abstract the mechanism without objects first, compare cross-domain analogies, enforce hard gates (no false causality, no uncalibrated quantitative deception, explicit counterexamples, retained plain-evidence alternative).
 2. **Never ship `visual-metaphor-intelligence/engine/scene.mjs` as final presentation art**: `scene.mjs` is a P4 structural wireframe validator (boxed primitives + dashed links). For real artifacts, follow Track B1, Track B2, or Track A below.
 
-## 2. Track Selection Decision Tree (Prefer Track B Whenever Image Generation Exists)
+## 2. Track Selection Decision Tree (Probe First — Prefer Track B Whenever Image Generation Exists)
+
+Before writing any SVG, probe image-generation capability in 2 seconds:
+1. Check if the current host provides a native image tool (`image-generator` subagent, `generate_image`, or MCP image tool).
+2. Otherwise run:
+   ```sh
+   node scripts/generate-metaphor-plate.mjs --probe
+   ```
+   - If `"available": true` (e.g. `GEMINI_API_KEY` or `OPENAI_API_KEY` configured), **use Track B** via `node scripts/generate-metaphor-plate.mjs --prompt ... --out plate1.png` and `--edit plate1.png --prompt ... --out plate2.png`.
+   - Fall back to **Track A** only if neither native image tools nor `--probe` are available (or the user explicitly requests pure code / dynamic N).
+
+### Fill-in-the-Blanks Orthographic Clean-Plate Prompt Skeletons (for Track B)
+- **Dark Studio Industrial Cutaway** *(standalone executive briefs / obsidian stages)*:
+  `Strict straight-on 16:9 orthographic front elevation (zero perspective tilt, zero angle). Matte obsidian studio background (#090C11), top 24% completely clean empty negative space for live UI callouts. STRICTLY ZERO text, letters, numbers, or logos. Museum-grade brushed gunmetal steel, machined steel flanges, thick clear borosilicate glass, dark basalt stone base. Subject: [describe continuous apparatus, N evenly spaced valves/ports, interior fluid state, catch basin, and base plinth].`
+- **Light Architectural Paper Studio Cutaway** *(embedding into light/warm-paper dashboards like #F4F1EA / #E9E7E1)*:
+  `Strict straight-on 16:9 orthographic front elevation (zero perspective tilt). Seamless warm archival studio paper backdrop (#F8F7F2), top 24% completely clean empty negative space for live UI readouts. STRICTLY ZERO text, letters, numbers, or logos. Deep oxidized charcoal steel and dark brushed bronze hardware frames, thick crystal-clear EMPTY borosilicate glass chambers, crisp studio architectural softbox lighting. Subject: [describe closed 4-wall vessels, bottom/top manifold header with bolted flanges, valve mechanism, and empty glass sight-columns].`
 
 Offload lighting, glass refraction, and material realism to photorealistic clean plates whenever an image generation tool is available:
 

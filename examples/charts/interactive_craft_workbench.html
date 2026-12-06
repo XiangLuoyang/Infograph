@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>高阶出版图表 × 交互工艺样板（可实时悬停联动）</title>
+<style data-ig-theme="ft-editorial">
+/* Infograph Visual Worlds Base Layer V3: ft-editorial (无框数据新闻 / FT & NYT Editorial) | grammar=borderless-newsprint | flowchart=editorial-rule | metaphor=warm-editorial-studio | polarity=international */
+:root {
+  --ig-canvas: #FFF1E5;
+  --ig-surface: #FFF8F2;
+  --ig-subtle: #F3E1D1;
+  --ig-ink: #1D1B1A;
+  --ig-muted: #5E554F;
+  --ig-border: #DEC9B7;
+  --ig-accent: #0F5499;
+  --ig-on-accent: #FFFFFF;
+  --ig-positive: #0D7680;
+  --ig-negative: #990F3D;
+  --ig-up: #0D7680;
+  --ig-down: #990F3D;
+  --ig-risk: #990F3D;
+  --ig-warning: #9E5B08;
+  --ig-info: #0F5499;
+  --ig-series-1: #0F5499;
+  --ig-series-2: #0D7680;
+  --ig-series-3: #5C8AB8;
+  --ig-series-4: #A3B9CF;
+  --ig-series-other: #E0CEBF;
+  --ig-series-focal: #990F3D;
+  --ig-radius: 0px;
+  --ig-font-display: "Noto Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
+  --ig-font-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Metric", system-ui, sans-serif;
+  --ig-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ig-canvas);
+  color: var(--ig-ink);
+  font: 14px/1.62 var(--ig-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+.ig-wrap { max-width: 1200px; margin: 0 auto; padding: clamp(18px, 3vw, 32px) clamp(14px, 3vw, 28px) 52px; }
+.ig-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; border-bottom: 1px solid var(--ig-border); padding-bottom: 12px; margin-bottom: 20px; }
+.ig-kicker { font-family: var(--ig-font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ig-muted); }
+.ig-h1 { margin: 4px 0 0; font-family: var(--ig-font-display); font-size: clamp(22px, 3vw, 32px); line-height: 1.18; font-weight: 700; letter-spacing: -0.015em; }
+.ig-h2 { margin: 0 0 6px; font-family: var(--ig-font-display); font-size: 17px; line-height: 1.3; font-weight: 700; }
+.ig-note { font-size: 12.5px; color: var(--ig-muted); line-height: 1.55; }
+.ig-card { background: var(--ig-surface); border-radius: var(--ig-radius); padding: 16px 0 18px; margin-bottom: 18px; border: none; border-top: 1px solid var(--ig-border); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0; }
+.ig-card.ig-assume { border-top: 1px dashed var(--ig-border); background: var(--ig-subtle); padding: 14px 16px; }
+.ig-kpi-label { font-size: 11.5px; color: var(--ig-muted); }
+.ig-kpi-val { font-family: var(--ig-font-display); font-size: clamp(24px, 2.6vw, 32px); font-weight: 700; line-height: 1.15; margin: 4px 0 3px; font-variant-numeric: tabular-nums lining-nums; }
+.ig-kpi-delta { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ig-up { color: var(--ig-up); }
+.ig-down { color: var(--ig-down); }
+.ig-risk { color: var(--ig-risk); }
+.ig-verdict { border-left: 3px solid var(--ig-accent); padding: 6px 0 6px 14px; margin-bottom: 18px; }
+.ig-verdict.is-risk { border-left-color: var(--ig-risk); }
+.ig-table-wrap { overflow-x: auto; }
+.ig-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ig-table th, .ig-table td { padding: 7px 10px; border-bottom: 1px solid var(--ig-border); text-align: right; white-space: nowrap; }
+.ig-table th:first-child, .ig-table td:first-child { text-align: left; }
+.ig-table th { font-size: 11px; font-weight: 600; color: var(--ig-muted); border-bottom: 1.5px solid var(--ig-ink); position: sticky; top: 0; background: var(--ig-canvas); }
+.ig-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.ig-badge { display: inline-flex; align-items: center; gap: 5px; font-family: var(--ig-font-mono); font-size: 10.5px; padding: 2px 7px; border: 1px solid var(--ig-border); color: var(--ig-muted); }
+.ig-badge.is-accent { background: var(--ig-accent); color: var(--ig-on-accent); border-color: var(--ig-accent); }
+.ig-btn { appearance: none; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--ig-border); background: transparent; color: var(--ig-ink); cursor: pointer; }
+.ig-btn.is-active, .ig-btn.is-primary { background: var(--ig-accent); color: var(--ig-on-accent); border-color: var(--ig-accent); }
+.ig-btn:focus-visible { outline: 2px solid var(--ig-accent); outline-offset: 2px; }
+svg { max-width: 100%; height: auto; display: block; }
+.ig-header { position: relative; padding-top: 14px; border-bottom: 1px solid var(--ig-border); }
+.ig-header::before { content: ""; position: absolute; top: 0; left: 0; width: 52px; height: 4px; background: var(--ig-ink); }
+.ig-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0; border-bottom: 1px solid var(--ig-border); padding-bottom: 16px; margin-bottom: 22px; }
+.ig-kpi { padding: 4px 18px 4px 0; border: none; background: transparent; }
+.ig-kpi + .ig-kpi { border-left: 1px solid var(--ig-border); padding-left: 18px; }
+.ig-band { background: var(--ig-subtle); padding: 18px 20px; margin: 18px 0; }
+@media (max-width: 780px) { .ig-grid-2 { grid-template-columns: minmax(0, 1fr); } .ig-kpi + .ig-kpi { border-left: none; padding-left: 0; border-top: 1px solid var(--ig-border); padding-top: 10px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+</style>
+<style data-ig-interact="craft">
+/* Infograph Interaction Craft Kit — World-Aware Controls, Linked Brushing, Synced Crosshair & Inspector */
+.ig-entity-item { transition: opacity 150ms ease, filter 150ms ease; }
+[data-ig-dim="true"] { opacity: 0.22 !important; }
+[data-ig-active="true"] { opacity: 1 !important; }
+tr[data-ig-entity] { cursor: pointer; transition: background-color 140ms ease, opacity 150ms ease; }
+tr[data-ig-entity][data-ig-active="true"] { background: var(--ig-subtle) !important; }
+.ig-hit { cursor: crosshair; }
+
+/* Custom Visual-World Range Slider (bans ugly browser-default blue range inputs) */
+.ig-slider-row { display: flex; flex-direction: column; gap: 6px; }
+.ig-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ig-slider-label { font-size: 11.5px; color: var(--ig-muted); font-weight: 600; }
+.ig-slider-val { font-family: var(--ig-font-mono); font-size: 13px; font-weight: 700; color: var(--ig-ink); font-variant-numeric: tabular-nums; }
+.ig-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+.ig-range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--ig-border);
+  border-radius: 0;
+}
+.ig-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5.5px;
+  background: var(--ig-ink);
+  border: 2px solid var(--ig-canvas);
+  box-shadow: 0 0 0 1px var(--ig-ink);
+  border-radius: var(--ig-radius, 0px);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+.ig-range:hover::-webkit-slider-thumb { background: var(--ig-accent); box-shadow: 0 0 0 1px var(--ig-accent); transform: scale(1.1); }
+.ig-range:focus-visible { outline: 2px solid var(--ig-accent); outline-offset: 2px; }
+.ig-range::-moz-range-track { height: 3px; background: var(--ig-border); border: none; }
+.ig-range::-moz-range-thumb { width: 14px; height: 14px; background: var(--ig-ink); border: 2px solid var(--ig-canvas); border-radius: var(--ig-radius, 0px); }
+
+/* Segmented Switch & Scenario Preset Bar */
+.ig-seg { display: inline-flex; border: 1px solid var(--ig-border); background: var(--ig-surface); }
+.ig-seg button {
+  appearance: none;
+  border: 0;
+  border-right: 1px solid var(--ig-border);
+  background: transparent;
+  color: var(--ig-muted);
+  font: 600 11.5px/1 var(--ig-font-body);
+  padding: 7px 11px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.ig-seg button:last-child { border-right: 0; }
+.ig-seg button[aria-pressed="true"], .ig-seg button.is-active {
+  background: var(--ig-ink);
+  color: var(--ig-canvas);
+}
+.ig-seg button:focus-visible, .ig-preset:focus-visible { outline: 2px solid var(--ig-accent); outline-offset: 2px; }
+
+.ig-preset-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ig-preset {
+  appearance: none;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-surface);
+  color: var(--ig-ink);
+  font: 600 11.5px/1 var(--ig-font-body);
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.ig-preset[aria-pressed="true"], .ig-preset.is-active {
+  background: var(--ig-accent);
+  color: var(--ig-on-accent);
+  border-color: var(--ig-accent);
+}
+.ig-delta-pill {
+  display: inline-block;
+  font-family: var(--ig-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  background: var(--ig-surface);
+  border: 1px solid var(--ig-border);
+  color: var(--ig-ink);
+  margin-left: 6px;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.ig-delta-pill.is-up { color: var(--ig-up); }
+.ig-delta-pill.is-down { color: var(--ig-down); }
+
+/* Floating High-Contrast Tooltip */
+.ig-tooltip {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 110ms ease, transform 110ms ease;
+  background: var(--ig-ink);
+  color: var(--ig-canvas);
+  padding: 8px 11px;
+  max-width: 280px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  border-left: 3px solid var(--ig-accent);
+}
+.ig-tooltip.is-open { opacity: 0.96; transform: translateY(0); }
+.ig-tooltip-label { font-family: var(--ig-font-mono); font-size: 10px; letter-spacing: 0.06em; opacity: 0.78; text-transform: uppercase; }
+.ig-tooltip-val { font-weight: 700; font-size: 12.5px; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.ig-tooltip-detail { font-size: 11px; opacity: 0.86; }
+
+/* Inline Contextual Entity Inspector Drawer */
+.ig-inspector {
+  border-top: 2px solid var(--ig-ink);
+  border-bottom: 1px solid var(--ig-border);
+  background: var(--ig-surface);
+  padding: 12px 16px;
+  margin: 12px 0 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ig-inspector[hidden] { display: none; }
+.ig-inspector-title { font-family: var(--ig-font-display); font-size: 15px; font-weight: 700; color: var(--ig-ink); }
+.ig-inspector-meta { font-size: 12px; color: var(--ig-muted); margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .ig-entity-item, .ig-tooltip, .ig-range::-webkit-slider-thumb { transition: none !important; }
+}
+</style>
+<style>
+  html, body { background: transparent; margin: 0; padding: 0; }
+  .wb-shell {
+    max-width: 740px;
+    margin: 0 auto;
+    background: var(--ig-canvas);
+    color: var(--ig-ink);
+    padding: 12px 16px 14px;
+    border: 1px solid var(--ig-border);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .wb-top { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; border-bottom: 1.5px solid var(--ig-ink); padding-bottom: 8px; margin-bottom: 10px; }
+  .wb-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: var(--ig-surface); border-top: 1px solid var(--ig-border); border-bottom: 1px solid var(--ig-border); padding: 9px 12px; margin-bottom: 10px; }
+  .wb-kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0; border-bottom: 1px solid var(--ig-border); padding-bottom: 8px; margin-bottom: 10px; }
+  .wb-kpi { padding-right: 12px; }
+  .wb-kpi + .wb-kpi { border-left: 1px solid var(--ig-border); padding-left: 12px; }
+  .wb-kpi-v { font-family: var(--ig-font-display); font-size: 21px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .wb-panel { border-top: 1px solid var(--ig-border); padding-top: 6px; margin-top: 6px; }
+  .wb-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  @media (max-width: 620px) {
+    .wb-controls, .wb-kpis, .wb-grid-2 { grid-template-columns: 1fr; }
+    .wb-kpi + .wb-kpi { border-left: none; padding-left: 0; border-top: 1px solid var(--ig-border); padding-top: 8px; margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wb-shell" id="wb-root">
+  <header class="wb-top">
+    <div>
+      <div class="ig-kicker">CHART CRAFT V2 × INTERACTION CRAFT · 十大流派实时联动样板</div>
+      <h1 class="ig-h1" style="font-size:20px;margin-top:2px">高阶出版图表与交互原语实验台（可直接悬停 / 点击 / 切流派）</h1>
+    </div>
+    <div class="ig-seg" role="group" aria-label="切换视觉流派">
+      <button type="button" data-wb-world="ft-editorial" aria-pressed="true">无框数据新闻</button><button type="button" data-wb-world="nature-plate" aria-pressed="false">科学顶刊图版</button><button type="button" data-wb-world="braun-instrument" aria-pressed="false">博朗精密实体仪表</button><button type="button" data-wb-world="feltron-nocturne" aria-pressed="false">高密度暗黑年报</button>
+    </div>
+  </header>
+
+  <!-- Scenario Presets + World-Styled Hairline Sliders + Live Delta KPIs -->
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+    <div class="ig-preset-bar" role="group" aria-label="情景预设">
+      <span style="font-size:11.5px;color:var(--ig-muted);font-weight:600">情景预设：</span>
+      <button type="button" class="ig-preset" data-wb-preset="defend" aria-pressed="false">保守防守</button>
+      <button type="button" class="ig-preset" data-wb-preset="steady" aria-pressed="true">稳健达成</button>
+      <button type="button" class="ig-preset" data-wb-preset="expand" aria-pressed="false">进取扩张</button>
+    </div>
+    <span style="font-family:var(--ig-font-mono);font-size:10.5px;color:var(--ig-muted)">提示：悬停趋势图看同步准线 · 点击气泡/曲线看钻取抽屉 · ESC 恢复</span>
+  </div>
+
+  <div class="wb-controls">
+    <div class="ig-slider-row">
+      <div class="ig-slider-head"><label class="ig-slider-label" for="sl-budget">年度渠道预算投入</label><span class="ig-slider-val" id="val-budget">¥1,000万</span></div>
+      <input class="ig-range" id="sl-budget" type="range" min="600" max="1600" step="50" value="1000" />
+    </div>
+    <div class="ig-slider-row">
+      <div class="ig-slider-head"><label class="ig-slider-label" for="sl-eff">低效渠道控费提效</label><span class="ig-slider-val" id="val-eff">+10.0%</span></div>
+      <input class="ig-range" id="sl-eff" type="range" min="0" max="25" step="1" value="10" />
+    </div>
+  </div>
+
+  <div class="wb-kpis">
+    <div class="wb-kpi">
+      <div class="ig-kpi-label">推演可达营收（相对基线 ¥8,289万）</div>
+      <div class="wb-kpi-v"><span id="kpi-rev">¥9,532万</span><span class="ig-delta-pill is-up" id="kpi-rev-d">+15.0%</span></div>
+    </div>
+    <div class="wb-kpi">
+      <div class="ig-kpi-label">推演贡献利润率</div>
+      <div class="wb-kpi-v"><span id="kpi-margin">46.2%</span><span class="ig-delta-pill is-up" id="kpi-margin-d">+0.8pp</span></div>
+    </div>
+    <div class="wb-kpi">
+      <div class="ig-kpi-label">目标达成度（目标 ¥9,400万）</div>
+      <div class="wb-kpi-v"><span id="kpi-hit">101.4%</span><span class="ig-delta-pill is-up" id="kpi-hit-d">可达成</span></div>
+    </div>
+  </div>
+
+  <!-- Contextual Inspector Bar (hidden until any entity is clicked) -->
+  <div class="ig-inspector" id="wb-inspector" hidden>
+    <div>
+      <div class="ig-inspector-title" id="ins-title">—</div>
+      <div class="ig-inspector-meta" id="ins-meta">—</div>
+    </div>
+    <button type="button" class="ig-btn" data-ig-clear-inspect="true">清除聚焦（ESC）</button>
+  </div>
+
+  <!-- Synced Crosshair Pair -->
+  <section class="wb-panel" style="border-top:0;padding-top:0;margin-top:0"><svg id="wb-trend" data-ig-chart="synced-trend" data-ig-sync-group="monthly" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 438" width="690" height="438" role="img" aria-label="01 · 跨图联动趋势：月收入结构 + 综合毛利率（悬停同步十字准线）" style="width:100%;height:auto;display:block;font-family:var(--ig-font-body, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif)"><text x="16" y="24" fill="var(--ig-ink, #1e2421)" font-size="15" font-weight="700">01 · 跨图联动趋势：月收入结构 + 综合毛利率（悬停同步十字准线）</text><text x="16" y="42" fill="var(--ig-muted, #555e59)" font-size="11.5">鼠标移过任意月份，下方「利润率偏离图」同步出现垂直准线与明细浮窗</text><rect x="16.0" y="58" width="10" height="10" rx="2" fill="var(--ig-series-1, #28594f)"/><text x="30.0" y="67" fill="var(--ig-muted, #555e59)" font-size="11">电商平台</text><rect x="86.0" y="58" width="10" height="10" rx="2" fill="var(--ig-series-2, #4d7c72)"/><text x="100.0" y="67" fill="var(--ig-muted, #555e59)" font-size="11">区域经销</text><rect x="156.0" y="58" width="10" height="10" rx="2" fill="var(--ig-series-3, #7e9e96)"/><text x="170.0" y="67" fill="var(--ig-muted, #555e59)" font-size="11">直营门店</text><rect x="226.0" y="58" width="10" height="10" rx="2" fill="var(--ig-series-4, #aebdb7)"/><text x="240.0" y="67" fill="var(--ig-muted, #555e59)" font-size="11">企业团购</text><text x="58" y="92" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="700">综合贡献率 <tspan fill="var(--ig-muted, #555e59)" font-weight="400" font-size="10.5">（独立纵轴 · 非零基线区间 44.1%–46.1%）</tspan></text><line x1="58" y1="115.2" x2="666" y2="115.2" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8" stroke-dasharray="3 3"/><text x="50" y="119.2" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">46.1%</text><line x1="58" y1="176.8" x2="666" y2="176.8" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8" stroke-dasharray="3 3"/><text x="50" y="180.8" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">44.1%</text><line x1="58" y1="136.8" x2="666" y2="136.8" stroke="var(--ig-warning, #9a610c)" stroke-width="1.2" stroke-dasharray="5 3"/><path d="M83.3 124.5 L134.0 130.6 L184.7 115.2 L235.3 121.4 L286.0 133.7 L336.7 127.5 L387.3 136.8 L438.0 130.6 L488.7 139.8 L539.3 161.4 L590.0 176.8 L640.7 142.9 L640.7 194.0 L83.3 194.0 Z" fill="var(--ig-accent, #28594f)" opacity="0.09"/><path d="M83.3 124.5 L134.0 130.6 L184.7 115.2 L235.3 121.4 L286.0 133.7 L336.7 127.5 L387.3 136.8 L438.0 130.6 L488.7 139.8 L539.3 161.4 L590.0 176.8 L640.7 142.9" fill="none" stroke="var(--ig-ink, #1e2421)" stroke-width="2"/><circle cx="83.3" cy="124.5" r="3.8" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><text x="83.3" y="115.5" text-anchor="start" fill="var(--ig-ink, #1e2421)" font-size="10.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">45.8%</text><circle cx="134.0" cy="130.6" r="2.5" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><circle cx="184.7" cy="115.2" r="3.8" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><text x="184.7" y="108.0" text-anchor="middle" fill="var(--ig-ink, #1e2421)" font-size="10.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">46.1%</text><circle cx="235.3" cy="121.4" r="2.5" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><circle cx="286.0" cy="133.7" r="2.5" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><circle cx="336.7" cy="127.5" r="2.5" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><circle cx="387.3" cy="136.8" r="2.5" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><circle cx="438.0" cy="130.6" r="2.5" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><circle cx="488.7" cy="139.8" r="2.5" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><circle cx="539.3" cy="161.4" r="2.5" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><circle cx="590.0" cy="176.8" r="3.8" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><text x="590.0" y="191.8" text-anchor="middle" fill="var(--ig-ink, #1e2421)" font-size="10.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">44.1%</text><circle cx="640.7" cy="142.9" r="3.8" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-ink, #1e2421)" stroke-width="1.8"/><text x="640.7" y="133.9" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="10.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">45.2%</text><line x1="58" y1="204.0" x2="666" y2="204.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><line x1="58" y1="404.0" x2="666" y2="404.0" stroke="var(--ig-ink, #1e2421)" stroke-width="1.2"/><text x="50" y="408.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">0万</text><line x1="58" y1="314.0" x2="666" y2="314.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8"/><text x="50" y="318.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">500万</text><line x1="58" y1="224.0" x2="666" y2="224.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8"/><text x="50" y="228.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">1,000万</text><rect x="69.1" y="364.4" width="28.4" height="39.6" fill="var(--ig-series-1, #28594f)"/><rect x="69.1" y="338.8" width="28.4" height="25.6" fill="var(--ig-series-2, #4d7c72)"/><rect x="69.1" y="315.8" width="28.4" height="23.0" fill="var(--ig-series-3, #7e9e96)"/><rect x="69.1" y="302.8" width="28.4" height="13.0" fill="var(--ig-series-4, #aebdb7)"/><text x="83.3" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-01</text><rect x="119.8" y="365.8" width="28.4" height="38.2" fill="var(--ig-series-1, #28594f)"/><rect x="119.8" y="341.0" width="28.4" height="24.8" fill="var(--ig-series-2, #4d7c72)"/><rect x="119.8" y="319.0" width="28.4" height="22.0" fill="var(--ig-series-3, #7e9e96)"/><rect x="119.8" y="306.4" width="28.4" height="12.6" fill="var(--ig-series-4, #aebdb7)"/><text x="134.0" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-02</text><rect x="170.5" y="359.4" width="28.4" height="44.6" fill="var(--ig-series-1, #28594f)"/><rect x="170.5" y="331.3" width="28.4" height="28.1" fill="var(--ig-series-2, #4d7c72)"/><rect x="170.5" y="305.4" width="28.4" height="25.9" fill="var(--ig-series-3, #7e9e96)"/><rect x="170.5" y="289.9" width="28.4" height="15.5" fill="var(--ig-series-4, #aebdb7)"/><text x="184.7" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-03</text><rect x="221.1" y="358.1" width="28.4" height="45.9" fill="var(--ig-series-1, #28594f)"/><rect x="221.1" y="328.9" width="28.4" height="29.2" fill="var(--ig-series-2, #4d7c72)"/><rect x="221.1" y="301.9" width="28.4" height="27.0" fill="var(--ig-series-3, #7e9e96)"/><rect x="221.1" y="285.4" width="28.4" height="16.6" fill="var(--ig-series-4, #aebdb7)"/><text x="235.3" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-04</text><rect x="271.8" y="355.8" width="28.4" height="48.2" fill="var(--ig-series-1, #28594f)"/><rect x="271.8" y="325.9" width="28.4" height="29.9" fill="var(--ig-series-2, #4d7c72)"/><rect x="271.8" y="298.2" width="28.4" height="27.7" fill="var(--ig-series-3, #7e9e96)"/><rect x="271.8" y="280.5" width="28.4" height="17.6" fill="var(--ig-series-4, #aebdb7)"/><text x="286.0" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-05</text><rect x="322.5" y="354.7" width="28.4" height="49.3" fill="var(--ig-series-1, #28594f)"/><rect x="322.5" y="324.1" width="28.4" height="30.6" fill="var(--ig-series-2, #4d7c72)"/><rect x="322.5" y="296.0" width="28.4" height="28.1" fill="var(--ig-series-3, #7e9e96)"/><rect x="322.5" y="277.6" width="28.4" height="18.4" fill="var(--ig-series-4, #aebdb7)"/><text x="336.7" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-06</text><rect x="373.1" y="353.2" width="28.4" height="50.8" fill="var(--ig-series-1, #28594f)"/><rect x="373.1" y="321.9" width="28.4" height="31.3" fill="var(--ig-series-2, #4d7c72)"/><rect x="373.1" y="293.5" width="28.4" height="28.4" fill="var(--ig-series-3, #7e9e96)"/><rect x="373.1" y="274.4" width="28.4" height="19.1" fill="var(--ig-series-4, #aebdb7)"/><text x="387.3" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-07</text><rect x="423.8" y="353.8" width="28.4" height="50.2" fill="var(--ig-series-1, #28594f)"/><rect x="423.8" y="323.0" width="28.4" height="30.8" fill="var(--ig-series-2, #4d7c72)"/><rect x="423.8" y="295.6" width="28.4" height="27.4" fill="var(--ig-series-3, #7e9e96)"/><rect x="423.8" y="276.9" width="28.4" height="18.7" fill="var(--ig-series-4, #aebdb7)"/><text x="438.0" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-08</text><rect x="474.5" y="351.1" width="28.4" height="52.9" fill="var(--ig-series-1, #28594f)"/><rect x="474.5" y="319.0" width="28.4" height="32.0" fill="var(--ig-series-2, #4d7c72)"/><rect x="474.5" y="290.2" width="28.4" height="28.8" fill="var(--ig-series-3, #7e9e96)"/><rect x="474.5" y="270.1" width="28.4" height="20.2" fill="var(--ig-series-4, #aebdb7)"/><text x="488.7" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-09</text><rect x="525.1" y="346.8" width="28.4" height="57.2" fill="var(--ig-series-1, #28594f)"/><rect x="525.1" y="313.6" width="28.4" height="33.1" fill="var(--ig-series-2, #4d7c72)"/><rect x="525.1" y="283.4" width="28.4" height="30.2" fill="var(--ig-series-3, #7e9e96)"/><rect x="525.1" y="262.2" width="28.4" height="21.2" fill="var(--ig-series-4, #aebdb7)"/><text x="539.3" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-10</text><rect x="575.8" y="337.8" width="28.4" height="66.2" fill="var(--ig-series-1, #28594f)"/><rect x="575.8" y="302.5" width="28.4" height="35.3" fill="var(--ig-series-2, #4d7c72)"/><rect x="575.8" y="269.7" width="28.4" height="32.8" fill="var(--ig-series-3, #7e9e96)"/><rect x="575.8" y="246.7" width="28.4" height="23.0" fill="var(--ig-series-4, #aebdb7)"/><text x="590.0" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-11</text><rect x="626.5" y="345.3" width="28.4" height="58.7" fill="var(--ig-series-1, #28594f)"/><rect x="626.5" y="316.2" width="28.4" height="29.2" fill="var(--ig-series-2, #4d7c72)"/><rect x="626.5" y="285.9" width="28.4" height="30.2" fill="var(--ig-series-3, #7e9e96)"/><rect x="626.5" y="265.4" width="28.4" height="20.5" fill="var(--ig-series-4, #aebdb7)"/><text x="640.7" y="422.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-12</text><line x1="590.0" y1="244.7" x2="590.0" y2="239.0" stroke="var(--ig-down, #b53d2d)" stroke-width="1" stroke-dasharray="2 2"/><text x="590.0" y="236.0" text-anchor="end" fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="700" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="4">双11放量但利润率承压</text><line class="ig-crosshair" x1="0" y1="98.0" x2="0" y2="404.0" stroke="var(--ig-ink, #1e2421)" stroke-width="1" stroke-dasharray="3 3" opacity="0" pointer-events="none"/><rect class="ig-hit" x="58.0" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="0" data-ig-cx="83.3" data-ig-label="26-01" data-ig-value="合计 562万 ｜ 综合贡献率 45.8%" data-ig-detail="电商平台 220万 · 区域经销 142万 · 直营门店 128万 · 企业团购 72万"/><rect class="ig-hit" x="108.7" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="1" data-ig-cx="134.0" data-ig-label="26-02" data-ig-value="合计 542万 ｜ 综合贡献率 45.6%" data-ig-detail="电商平台 212万 · 区域经销 138万 · 直营门店 122万 · 企业团购 70万"/><rect class="ig-hit" x="159.3" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="2" data-ig-cx="184.7" data-ig-label="26-03" data-ig-value="合计 634万 ｜ 综合贡献率 46.1%" data-ig-detail="电商平台 248万 · 区域经销 156万 · 直营门店 144万 · 企业团购 86万"/><rect class="ig-hit" x="210.0" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="3" data-ig-cx="235.3" data-ig-label="26-04" data-ig-value="合计 659万 ｜ 综合贡献率 45.9%" data-ig-detail="电商平台 255万 · 区域经销 162万 · 直营门店 150万 · 企业团购 92万"/><rect class="ig-hit" x="260.7" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="4" data-ig-cx="286.0" data-ig-label="26-05" data-ig-value="合计 686万 ｜ 综合贡献率 45.5%" data-ig-detail="电商平台 268万 · 区域经销 166万 · 直营门店 154万 · 企业团购 98万"/><rect class="ig-hit" x="311.3" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="5" data-ig-cx="336.7" data-ig-label="26-06" data-ig-value="合计 702万 ｜ 综合贡献率 45.7%" data-ig-detail="电商平台 274万 · 区域经销 170万 · 直营门店 156万 · 企业团购 102万"/><rect class="ig-hit" x="362.0" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="6" data-ig-cx="387.3" data-ig-label="26-07" data-ig-value="合计 720万 ｜ 综合贡献率 45.4%" data-ig-detail="电商平台 282万 · 区域经销 174万 · 直营门店 158万 · 企业团购 106万"/><rect class="ig-hit" x="412.7" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="7" data-ig-cx="438.0" data-ig-label="26-08" data-ig-value="合计 706万 ｜ 综合贡献率 45.6%" data-ig-detail="电商平台 279万 · 区域经销 171万 · 直营门店 152万 · 企业团购 104万"/><rect class="ig-hit" x="463.3" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="8" data-ig-cx="488.7" data-ig-label="26-09" data-ig-value="合计 744万 ｜ 综合贡献率 45.3%" data-ig-detail="电商平台 294万 · 区域经销 178万 · 直营门店 160万 · 企业团购 112万"/><rect class="ig-hit" x="514.0" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="9" data-ig-cx="539.3" data-ig-label="26-10" data-ig-value="合计 788万 ｜ 综合贡献率 44.6%" data-ig-detail="电商平台 318万 · 区域经销 184万 · 直营门店 168万 · 企业团购 118万"/><rect class="ig-hit" x="564.7" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="10" data-ig-cx="590.0" data-ig-label="26-11" data-ig-value="合计 874万 ｜ 综合贡献率 44.1%" data-ig-detail="电商平台 368万 · 区域经销 196万 · 直营门店 182万 · 企业团购 128万"/><rect class="ig-hit" x="615.3" y="98.0" width="50.7" height="306.0" fill="transparent" data-ig-index="11" data-ig-cx="640.7" data-ig-label="26-12" data-ig-value="合计 770万 ｜ 综合贡献率 45.2%" data-ig-detail="电商平台 326万 · 区域经销 162万 · 直营门店 168万 · 企业团购 114万"/></svg></section>
+  <section class="wb-panel"><svg id="wb-deviation" data-ig-chart="deviation-bar" data-ig-sync-group="monthly" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 280" width="690" height="280" role="img" aria-label="02 · 偏离均值双向柱：贡献率逐月波动（告别 0%–65% 齐平栅栏）" style="width:100%;height:auto;display:block;font-family:var(--ig-font-body, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif)"><text x="16" y="24" fill="var(--ig-ink, #1e2421)" font-size="15" font-weight="700">02 · 偏离均值双向柱：贡献率逐月波动（告别 0%–65% 齐平栅栏）</text><text x="16" y="42" fill="var(--ig-muted, #555e59)" font-size="11.5">以全年均值 45.4% 为零基准线，立刻看清 10–11 月促销拉低利润率 −1.3pp</text><line x1="56" y1="94.0" x2="666" y2="94.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8" stroke-dasharray="3 3"/><text x="48" y="98.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">+1.5pp</text><line x1="56" y1="232.0" x2="666" y2="232.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8" stroke-dasharray="3 3"/><text x="48" y="236.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">−1.5pp</text><line x1="56" y1="163.0" x2="666" y2="163.0" stroke="var(--ig-ink, #1e2421)" stroke-width="1.3"/><text x="48" y="167.0" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="10.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">45.4%</text><text x="666" y="74" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10.5">全年均值 45.4%（红/绿显示偏离方向与幅度）</text><rect x="67.2" y="144.6" width="28.5" height="18.4" rx="1.5" fill="var(--ig-up, #216655)"/><text x="81.4" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-01</text><rect x="118.0" y="153.8" width="28.5" height="9.2" rx="1.5" fill="var(--ig-up, #216655)"/><text x="132.3" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-02</text><rect x="168.8" y="130.8" width="28.5" height="32.2" rx="1.5" fill="var(--ig-up, #216655)"/><text x="183.1" y="124.8" text-anchor="middle" fill="var(--ig-up, #216655)" font-size="10" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3">+0.7</text><text x="183.1" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-03</text><rect x="219.7" y="140.0" width="28.5" height="23.0" rx="1.5" fill="var(--ig-up, #216655)"/><text x="233.9" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-04</text><rect x="270.5" y="158.4" width="28.5" height="4.6" rx="1.5" fill="var(--ig-up, #216655)"/><text x="284.8" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-05</text><rect x="321.4" y="149.2" width="28.5" height="13.8" rx="1.5" fill="var(--ig-up, #216655)"/><text x="335.6" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-06</text><rect x="372.2" y="163.0" width="28.5" height="2.0" rx="1.5" fill="var(--ig-up, #216655)"/><text x="386.4" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-07</text><rect x="423.0" y="153.8" width="28.5" height="9.2" rx="1.5" fill="var(--ig-up, #216655)"/><text x="437.3" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-08</text><rect x="473.9" y="163.0" width="28.5" height="4.6" rx="1.5" fill="var(--ig-down, #b53d2d)"/><text x="488.1" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-09</text><rect x="524.7" y="163.0" width="28.5" height="36.8" rx="1.5" fill="var(--ig-down, #b53d2d)"/><text x="538.9" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-10</text><rect x="575.5" y="163.0" width="28.5" height="59.8" rx="1.5" fill="var(--ig-down, #b53d2d)"/><text x="589.8" y="234.8" text-anchor="middle" fill="var(--ig-down, #b53d2d)" font-size="10" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3">−1.3</text><text x="589.8" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-11</text><rect x="626.4" y="163.0" width="28.5" height="9.2" rx="1.5" fill="var(--ig-down, #b53d2d)"/><text x="640.6" y="264.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26-12</text><line class="ig-crosshair" x1="0" y1="80.0" x2="0" y2="246.0" stroke="var(--ig-ink, #1e2421)" stroke-width="1" stroke-dasharray="3 3" opacity="0" pointer-events="none"/><rect class="ig-hit" x="56.0" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="0" data-ig-cx="81.4" data-ig-label="26-01" data-ig-value="45.8%（+0.4pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="106.8" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="1" data-ig-cx="132.3" data-ig-label="26-02" data-ig-value="45.6%（+0.2pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="157.7" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="2" data-ig-cx="183.1" data-ig-label="26-03" data-ig-value="46.1%（+0.7pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="208.5" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="3" data-ig-cx="233.9" data-ig-label="26-04" data-ig-value="45.9%（+0.5pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="259.3" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="4" data-ig-cx="284.8" data-ig-label="26-05" data-ig-value="45.5%（+0.1pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="310.2" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="5" data-ig-cx="335.6" data-ig-label="26-06" data-ig-value="45.7%（+0.3pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="361.0" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="6" data-ig-cx="386.4" data-ig-label="26-07" data-ig-value="45.4%（+0.0pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="411.8" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="7" data-ig-cx="437.3" data-ig-label="26-08" data-ig-value="45.6%（+0.2pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="462.7" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="8" data-ig-cx="488.1" data-ig-label="26-09" data-ig-value="45.3%（−0.1pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="513.5" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="9" data-ig-cx="538.9" data-ig-label="26-10" data-ig-value="44.6%（−0.8pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="564.3" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="10" data-ig-cx="589.8" data-ig-label="26-11" data-ig-value="44.1%（−1.3pp）" data-ig-detail="基准 全年均值 45.4%"/><rect class="ig-hit" x="615.2" y="80.0" width="50.8" height="166.0" fill="transparent" data-ig-index="11" data-ig-cx="640.6" data-ig-label="26-12" data-ig-value="45.2%（−0.2pp）" data-ig-detail="基准 全年均值 45.4%"/></svg></section>
+
+  <!-- Linked Brushing & Click-to-Inspect Trio -->
+  <section class="wb-panel"><svg id="wb-quadrant" data-ig-chart="quadrant-bubble" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 324" width="690" height="324" role="img" aria-label="03 · 四象限渠道效率诊断（防碰撞标签 + 点击联动钻取）" style="width:100%;height:auto;display:block;font-family:var(--ig-font-body, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif)"><text x="16" y="24" fill="var(--ig-ink, #1e2421)" font-size="15" font-weight="700">03 · 四象限渠道效率诊断（防碰撞标签 + 点击联动钻取）</text><text x="16" y="42" fill="var(--ig-muted, #555e59)" font-size="11.5">悬停或点击任意气泡，下方小多图、斜率图与目标子弹图同步聚焦该渠道</text><rect x="56" y="72" width="272.4" height="123.9" fill="var(--ig-up, #216655)" opacity="0.045"/><rect x="328.4" y="195.9" width="335.6" height="86.1" fill="var(--ig-down, #b53d2d)" opacity="0.05"/><line x1="56" y1="72" x2="56" y2="282.0" stroke="var(--ig-ink, #1e2421)" stroke-width="1"/><line x1="56" y1="282.0" x2="664.0" y2="282.0" stroke="var(--ig-ink, #1e2421)" stroke-width="1"/><line x1="328.4" y1="72" x2="328.4" y2="282.0" stroke="var(--ig-muted, #555e59)" stroke-width="1" stroke-dasharray="4 3"/><line x1="56" y1="195.9" x2="664.0" y2="195.9" stroke="var(--ig-muted, #555e59)" stroke-width="1" stroke-dasharray="4 3"/><text x="64" y="86" fill="var(--ig-up, #216655)" font-size="10.5" font-weight="700">低费高产 · 守住复制</text><text x="656.0" y="86" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10.5" font-weight="600">高费高产 · 控费扩量</text><text x="64" y="274.0" fill="var(--ig-muted, #555e59)" font-size="10.5" font-weight="600">低费低产 · 查清短板</text><text x="656.0" y="274.0" text-anchor="end" fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="700">高费低产 · 优先整改</text><text x="56.0" y="298.0" text-anchor="start" fill="var(--ig-muted, #555e59)" font-size="10" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">0.0%</text><text x="48" y="286.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">0.0×</text><text x="360.0" y="298.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="10" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">12.5%</text><text x="48" y="181.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">5.0×</text><text x="664.0" y="298.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">25.0%</text><text x="48" y="76.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="10" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">10.0×</text><text x="360.0" y="318.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="11">渠道费用率 →（中位 11.2%）</text><text x="14" y="177.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="11" transform="rotate(-90 14 177.0)">投入产出比 ↑</text><g class="ig-entity-item" data-ig-entity="tmall" data-ig-label="天猫旗舰店" data-ig-value="11.5% · 4.00×" data-ig-detail="规模最大，控费扩量" style="cursor:pointer"><circle cx="335.7" cy="198.0" r="24.0" fill="var(--ig-down, #b53d2d)" fill-opacity="0.72" stroke="var(--ig-surface, #fffdf8)" stroke-width="1.5"/></g><g class="ig-entity-item" data-ig-entity="sh-direct" data-ig-label="上海直营" data-ig-value="10.3% · 4.60×" data-ig-detail="高产标杆，可复制" style="cursor:pointer"><circle cx="306.5" cy="185.4" r="20.0" fill="var(--ig-up, #216655)" fill-opacity="0.72" stroke="var(--ig-surface, #fffdf8)" stroke-width="1.5"/></g><g class="ig-entity-item" data-ig-entity="jd-self" data-ig-label="京东自营" data-ig-value="12.5% · 3.60×" data-ig-detail="费率略高，优化返点" style="cursor:pointer"><circle cx="360.0" cy="206.4" r="19.8" fill="var(--ig-down, #b53d2d)" fill-opacity="0.72" stroke="var(--ig-surface, #fffdf8)" stroke-width="1.5"/></g><g class="ig-entity-item" data-ig-entity="ec-dealer" data-ig-label="华东经销" data-ig-value="7.1% · 6.80×" data-ig-detail="低费高产现金牛" style="cursor:pointer"><circle cx="228.7" cy="139.2" r="19.5" fill="var(--ig-up, #216655)" fill-opacity="0.72" stroke="var(--ig-surface, #fffdf8)" stroke-width="1.5"/></g><g class="ig-entity-item" data-ig-entity="douyin" data-ig-label="抖音精选" data-ig-value="18.6% · 2.00×" data-ig-detail="费率 18.6% 显著偏高" style="cursor:pointer"><circle cx="508.4" cy="240.0" r="19.4" fill="var(--ig-down, #b53d2d)" fill-opacity="0.72" stroke="var(--ig-surface, #fffdf8)" stroke-width="1.5"/></g><g class="ig-entity-item" data-ig-entity="b2b-hotel" data-ig-label="连锁酒店" data-ig-value="6.8% · 7.30×" data-ig-detail="高毛利团购种子" style="cursor:pointer"><circle cx="221.4" cy="128.7" r="15.6" fill="var(--ig-up, #216655)" fill-opacity="0.72" stroke="var(--ig-surface, #fffdf8)" stroke-width="1.5"/></g><g class="ig-entity-item" data-ig-entity="pdd-brand" data-ig-label="拼多多店" data-ig-value="19.4% · 1.80×" data-ig-detail="持续亏损，先止血" style="cursor:pointer"><circle cx="527.8" cy="244.2" r="11.2" fill="var(--ig-down, #b53d2d)" fill-opacity="0.72" stroke="var(--ig-surface, #fffdf8)" stroke-width="1.5"/></g><g class="ig-entity-item" data-ig-entity="tmall" pointer-events="none"><text x="365.7" y="202.0" text-anchor="start" fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="600" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3.5">天猫旗舰店</text></g><g class="ig-entity-item" data-ig-entity="sh-direct" pointer-events="none"><text x="280.5" y="189.4" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="10.5" font-weight="600" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3.5">上海直营</text></g><g class="ig-entity-item" data-ig-entity="jd-self" pointer-events="none"><text x="334.2" y="210.4" text-anchor="end" fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="600" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3.5">京东自营</text></g><g class="ig-entity-item" data-ig-entity="ec-dealer" pointer-events="none"><text x="254.2" y="143.2" text-anchor="start" fill="var(--ig-ink, #1e2421)" font-size="10.5" font-weight="600" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3.5">华东经销</text></g><g class="ig-entity-item" data-ig-entity="douyin" pointer-events="none"><text x="533.7" y="244.0" text-anchor="start" fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="600" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3.5">抖音精选</text></g><g class="ig-entity-item" data-ig-entity="b2b-hotel" pointer-events="none"><text x="199.8" y="132.7" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="10.5" font-weight="600" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3.5">连锁酒店</text></g><g class="ig-entity-item" data-ig-entity="pdd-brand" pointer-events="none"><text x="510.7" y="248.2" text-anchor="end" fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="600" paint-order="stroke" stroke="var(--ig-surface, #fffdf8)" stroke-width="3.5">拼多多店</text></g></svg></section>
+  <section class="wb-panel wb-grid-2">
+    <div><svg id="wb-small-mult" data-ig-chart="small-multiples" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 330" width="340" height="330" role="img" aria-label="04 · 同尺小多图：四类主力渠道 6 季增速轨迹" style="width:100%;height:auto;display:block;font-family:var(--ig-font-body, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif)"><text x="16" y="24" fill="var(--ig-ink, #1e2421)" font-size="15" font-weight="700">04 · 同尺小多图：四类主力渠道 6 季增速轨迹</text><text x="16" y="42" fill="var(--ig-muted, #555e59)" font-size="11.5">共享统一纵轴标尺，悬停/点击面板联动全页聚焦</text><g class="ig-entity-item" data-ig-entity="tmall" data-ig-label="天猫旗舰店" data-ig-value="¥1,292万（+24.0%）" data-ig-detail="共享统一纵轴上限 400万 · 电商主力" style="cursor:pointer"><rect x="16.0" y="66.0" width="144.0" height="118.0" fill="transparent"/><line x1="16.0" y1="66.0" x2="160.0" y2="66.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><text x="16.0" y="82.0" fill="var(--ig-ink, #1e2421)" font-size="12" font-weight="700">天猫旗舰店</text><text x="16.0" y="97.0" fill="var(--ig-up, #216655)" font-size="10.8" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">¥1,292万 · +24.0%</text><line x1="18.0" y1="168.0" x2="156.0" y2="168.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><line x1="18.0" y1="108.0" x2="156.0" y2="108.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.6" stroke-dasharray="2 3"/><path d="M18.0 129.0 L45.6 123.8 L73.2 125.7 L100.8 121.5 L128.4 117.6 L156.0 112.8 L156.0 168.0 L18.0 168.0 Z" fill="var(--ig-series-1, #28594f)" opacity="0.12"/><path d="M18.0 129.0 L45.6 123.8 L73.2 125.7 L100.8 121.5 L128.4 117.6 L156.0 112.8" fill="none" stroke="var(--ig-series-1, #28594f)" stroke-width="2"/><circle cx="18.0" cy="129.0" r="2.6" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-series-1, #28594f)" stroke-width="1.5"/><circle cx="156.0" cy="112.8" r="3.4" fill="var(--ig-series-1, #28594f)"/><text x="18.0" y="181.0" fill="var(--ig-muted, #555e59)" font-size="9.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">25Q3</text><text x="156.0" y="181.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="9.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26Q4</text></g><g class="ig-entity-item" data-ig-entity="ec-dealer" data-ig-label="华东经销" data-ig-value="¥725万（+12.0%）" data-ig-detail="共享统一纵轴上限 400万 · 低费现金牛" style="cursor:pointer"><rect x="180.0" y="66.0" width="144.0" height="118.0" fill="transparent"/><line x1="180.0" y1="66.0" x2="324.0" y2="66.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><text x="180.0" y="82.0" fill="var(--ig-ink, #1e2421)" font-size="12" font-weight="700">华东经销</text><text x="180.0" y="97.0" fill="var(--ig-up, #216655)" font-size="10.8" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">¥725万 · +12.0%</text><line x1="182.0" y1="168.0" x2="320.0" y2="168.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><line x1="182.0" y1="108.0" x2="320.0" y2="108.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.6" stroke-dasharray="2 3"/><path d="M182.0 145.2 L209.6 143.4 L237.2 142.8 L264.8 141.9 L292.4 140.3 L320.0 138.6 L320.0 168.0 L182.0 168.0 Z" fill="var(--ig-series-2, #4d7c72)" opacity="0.12"/><path d="M182.0 145.2 L209.6 143.4 L237.2 142.8 L264.8 141.9 L292.4 140.3 L320.0 138.6" fill="none" stroke="var(--ig-series-2, #4d7c72)" stroke-width="2"/><circle cx="182.0" cy="145.2" r="2.6" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-series-2, #4d7c72)" stroke-width="1.5"/><circle cx="320.0" cy="138.6" r="3.4" fill="var(--ig-series-2, #4d7c72)"/><text x="182.0" y="181.0" fill="var(--ig-muted, #555e59)" font-size="9.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">25Q3</text><text x="320.0" y="181.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="9.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26Q4</text></g><g class="ig-entity-item" data-ig-entity="sh-direct" data-ig-label="上海直营" data-ig-value="¥785万（+11.0%）" data-ig-detail="共享统一纵轴上限 400万 · 高转标杆" style="cursor:pointer"><rect x="16.0" y="200.0" width="144.0" height="118.0" fill="transparent"/><line x1="16.0" y1="200.0" x2="160.0" y2="200.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><text x="16.0" y="216.0" fill="var(--ig-ink, #1e2421)" font-size="12" font-weight="700">上海直营</text><text x="16.0" y="231.0" fill="var(--ig-up, #216655)" font-size="10.8" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">¥785万 · +11.0%</text><line x1="18.0" y1="302.0" x2="156.0" y2="302.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><line x1="18.0" y1="242.0" x2="156.0" y2="242.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.6" stroke-dasharray="2 3"/><path d="M18.0 275.3 L45.6 274.4 L73.2 273.8 L100.8 273.2 L128.4 271.7 L156.0 270.5 L156.0 302.0 L18.0 302.0 Z" fill="var(--ig-series-3, #7e9e96)" opacity="0.12"/><path d="M18.0 275.3 L45.6 274.4 L73.2 273.8 L100.8 273.2 L128.4 271.7 L156.0 270.5" fill="none" stroke="var(--ig-series-3, #7e9e96)" stroke-width="2"/><circle cx="18.0" cy="275.3" r="2.6" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-series-3, #7e9e96)" stroke-width="1.5"/><circle cx="156.0" cy="270.5" r="3.4" fill="var(--ig-series-3, #7e9e96)"/><text x="18.0" y="315.0" fill="var(--ig-muted, #555e59)" font-size="9.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">25Q3</text><text x="156.0" y="315.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="9.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26Q4</text></g><g class="ig-entity-item" data-ig-entity="douyin" data-ig-label="抖音精选" data-ig-value="¥714万（+48% 费率警）" data-ig-detail="共享统一纵轴上限 400万 · 高增高耗" style="cursor:pointer"><rect x="180.0" y="200.0" width="144.0" height="118.0" fill="transparent"/><line x1="180.0" y1="200.0" x2="324.0" y2="200.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><text x="180.0" y="216.0" fill="var(--ig-ink, #1e2421)" font-size="12" font-weight="700">抖音精选</text><text x="180.0" y="231.0" fill="var(--ig-down, #b53d2d)" font-size="10.8" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">¥714万 · +48% 费率警</text><line x1="182.0" y1="302.0" x2="320.0" y2="302.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="1"/><line x1="182.0" y1="242.0" x2="320.0" y2="242.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.6" stroke-dasharray="2 3"/><path d="M182.0 285.5 L209.6 279.8 L237.2 277.1 L264.8 275.3 L292.4 273.2 L320.0 274.4 L320.0 302.0 L182.0 302.0 Z" fill="var(--ig-down, #b53d2d)" opacity="0.12"/><path d="M182.0 285.5 L209.6 279.8 L237.2 277.1 L264.8 275.3 L292.4 273.2 L320.0 274.4" fill="none" stroke="var(--ig-down, #b53d2d)" stroke-width="2"/><circle cx="182.0" cy="285.5" r="2.6" fill="var(--ig-surface, #fffdf8)" stroke="var(--ig-down, #b53d2d)" stroke-width="1.5"/><circle cx="320.0" cy="274.4" r="3.4" fill="var(--ig-down, #b53d2d)"/><text x="182.0" y="315.0" fill="var(--ig-muted, #555e59)" font-size="9.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">25Q3</text><text x="320.0" y="315.0" text-anchor="end" fill="var(--ig-muted, #555e59)" font-size="9.5" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">26Q4</text></g></svg></div>
+    <div><svg id="wb-slope" data-ig-chart="slopegraph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 276" width="340" height="276" role="img" aria-label="05 · 贡献率跃迁斜率图" style="width:100%;height:auto;display:block;font-family:var(--ig-font-body, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif)"><text x="16" y="24" fill="var(--ig-ink, #1e2421)" font-size="15" font-weight="700">05 · 贡献率跃迁斜率图</text><text x="16" y="42" fill="var(--ig-muted, #555e59)" font-size="11.5">2025 → 2026 质量分化（自动防碰撞排布）</text><line x1="116" y1="80.0" x2="116" y2="260.0" stroke="var(--ig-ink, #1e2421)" stroke-width="1"/><line x1="224" y1="80.0" x2="224" y2="260.0" stroke="var(--ig-ink, #1e2421)" stroke-width="1"/><text x="116" y="72.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="11.5" font-weight="700">2025</text><text x="224" y="72.0" text-anchor="middle" fill="var(--ig-muted, #555e59)" font-size="11.5" font-weight="700">2026</text><g class="ig-entity-item" data-ig-entity="b2b-hotel" data-ig-label="连锁酒店" data-ig-value="46.2% → 49.8%（+3.6%）" data-ig-detail="提质 +3.6pp" style="cursor:pointer"><line x1="116" y1="124.8" x2="224" y2="86.0" stroke="var(--ig-accent, #28594f)" stroke-width="2.4" /><circle cx="116" cy="124.8" r="3.8" fill="var(--ig-accent, #28594f)"/><circle cx="224" cy="86.0" r="3.8" fill="var(--ig-accent, #28594f)"/><line x1="112" y1="124.8" x2="105" y2="170.2" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8"/><text x="102" y="174.2" text-anchor="end" fill="var(--ig-accent, #28594f)" font-size="11.5" font-weight="700">连锁酒店 <tspan font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">46.2%</tspan></text><text x="238" y="90.0" fill="var(--ig-accent, #28594f)" font-size="11.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">49.8% <tspan fill="var(--ig-muted, #555e59)" font-size="10.5">(+3.6%)</tspan></text></g><g class="ig-entity-item" data-ig-entity="ec-dealer" data-ig-label="华东经销" data-ig-value="47% → 48.3%（+1.3%）" data-ig-detail="稳健抬升" style="cursor:pointer"><line x1="116" y1="116.2" x2="224" y2="102.2" stroke="var(--ig-muted, #555e59)" stroke-width="1.4" /><circle cx="116" cy="116.2" r="2.8" fill="var(--ig-muted, #555e59)"/><circle cx="224" cy="102.2" r="2.8" fill="var(--ig-muted, #555e59)"/><text x="102" y="120.2" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="500">华东经销 <tspan font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">47%</tspan></text><text x="238" y="108.0" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="500" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">48.3% <tspan fill="var(--ig-muted, #555e59)" font-size="10.5">(+1.3%)</tspan></text></g><g class="ig-entity-item" data-ig-entity="sh-direct" data-ig-label="上海直营" data-ig-value="46.8% → 47.8%（+1.0%）" data-ig-detail="门店提效" style="cursor:pointer"><line x1="116" y1="118.3" x2="224" y2="107.5" stroke="var(--ig-muted, #555e59)" stroke-width="1.4" /><circle cx="116" cy="118.3" r="2.8" fill="var(--ig-muted, #555e59)"/><circle cx="224" cy="107.5" r="2.8" fill="var(--ig-muted, #555e59)"/><line x1="112" y1="118.3" x2="105" y2="134.2" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8"/><line x1="228" y1="107.5" x2="235" y2="122.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8"/><text x="102" y="138.2" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="500">上海直营 <tspan font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">46.8%</tspan></text><text x="238" y="126.0" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="500" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">47.8% <tspan fill="var(--ig-muted, #555e59)" font-size="10.5">(+1.0%)</tspan></text></g><g class="ig-entity-item" data-ig-entity="tmall" data-ig-label="天猫旗舰店" data-ig-value="46.5% → 46%（−0.5%）" data-ig-detail="小幅让利" style="cursor:pointer"><line x1="116" y1="121.5" x2="224" y2="126.9" stroke="var(--ig-muted, #555e59)" stroke-width="1.4" /><circle cx="116" cy="121.5" r="2.8" fill="var(--ig-muted, #555e59)"/><circle cx="224" cy="126.9" r="2.8" fill="var(--ig-muted, #555e59)"/><line x1="112" y1="121.5" x2="105" y2="152.2" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8"/><line x1="228" y1="126.9" x2="235" y2="140.0" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8"/><text x="102" y="156.2" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="500">天猫旗舰店 <tspan font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">46.5%</tspan></text><text x="238" y="144.0" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="500" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">46% <tspan fill="var(--ig-muted, #555e59)" font-size="10.5">(−0.5%)</tspan></text></g><g class="ig-entity-item" data-ig-entity="douyin" data-ig-label="抖音精选" data-ig-value="41.5% → 36.9%（−4.6%）" data-ig-detail="投放稀释 −4.6pp" style="cursor:pointer"><line x1="116" y1="175.4" x2="224" y2="224.9" stroke="var(--ig-down, #b53d2d)" stroke-width="2.4" stroke-dasharray="4 3"/><circle cx="116" cy="175.4" r="3.8" fill="var(--ig-down, #b53d2d)"/><circle cx="224" cy="224.9" r="3.8" fill="var(--ig-down, #b53d2d)"/><line x1="112" y1="175.4" x2="105" y2="188.2" stroke="var(--ig-border, #d6cfc0)" stroke-width="0.8"/><text x="102" y="192.2" text-anchor="end" fill="var(--ig-down, #b53d2d)" font-size="11.5" font-weight="700">抖音精选 <tspan font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">41.5%</tspan></text><text x="238" y="228.9" fill="var(--ig-down, #b53d2d)" font-size="11.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">36.9% <tspan fill="var(--ig-muted, #555e59)" font-size="10.5">(−4.6%)</tspan></text></g><g class="ig-entity-item" data-ig-entity="pdd-brand" data-ig-label="拼多多店" data-ig-value="38.4% → 34.2%（−4.2%）" data-ig-detail="低价承压 −4.2pp" style="cursor:pointer"><line x1="116" y1="208.8" x2="224" y2="254.0" stroke="var(--ig-down, #b53d2d)" stroke-width="2.4" stroke-dasharray="4 3"/><circle cx="116" cy="208.8" r="3.8" fill="var(--ig-down, #b53d2d)"/><circle cx="224" cy="254.0" r="3.8" fill="var(--ig-down, #b53d2d)"/><text x="102" y="212.8" text-anchor="end" fill="var(--ig-down, #b53d2d)" font-size="11.5" font-weight="700">拼多多店 <tspan font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">38.4%</tspan></text><text x="238" y="258.0" fill="var(--ig-down, #b53d2d)" font-size="11.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">34.2% <tspan fill="var(--ig-muted, #555e59)" font-size="10.5">(−4.2%)</tspan></text></g></svg></div>
+  </section>
+  <section class="wb-panel" id="wb-bullet-slot"><svg id="wb-bullet" data-ig-chart="bullet-range" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 236" width="690" height="236" role="img" aria-label="06 · 目标子弹区间图（随上方情景预设与滑块实时联动）" style="width:100%;height:auto;display:block;font-family:var(--ig-font-body, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif)"><text x="16" y="24" fill="var(--ig-ink, #1e2421)" font-size="15" font-weight="700">06 · 目标子弹区间图（随上方情景预设与滑块实时联动）</text><text x="16" y="42" fill="var(--ig-muted, #555e59)" font-size="11.5">浅灰底带 = 保底 / 稳健 / 进取区间；黑竖线 = 年度目标；实心条 = 当前推演可达</text><g class="ig-entity-item" data-ig-entity="tmall" data-ig-label="天猫旗舰店" data-ig-value="实际 ¥1,495万 / 目标 ¥1,450万" data-ig-detail="达成率 103.1%" style="cursor:pointer"><text x="102.0" y="93.0" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="12" font-weight="600">天猫旗舰店</text><rect x="112.0" y="79.0" width="414.0" height="20" fill="var(--ig-subtle, #ebe6da)" opacity="0.55"/><rect x="112.0" y="79.0" width="339.5" height="20" fill="var(--ig-border, #d6cfc0)" opacity="0.45"/><rect x="112.0" y="79.0" width="227.7" height="20" fill="var(--ig-border, #d6cfc0)" opacity="0.72"/><rect x="112.0" y="84.5" width="309.5" height="9" fill="var(--ig-up, #216655)"/><line x1="412.1" y1="78.0" x2="412.1" y2="100.0" stroke="var(--ig-ink, #1e2421)" stroke-width="2.4"/><text x="536.0" y="93.0" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">¥1,495万 <tspan fill="var(--ig-up, #216655)" font-size="10.5">(103%)</tspan></text></g><g class="ig-entity-item" data-ig-entity="sh-direct" data-ig-label="上海直营" data-ig-value="实际 ¥878万 / 目标 ¥860万" data-ig-detail="达成率 102.1%" style="cursor:pointer"><text x="102.0" y="131.0" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="12" font-weight="600">上海直营</text><rect x="112.0" y="117.0" width="414.0" height="20" fill="var(--ig-subtle, #ebe6da)" opacity="0.55"/><rect x="112.0" y="117.0" width="339.5" height="20" fill="var(--ig-border, #d6cfc0)" opacity="0.45"/><rect x="112.0" y="117.0" width="227.7" height="20" fill="var(--ig-border, #d6cfc0)" opacity="0.72"/><rect x="112.0" y="122.5" width="242.3" height="9" fill="var(--ig-up, #216655)"/><line x1="349.4" y1="116.0" x2="349.4" y2="138.0" stroke="var(--ig-ink, #1e2421)" stroke-width="2.4"/><text x="536.0" y="131.0" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">¥878万 <tspan fill="var(--ig-up, #216655)" font-size="10.5">(102%)</tspan></text></g><g class="ig-entity-item" data-ig-entity="ec-dealer" data-ig-label="华东经销" data-ig-value="实际 ¥842万 / 目标 ¥810万" data-ig-detail="达成率 104.0%" style="cursor:pointer"><text x="102.0" y="169.0" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="12" font-weight="600">华东经销</text><rect x="112.0" y="155.0" width="414.0" height="20" fill="var(--ig-subtle, #ebe6da)" opacity="0.55"/><rect x="112.0" y="155.0" width="339.5" height="20" fill="var(--ig-border, #d6cfc0)" opacity="0.45"/><rect x="112.0" y="155.0" width="227.7" height="20" fill="var(--ig-border, #d6cfc0)" opacity="0.72"/><rect x="112.0" y="160.5" width="232.4" height="9" fill="var(--ig-up, #216655)"/><line x1="335.6" y1="154.0" x2="335.6" y2="176.0" stroke="var(--ig-ink, #1e2421)" stroke-width="2.4"/><text x="536.0" y="169.0" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">¥842万 <tspan fill="var(--ig-up, #216655)" font-size="10.5">(104%)</tspan></text></g><g class="ig-entity-item" data-ig-entity="douyin" data-ig-label="抖音精选" data-ig-value="实际 ¥760万 / 目标 ¥820万" data-ig-detail="达成率 92.7%" style="cursor:pointer"><text x="102.0" y="207.0" text-anchor="end" fill="var(--ig-ink, #1e2421)" font-size="12" font-weight="600">抖音精选</text><rect x="112.0" y="193.0" width="414.0" height="20" fill="var(--ig-subtle, #ebe6da)" opacity="0.55"/><rect x="112.0" y="193.0" width="339.5" height="20" fill="var(--ig-border, #d6cfc0)" opacity="0.45"/><rect x="112.0" y="193.0" width="227.7" height="20" fill="var(--ig-border, #d6cfc0)" opacity="0.72"/><rect x="112.0" y="198.5" width="209.8" height="9" fill="var(--ig-down, #b53d2d)"/><line x1="338.3" y1="192.0" x2="338.3" y2="214.0" stroke="var(--ig-ink, #1e2421)" stroke-width="2.4"/><text x="536.0" y="207.0" fill="var(--ig-ink, #1e2421)" font-size="11.5" font-weight="700" font-family="var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)">¥760万 <tspan fill="var(--ig-down, #b53d2d)" font-size="10.5">(93%)</tspan></text></g></svg></section>
+</div>
+<script data-ig-interact="runtime">
+(function(){
+  if (window.IgInteract) return;
+  function init(root, opts) {
+    root = root || document;
+    opts = opts || {};
+    var tip = document.querySelector('.ig-tooltip');
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.className = 'ig-tooltip';
+      tip.setAttribute('role', 'status');
+      tip.innerHTML = '<div class="ig-tooltip-label"></div><div class="ig-tooltip-val"></div><div class="ig-tooltip-detail"></div>';
+      document.body.appendChild(tip);
+    }
+    var tipLabel = tip.querySelector('.ig-tooltip-label');
+    var tipVal = tip.querySelector('.ig-tooltip-val');
+    var tipDetail = tip.querySelector('.ig-tooltip-detail');
+    var pinnedEntity = null;
+
+    function showTip(ev, label, val, detail) {
+      tipLabel.textContent = label || '';
+      tipVal.textContent = val || '';
+      tipDetail.textContent = detail || '';
+      tipDetail.style.display = detail ? 'block' : 'none';
+      tip.classList.add('is-open');
+      var pad = 14;
+      var tw = tip.offsetWidth || 220;
+      var th = tip.offsetHeight || 64;
+      var x = ev.clientX + pad;
+      var y = ev.clientY + pad;
+      if (x + tw > window.innerWidth - 10) x = Math.max(10, ev.clientX - tw - pad);
+      if (y + th > window.innerHeight - 10) y = Math.max(10, ev.clientY - th - pad);
+      tip.style.left = x + 'px';
+      tip.style.top = y + 'px';
+    }
+    function hideTip() { tip.classList.remove('is-open'); }
+
+    // 1. Synced Crosshair across sibling charts sharing data-ig-sync-group
+    function setSyncIndex(group, idx) {
+      if (!group) return;
+      root.querySelectorAll('svg[data-ig-sync-group="' + group + '"]').forEach(function(svg){
+        var line = svg.querySelector('.ig-crosshair');
+        if (!line) return;
+        if (idx === null || idx === undefined) {
+          line.setAttribute('opacity', '0');
+          return;
+        }
+        var hit = svg.querySelector('.ig-hit[data-ig-index="' + idx + '"]');
+        if (hit) {
+          var cx = hit.getAttribute('data-ig-cx');
+          line.setAttribute('x1', cx);
+          line.setAttribute('x2', cx);
+          line.setAttribute('opacity', '0.72');
+        }
+      });
+    }
+
+    // 2. Linked Brushing & Contextual Spotlight across all data-ig-entity marks
+    function applyEntitySpotlight(entityId) {
+      var nodes = root.querySelectorAll('[data-ig-entity]');
+      nodes.forEach(function(el){
+        if (!entityId) {
+          el.removeAttribute('data-ig-dim');
+          el.removeAttribute('data-ig-active');
+        } else {
+          var match = el.getAttribute('data-ig-entity') === entityId;
+          el.setAttribute('data-ig-dim', match ? 'false' : 'true');
+          el.setAttribute('data-ig-active', match ? 'true' : 'false');
+        }
+      });
+    }
+
+    function clearPin() {
+      pinnedEntity = null;
+      applyEntitySpotlight(null);
+      if (typeof opts.onInspect === 'function') opts.onInspect(null, null);
+    }
+
+    root.addEventListener('pointermove', function(ev){
+      var hit = ev.target && ev.target.closest ? ev.target.closest('.ig-hit[data-ig-index]') : null;
+      if (hit) {
+        var svg = hit.closest('svg');
+        var grp = svg ? svg.getAttribute('data-ig-sync-group') : '';
+        setSyncIndex(grp, hit.getAttribute('data-ig-index'));
+        showTip(ev, hit.getAttribute('data-ig-label'), hit.getAttribute('data-ig-value'), hit.getAttribute('data-ig-detail'));
+        return;
+      }
+      var ent = ev.target && ev.target.closest ? ev.target.closest('[data-ig-entity]') : null;
+      if (ent) {
+        var eid = ent.getAttribute('data-ig-entity');
+        if (!pinnedEntity) applyEntitySpotlight(eid);
+        if (ent.getAttribute('data-ig-value')) {
+          showTip(ev, ent.getAttribute('data-ig-label') || eid, ent.getAttribute('data-ig-value'), ent.getAttribute('data-ig-detail'));
+        }
+        return;
+      }
+      hideTip();
+    });
+
+    root.addEventListener('pointerleave', function(){
+      hideTip();
+      root.querySelectorAll('svg[data-ig-sync-group]').forEach(function(svg){
+        var line = svg.querySelector('.ig-crosshair');
+        if (line) line.setAttribute('opacity', '0');
+      });
+      if (!pinnedEntity) applyEntitySpotlight(null);
+    }, true);
+
+    root.addEventListener('click', function(ev){
+      var clearBtn = ev.target && ev.target.closest ? ev.target.closest('[data-ig-clear-inspect]') : null;
+      if (clearBtn) { clearPin(); return; }
+      var ent = ev.target && ev.target.closest ? ev.target.closest('[data-ig-entity]') : null;
+      if (ent) {
+        var eid = ent.getAttribute('data-ig-entity');
+        if (pinnedEntity === eid) {
+          clearPin();
+        } else {
+          pinnedEntity = eid;
+          applyEntitySpotlight(eid);
+          if (typeof opts.onInspect === 'function') {
+            opts.onInspect(eid, {
+              label: ent.getAttribute('data-ig-label') || eid,
+              value: ent.getAttribute('data-ig-value') || '',
+              detail: ent.getAttribute('data-ig-detail') || ''
+            });
+          }
+        }
+      }
+    });
+
+    document.addEventListener('keydown', function(ev){
+      if (ev.key === 'Escape' && pinnedEntity) clearPin();
+    });
+
+    return {
+      highlight: applyEntitySpotlight,
+      pin: function(id){ pinnedEntity = id; applyEntitySpotlight(id); },
+      clear: clearPin,
+      sync: setSyncIndex
+    };
+  }
+  window.IgInteract = { init: init };
+})();
+</script>
+<script>
+(function(){
+  var WORLDS = {"ft-editorial":{"name":"无框数据新闻","mode":"light","radius":"0px","c":{"canvas":"#FFF1E5","surface":"#FFF8F2","subtle":"#F3E1D1","ink":"#1D1B1A","muted":"#5E554F","border":"#DEC9B7","accent":"#0F5499","onAccent":"#FFFFFF","positive":"#0D7680","negative":"#990F3D","warning":"#9E5B08","info":"#0F5499","up":"#0D7680","down":"#990F3D","risk":"#990F3D"},"series":["#0F5499","#0D7680","#5C8AB8","#A3B9CF"],"other":"#E0CEBF","focal":"#990F3D","fonts":{"display":"\"Noto Serif SC\", \"Songti SC\", Georgia, \"Times New Roman\", serif","body":"-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Noto Sans SC\", \"Metric\", system-ui, sans-serif","mono":"ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"}},"nature-plate":{"name":"科学顶刊图版","mode":"light","radius":"0px","c":{"canvas":"#FFFFFF","surface":"#FFFFFF","subtle":"#F4F6F8","ink":"#111111","muted":"#525860","border":"#D0D5DC","accent":"#0072B2","onAccent":"#FFFFFF","positive":"#007F5C","negative":"#C44E00","warning":"#9A6700","info":"#0072B2","up":"#007F5C","down":"#C44E00","risk":"#C44E00"},"series":["#111111","#0072B2","#007F5C","#C44E00"],"other":"#C8CFD8","focal":"#D55E00","fonts":{"display":"\"Helvetica Neue\", Arial, \"PingFang SC\", \"Noto Sans SC\", sans-serif","body":"\"Helvetica Neue\", Arial, \"PingFang SC\", \"Noto Sans SC\", sans-serif","mono":"ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"}},"braun-instrument":{"name":"博朗精密实体仪表","mode":"light","radius":"2px","c":{"canvas":"#ECEAE4","surface":"#F6F5F0","subtle":"#E2DFD7","ink":"#1A1A18","muted":"#54534E","border":"#C4C0B6","accent":"#C74317","onAccent":"#FFFFFF","positive":"#266B47","negative":"#C74317","warning":"#946200","info":"#2D5A7B","up":"#266B47","down":"#C74317","risk":"#C74317"},"series":["#1A1A18","#C74317","#266B47","#6B6962"],"other":"#D3CFC5","focal":"#C74317","fonts":{"display":"\"Helvetica Neue\", Arial, \"PingFang SC\", \"Noto Sans SC\", sans-serif","body":"\"Helvetica Neue\", -apple-system, \"PingFang SC\", \"Noto Sans SC\", sans-serif","mono":"ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"}},"feltron-nocturne":{"name":"高密度暗黑年报","mode":"dark","radius":"0px","c":{"canvas":"#0D0F12","surface":"#13161B","subtle":"#1B2028","ink":"#F2F4F8","muted":"#8F99A8","border":"#2A313D","accent":"#FF5A1F","onAccent":"#0D0F12","positive":"#00D6A3","negative":"#FF5A1F","warning":"#F5B82E","info":"#4DB2FF","up":"#00D6A3","down":"#FF5A1F","risk":"#FF5A1F"},"series":["#E2E6EE","#8A94A6","#545D6E","#353C49"],"other":"#252B36","focal":"#FF5A1F","fonts":{"display":"\"Helvetica Neue\", \"Inter\", \"PingFang SC\", \"Noto Sans SC\", sans-serif","body":"\"Inter\", -apple-system, \"PingFang SC\", \"Noto Sans SC\", sans-serif","mono":"ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"}}};
+  var root = document.getElementById('wb-root');
+  var ins = document.getElementById('wb-inspector');
+  var insTitle = document.getElementById('ins-title');
+  var insMeta = document.getElementById('ins-meta');
+
+  var ENTITY_NOTES = {
+    tmall: '天猫旗舰店 · 营收 ¥1,292万（占比 15.6%）· 费率 11.5% · 建议：稳住爆品转化，严控双11满减稀释。',
+    'sh-direct': '上海直营 · 营收 ¥785万 · 投入产出 4.6× · 建议：低费高产标杆，提炼标准化坪效打法复制到华南。',
+    'jd-self': '京东自营 · 营收 ¥760万 · 费率 12.5% · 建议：重谈年度阶梯返点，优化高毛利配件搭售。',
+    'ec-dealer': '华东经销 · 营收 ¥725万 · 费率仅 7.1%（投入产出 6.8×）· 建议：核心现金牛底盘，优先保供货与价盘。',
+    douyin: '抖音精选 · 营收 ¥714万（同比 +48%）但费率高达 18.6% · 建议：先拆投流 ROI 与退货率，设费用率硬红线再加码。',
+    'b2b-hotel': '连锁酒店 · 营收 ¥364万 · 贡献率跃升至 49.8% · 建议：高价值 B2B 种子渠道，2027 重点复制 3 家同类型客户。',
+    'pdd-brand': '拼多多店 · 营收 ¥106万 · 费率 19.4% · 建议：先止血限价，评估是否仅保留清尾货定位。'
+  };
+
+  window.IgInteract.init(root, {
+    onInspect: function(entityId, meta) {
+      if (!entityId) { ins.hidden = true; return; }
+      ins.hidden = false;
+      insTitle.textContent = '单主体诊断抽屉 · ' + (meta.label || entityId) + (meta.value ? '（' + meta.value + '）' : '');
+      insMeta.textContent = ENTITY_NOTES[entityId] || meta.detail || '';
+    }
+  });
+
+  // Live Visual World Switcher
+  root.querySelectorAll('[data-wb-world]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var wid = btn.getAttribute('data-wb-world');
+      var w = WORLDS[wid];
+      if (!w) return;
+      root.querySelectorAll('[data-wb-world]').forEach(function(b){ b.setAttribute('aria-pressed', String(b === btn)); });
+      var s = root.style;
+      s.setProperty('--ig-canvas', w.c.canvas);
+      s.setProperty('--ig-surface', w.c.surface);
+      s.setProperty('--ig-subtle', w.c.subtle);
+      s.setProperty('--ig-ink', w.c.ink);
+      s.setProperty('--ig-muted', w.c.muted);
+      s.setProperty('--ig-border', w.c.border);
+      s.setProperty('--ig-accent', w.c.accent);
+      s.setProperty('--ig-on-accent', w.c.onAccent);
+      s.setProperty('--ig-up', w.c.up);
+      s.setProperty('--ig-down', w.c.down);
+      s.setProperty('--ig-warning', w.c.warning);
+      s.setProperty('--ig-series-1', w.series[0]);
+      s.setProperty('--ig-series-2', w.series[1]);
+      s.setProperty('--ig-series-3', w.series[2]);
+      s.setProperty('--ig-series-4', w.series[3]);
+      s.setProperty('--ig-series-other', w.other);
+      s.setProperty('--ig-radius', w.radius);
+      s.setProperty('--ig-font-display', w.fonts.display);
+      s.setProperty('--ig-font-body', w.fonts.body);
+      document.documentElement.style.colorScheme = w.mode;
+    });
+  });
+
+  // Scenario Presets + Live Slider Simulation updating KPIs & Delta pills
+  var PRESETS = {
+    defend: { budget: 750, eff: 16 },
+    steady: { budget: 1000, eff: 10 },
+    expand: { budget: 1450, eff: 6 }
+  };
+  var slB = document.getElementById('sl-budget');
+  var slE = document.getElementById('sl-eff');
+  var valB = document.getElementById('val-budget');
+  var valE = document.getElementById('val-eff');
+
+  var BULLET_BASE = [
+    { entity: 'tmall', base: 1495, target: 1450, max: 1800, sens: 1.05 },
+    { entity: 'sh-direct', base: 878, target: 860, max: 1100, sens: 0.72 },
+    { entity: 'ec-dealer', base: 842, target: 810, max: 1050, sens: 0.85 },
+    { entity: 'douyin', base: 760, target: 820, max: 1050, sens: 1.35 }
+  ];
+
+  function recompute() {
+    var b = Number(slB.value);
+    var e = Number(slE.value);
+    valB.textContent = '¥' + b.toLocaleString('en-US') + '万';
+    valE.textContent = '+' + e.toFixed(1) + '%';
+    var baseRev = 8289;
+    var factor = 1 + (b - 1000) / 3400 * 0.45 + (e - 10) * 0.0045;
+    var rev = Math.round(9532 * factor);
+    var revDelta = ((rev - baseRev) / baseRev * 100);
+    var margin = 45.4 + e * 0.11 - Math.max(0, (b - 1000) / 500) * 0.55;
+    var mDelta = margin - 45.4;
+    var hit = (rev / 9400) * 100;
+
+    document.getElementById('kpi-rev').textContent = '¥' + rev.toLocaleString('en-US') + '万';
+    document.getElementById('kpi-rev-d').textContent = '+' + revDelta.toFixed(1) + '%';
+    document.getElementById('kpi-margin').textContent = margin.toFixed(1) + '%';
+    var mdEl = document.getElementById('kpi-margin-d');
+    mdEl.textContent = (mDelta >= 0 ? '+' : '−') + Math.abs(mDelta).toFixed(1) + 'pp';
+    mdEl.className = 'ig-delta-pill ' + (mDelta >= 0 ? 'is-up' : 'is-down');
+    document.getElementById('kpi-hit').textContent = hit.toFixed(1) + '%';
+    var hdEl = document.getElementById('kpi-hit-d');
+    hdEl.textContent = hit >= 100 ? '可达成' : '缺口 ¥' + (9400 - rev) + '万';
+    hdEl.className = 'ig-delta-pill ' + (hit >= 100 ? 'is-up' : 'is-down');
+
+    // Live-update Bullet Range chart bars & percentage readouts
+    var bulletSvg = document.getElementById('wb-bullet');
+    if (bulletSvg) {
+      BULLET_BASE.forEach(function(row){
+        var g = bulletSvg.querySelector('[data-ig-entity="' + row.entity + '"]');
+        if (!g) return;
+        var actual = Math.round(row.base * (1 + (factor - 1) * row.sens));
+        var ratio = Math.round((actual / row.target) * 100);
+        var rects = g.querySelectorAll('rect');
+        var bgBand = rects[0];
+        var barRect = rects[3];
+        if (bgBand && barRect) {
+          var maxW = Number(bgBand.getAttribute('width'));
+          var w = Math.max(2, Math.min(maxW, (actual / row.max) * maxW));
+          barRect.setAttribute('width', w.toFixed(1));
+          barRect.setAttribute('fill', actual >= row.target ? 'var(--ig-up, #0D7680)' : 'var(--ig-down, #990F3D)');
+        }
+        var texts = g.querySelectorAll('text');
+        var valText = texts[1];
+        if (valText) {
+          valText.innerHTML = '¥' + actual.toLocaleString('en-US') + '万 <tspan fill="' + (actual >= row.target ? 'var(--ig-up, #0D7680)' : 'var(--ig-down, #990F3D)') + '" font-size="10.5">(' + ratio + '%)</tspan>';
+        }
+        g.setAttribute('data-ig-value', '实际 ¥' + actual.toLocaleString('en-US') + '万 / 目标 ¥' + row.target.toLocaleString('en-US') + '万');
+        g.setAttribute('data-ig-detail', '达成率 ' + ratio + '%');
+      });
+    }
+  }
+
+  root.querySelectorAll('[data-wb-preset]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var p = PRESETS[btn.getAttribute('data-wb-preset')];
+      if (!p) return;
+      root.querySelectorAll('[data-wb-preset]').forEach(function(b){ b.setAttribute('aria-pressed', String(b === btn)); });
+      slB.value = p.budget;
+      slE.value = p.eff;
+      recompute();
+    });
+  });
+  slB.addEventListener('input', function(){
+    root.querySelectorAll('[data-wb-preset]').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); });
+    recompute();
+  });
+  slE.addEventListener('input', function(){
+    root.querySelectorAll('[data-wb-preset]').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); });
+    recompute();
+  });
+  recompute();
+})();
+</script>
+</body>
+</html>

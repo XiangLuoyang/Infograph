@@ -31,8 +31,8 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
      node scripts/theme-pack.mjs --theme <world-id> --style-tag [--polarity international|cn-market]
      ```
    - Strong models may customize or extend the emitted structural CSS freely while preserving contrast; weaker models should embed the emitted `<style data-ig-theme="...">` directly so they escape generic boxed cards automatically.
-3. **Chart Craft Kit & Optional Metaphor Selection (Anti-Slop Statistical Charts)**:
-   - For the 5 highest-frequency executive charts (`direct-bar`, `variance-split`, `synced-trend`, `waterfall`, `heat-matrix`), prefer the repository's zero-dependency deterministic renderer `visual-intelligence/chart-craft.mjs` (or CLI `node scripts/render-chart.mjs <spec.json> --out <chart.svg>`) so weak models avoid raw SVG coordinate errors while staying theme-variable synchronized:
+3. **Interactive Chart Craft V3 (20 Publication Charts) & Interaction Primitives (`references/interaction-craft.md`)**:
+   - Prefer the repository's zero-dependency browser+Node renderer `visual-intelligence/chart-craft.mjs` (**20 publication chart types** across F01–F08: `direct-bar`, `variance-split`, `synced-trend`, `waterfall`, `heat-matrix`, `deviation-bar`, `small-multiples`, `slopegraph`, `quadrant-bubble`, `bullet-range`, `sankey-flow`, `marimekko`, `treemap`, `beeswarm-strip`, `ridgeline-dist`, `dumbbell-gap`, `bump-rank`, `waffle-unit`, `funnel-stage`, `upset-sets`) paired with `visual-intelligence/interaction-craft.mjs` (world-styled sliders/segmented switches, synced crosshairs, linked brushing spotlight, scenario preset pills + live Delta badges, and inline entity inspector) so reports escape plain static bars and ugly native blue browser form inputs:
    - **Honest Scales & Clean Multi-Metric Layout** (`synced-trend`): Avoid dual-axis overlays with hyper-zoomed secondary ranges (e.g., stretching a `1–2pp` margin band across the full height of a revenue chart). Prefer synchronized stacked sub-panels (`small multiples`) or clearly annotate the truncated scale band.
    - **Extreme-Ratio Variance Split** (`variance-split`): When positive and negative bars differ by `> 6×–15×` (turning the negative tail into 1-pixel slivers), split into paired **Top Gainers / Top Decliners** panels with independent scales instead of crushing one side onto a shared scale.
    - **Attached Direct Labels** (`direct-bar`, `waterfall`): Place bar value labels directly next to the bar endpoint (`barEnd + 8px`) — never stranded hundreds of pixels away across empty space (unless inside an explicit aligned data table). Use direct end-of-line series labels on multi-line charts when `<= 4` series.
@@ -43,7 +43,10 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
 ## 3. Four-Step Standard Reporting Loop
 
 1. **Brief &口径 Lock**: Confirm audience, core decision/question, metric definitions, units, and period. Ask only for blocking missing inputs.
-2. **Direction & Structure Plan**: State the chosen Layout Spine, Visual Atmosphere (palette/typography/surface), and per-section chart choices in 5–10 concise lines (no heavy JSON forms needed).
+2. **Direction, Chart Plan & Anti-Bar-Chart-Gravity (Pre-Code Step)**:
+   - Run `node scripts/recommend-charts.mjs --csv <data.csv>` (or `--shape <key>`) before writing HTML so data geometry — not default habit — picks the chart family.
+   - Declare a concise 5–10 line plan stating: Layout Spine, Visual World (`<world-id>`), and each section's **Data Shape → Chart Type → Why Not Plain Bar → Interaction Primitive**.
+   - **Plain-Bar Quota**: In any multi-chart report (`>= 3` charts), reserve plain `direct-bar` / vertical column charts for at most **1–2 slots** (and only for genuine single-scalar category ranking); never place two plain bar sections back-to-back.
 3. **Implement Standalone HTML**: Build the complete self-contained HTML artifact following DP01–DP05 (`references/design-principles.md`) and the chosen direction.
 4. **Automated Browser Check & Visual Self-Repair**:
    Run the standalone Playwright QA script from the repository root:
@@ -52,7 +55,7 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
    ```
    (Add `--strict-contrast` for high-stakes executive presentations.)
    - Fix **every blocking defect** (`document-overflow-x`, `svg-viewbox-overflow`, `svg-text-overlap`, `page-errors`, `console-errors`, `blocked-external-resources`).
-   - Review warnings (`low-contrast`, `tiny-text`, `svg-tiny-text`, `non-tabular-numerals`, `heading-below-fold`) and **open the saved `desktop-fold.png`, `desktop-full.png`, `mobile-fold.png` screenshots** to inspect hierarchy, spacing, and visual coherence. Repair and re-run before handoff.
+   - Review warnings (`low-contrast`, `chart-monotony`, `tiny-text`, `svg-tiny-text`, `non-tabular-numerals`, `heading-below-fold`) — if `chart-monotony` fires on a multi-chart report, swap redundant plain bars to the shape-matched higher-order charts recommended by `recommend-charts.mjs` — and **open the saved `desktop-fold.png`, `desktop-full.png`, `mobile-fold.png` screenshots** to inspect hierarchy, spacing, and visual coherence. Repair and re-run before handoff.
    - If Playwright/Chromium is unavailable in the host, explicitly report browser QA as untested rather than claiming visual pass.
 
 ## 4. When to Escalate to Full P1–P4 Enterprise Workflow

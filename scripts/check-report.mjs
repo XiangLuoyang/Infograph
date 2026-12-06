@@ -94,6 +94,55 @@ function domAudit(){
  }
  if(svgTinyTextCount>0)warnings.push({kind:'svg-tiny-text',count:svgTinyTextCount,message:'Rendered SVG text smaller than 9px CSS height after responsive scaling'});
 
+ // Non-blocking chart-monotony warning: flag >=3-chart views where >=70% of chart SVGs are plain bar/column charts
+ const chartSvgs=svgs.filter(svg=>{
+  const r=svg.getBoundingClientRect();
+  return r.width>=180&&r.height>=80;
+ });
+ if(chartSvgs.length>=3){
+  const NON_BAR_IG=new Set(['synced-trend','deviation-bar','quadrant-bubble','small-multiples','slopegraph','bullet-range','sankey-flow','marimekko','treemap','beeswarm-strip','ridgeline-dist','dumbbell-gap','bump-rank','waffle-unit','funnel-stage','upset-sets','waterfall','heat-matrix','variance-split']);
+  let barOnly=0;
+  for(const svg of chartSvgs){
+   const igType=svg.getAttribute('data-ig-chart')||svg.closest('[data-ig-chart]')?.getAttribute('data-ig-chart')||'';
+   if(igType){
+    if(igType==='direct-bar')barOnly++;
+    else if(!NON_BAR_IG.has(igType)&&/bar/i.test(igType))barOnly++;
+    continue;
+   }
+   const sr=svg.getBoundingClientRect();
+   const rects=[...svg.querySelectorAll('rect')].map(el=>{
+    const r=el.getBoundingClientRect();
+    const cs=getComputedStyle(el);
+    return {r,fill:cs.fill,opacity:Number(cs.opacity)};
+   }).filter(x=>x.r.width>=3&&x.r.height>=3&&x.fill!=='none'&&x.opacity>0&&x.r.width<sr.width*0.92&&x.r.height<sr.height*0.92);
+   const dots=svg.querySelectorAll('circle,ellipse').length;
+   const polys=svg.querySelectorAll('polygon,polyline').length;
+   const curvePaths=[...svg.querySelectorAll('path')].filter(p=>{
+    const d=p.getAttribute('d')||'';
+    return (d.length>30&&/[CQSTAZ]/i.test(d))||(d.length>35&&/M[^ML]+L[^ML]+L/i.test(d));
+   }).length;
+   if(rects.length>=3&&dots<3&&polys===0&&curvePaths===0){
+    // Verify rects align along a shared left edge (horizontal bars) or shared bottom baseline (vertical columns)
+    const leftBuckets=new Map(),bottomBuckets=new Map();
+    for(const {r} of rects){
+     const lx=Math.round(r.left/3)*3,by=Math.round(r.bottom/3)*3;
+     leftBuckets.set(lx,(leftBuckets.get(lx)||0)+1);
+     bottomBuckets.set(by,(bottomBuckets.get(by)||0)+1);
+    }
+    const maxAligned=Math.max(0,...leftBuckets.values(),...bottomBuckets.values());
+    if(maxAligned/rects.length>=0.65)barOnly++;
+   }
+  }
+  if(barOnly/chartSvgs.length>=0.7){
+   warnings.push({
+    kind:'chart-monotony',
+    barOnlyCount:barOnly,
+    totalCharts:chartSvgs.length,
+    message:'70%+ of charts are plain bar/column charts; run `node scripts/recommend-charts.mjs` to check whether trends, 2D efficiency, flows, or distributions fit better.'
+   });
+  }
+ }
+
  // Check tiny body text & numeric tabular-nums advisory
  let tinyTextCount=0,nonTabularNumeric=0;
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { renderChart } from '../skills/infograph-master/visual-intelligence/chart-craft.mjs';
-import { buildShowcaseHTML } from './render-chart.mjs';
+import { renderChart, CHART_TYPES } from '../skills/infograph-master/visual-intelligence/chart-craft.mjs';
+import { INTERACTION_PATTERNS, renderInteractionCSS, renderInteractionRuntimeScript } from '../skills/infograph-master/visual-intelligence/interaction-craft.mjs';
+import { buildShowcaseHTML, buildInteractiveWorkbenchHTML, buildExtendedAtlasHTML } from './render-chart.mjs';
 import { loadReportThemePack } from './theme-pack.mjs';
 
 // 1. direct-bar with benchmark
@@ -30,13 +31,15 @@ const centered = renderChart('variance-split', {
 });
 assert.ok(!centered.includes('独立刻度'), 'Balanced ratio should render centered diverging bars');
 
-// 3. synced-trend renders two synchronized panels (non-zero band disclosed)
+// 3. synced-trend renders two synchronized panels + inflection pin + synced crosshair hooks
 const trend = renderChart('synced-trend', {
+  syncGroup: 'm',
   categories: ['Q1', 'Q2', 'Q3', 'Q4'],
   bars: [{ name: '经销', values: [10, 12, 15, 18] }, { name: '电商', values: [4, 5, 6, 8] }],
-  rate: { name: '毛利率', values: [37.1, 37.3, 37.0, 37.4] }
+  rate: { name: '毛利率', values: [37.1, 37.3, 37.0, 37.4] },
+  annotations: [{ index: 3, text: 'Q4峰值' }]
 });
-assert.ok(trend.includes('独立纵轴') && trend.includes('37.4%'));
+assert.ok(trend.includes('独立纵轴') && trend.includes('37.4%') && trend.includes('data-ig-sync-group="m"') && trend.includes('Q4峰值'));
 
 // 4. waterfall with target threshold
 const wf = renderChart('waterfall', {
@@ -59,11 +62,72 @@ const hm = renderChart('heat-matrix', {
 });
 assert.ok(hm.includes('#ffffff') && hm.includes('#141a21'), 'Heat matrix should switch ink for WCAG contrast');
 
-// 6. All 10 unified Iconic Visual Worlds render cleanly through buildShowcaseHTML
+// 6. deviation-bar (baseline-centered +/-pp)
+const dev = renderChart('deviation-bar', {
+  syncGroup: 'm',
+  categories: ['M1', 'M2', 'M3'],
+  values: [45.8, 45.4, 44.1],
+  baseline: 45.4
+});
+assert.ok(dev.includes('data-ig-chart="deviation-bar"') && dev.includes('45.4%') && dev.includes('data-ig-sync-group="m"'));
+
+// 7. small-multiples (uniform-scale micro-trends with entity hooks)
+const sm = renderChart('small-multiples', {
+  categories: ['Q1', 'Q2', 'Q3'],
+  series: [
+    { entity: 'a', name: '华东', values: [10, 14, 19] },
+    { entity: 'b', name: '华南', values: [8, 9, 12] }
+  ]
+});
+assert.ok(sm.includes('data-ig-chart="small-multiples"') && sm.includes('data-ig-entity="a"'));
+
+// 8. slopegraph (with label spreading & entity hooks)
+const sg = renderChart('slopegraph', {
+  items: [
+    { entity: 'a', label: 'A', start: 46.2, end: 49.8, highlight: true },
+    { entity: 'b', label: 'B', start: 46.5, end: 46.0 }
+  ]
+});
+assert.ok(sg.includes('data-ig-chart="slopegraph"') && sg.includes('data-ig-entity="a"'));
+
+// 9. quadrant-bubble (with greedy collision-free label placement)
+const qb = renderChart('quadrant-bubble', {
+  items: [
+    { entity: 'a', label: '渠道A', x: 7.1, y: 6.8, size: 700 },
+    { entity: 'b', label: '渠道B', x: 18.6, y: 2.0, size: 650, role: 'risk' }
+  ]
+});
+assert.ok(qb.includes('data-ig-chart="quadrant-bubble"') && qb.includes('data-ig-entity="b"'));
+
+// 10. bullet-range (Stephen Few bands + actual + target)
+const br = renderChart('bullet-range', {
+  items: [
+    { entity: 'a', label: '华东', actual: 1495, target: 1450, max: 1800 }
+  ]
+});
+assert.ok(br.includes('data-ig-chart="bullet-range"') && br.includes('103%'));
+
+// 11. interaction-craft primitives (6 patterns + world-styled controls + runtime script)
+assert.equal(Object.keys(INTERACTION_PATTERNS).length, 6);
+const icss = renderInteractionCSS({ wrapStyleTag: true });
+const ijs = renderInteractionRuntimeScript({ wrapScriptTag: true });
+assert.ok(icss.includes('.ig-range') && icss.includes('[data-ig-dim="true"]') && icss.includes('.ig-inspector'));
+assert.ok(ijs.includes('window.IgInteract') && ijs.includes('data-ig-sync-group') && ijs.includes('Escape'));
+
+// 12. All 10 unified Iconic Visual Worlds render cleanly through showcase & interactive workbench
 const pack = await loadReportThemePack();
 for (const wid of Object.keys(pack.themes)) {
   const html = await buildShowcaseHTML(wid);
   assert.ok(html.includes(`data-ig-theme="${wid}"`), `Chart showcase missing theme ${wid}`);
 }
+const wbHtml = await buildInteractiveWorkbenchHTML('ft-editorial');
+assert.ok(wbHtml.includes('IgInteract.init') && wbHtml.includes('wb-quadrant') && wbHtml.includes('wb-deviation'));
 
-console.log(`test-chart-craft: PASS (5 chart types + extreme-ratio split + WCAG ink switch + ${Object.keys(pack.themes).length} visual worlds)`);
+// 13. Extended 10 multi-family charts (#11-#20) & atlas HTML
+assert.equal(CHART_TYPES.length, 20, 'Expected 20 unified publication chart types');
+const atlasHtml = await buildExtendedAtlasHTML('ft-editorial');
+for (const chartType of CHART_TYPES.slice(10)) {
+  assert.ok(atlasHtml.includes(`data-ig-chart="${chartType}"`), `Extended atlas missing ${chartType}`);
+}
+
+console.log(`test-chart-craft: PASS (${CHART_TYPES.length} publication chart types + 6 interaction primitives + ${Object.keys(pack.themes).length} visual worlds + workbench + extended atlas)`);

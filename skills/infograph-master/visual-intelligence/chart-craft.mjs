@@ -1,10 +1,18 @@
-// Route A1 Executive Chart Craft Kit — zero-dependency deterministic SVG renderers.
-// Five high-frequency business charts engineered to eliminate common LLM chart flaws:
+// Route A1 Executive Chart Craft Kit V2 — zero-dependency, browser+Node interactive SVG renderers.
+// Ten publication-grade charts grounded in the repository's representation ontology & business paradigms:
 // 1. direct-bar      — ranked bars with attached direct labels & optional benchmark rule
 // 2. variance-split  — auto-splits gainers/decliners into independent scales on extreme ratios (>6x)
-// 3. synced-trend    — synchronized two-panel rate + volume/stacked bars (zero misleading dual-axis)
+// 3. synced-trend    — synchronized two-panel rate + volume bars + callout pins + synced crosshair hooks
 // 4. waterfall       — bridge decomposition with stepped connectors & collision-safe target callout
 // 5. heat-matrix     — sensitivity / cross-tab heatmap with automatic WCAG ink contrast switching
+// 6. deviation-bar   — baseline-centered +/-pp diverging bars (kills flat 0%-origin rate fences)
+// 7. small-multiples — uniform-scale micro-trend grid for honest side-by-side entity comparison
+// 8. slopegraph      — Tufte/FT two-period transition chart with automatic label collision spreading
+// 9. quadrant-bubble — 4-quadrant diagnostic bubble map with greedy collision-free labels & leader ticks
+// 10. bullet-range   — Stephen Few precision bullet chart (qualitative bands + actual bar + target tick)
+// Plus 10 extended multi-family charts (#11-#20) re-exported from ./chart-craft-extended.mjs
+import { EXTENDED_CHART_RENDERERS } from './chart-craft-extended.mjs';
+export * from './chart-craft-extended.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const fmt = n => Number(n).toFixed(1);
@@ -47,8 +55,8 @@ function defaultNumberFormat(v, unit = '') {
   return s + body + unit;
 }
 
-function svgHeader(W, H, ariaLabel, id = '') {
-  return `<svg${id ? ` id="${esc(id)}"` : ''} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(ariaLabel)}" style="width:100%;height:auto;display:block;font-family:${DEFAULT_TOKENS.fontBody}">`;
+function svgHeader(W, H, ariaLabel, id = '', extraAttrs = '') {
+  return `<svg${id ? ` id="${esc(id)}"` : ''}${extraAttrs ? ` ${extraAttrs}` : ''} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(ariaLabel)}" style="width:100%;height:auto;display:block;font-family:${DEFAULT_TOKENS.fontBody}">`;
 }
 
 function renderTitleBlock(title, subtitle, x = 16, y = 24) {
@@ -255,6 +263,8 @@ export function renderSyncedTrend(spec) {
     barUnit = '',
     barFormat = null,
     rate = null,
+    annotations = [],
+    syncGroup = '',
     width = 760
   } = spec ?? {};
   if (!categories.length || !bars.length) throw new Error('synced-trend requires categories and bars');
@@ -285,7 +295,7 @@ export function renderSyncedTrend(spec) {
   const totals = categories.map((_, i) => normBars.reduce((acc, b) => acc + Math.max(0, Number(b.values[i]) || 0), 0));
   const barMax = niceMax(Math.max(...totals));
 
-  let s = svgHeader(width, H, title || '同步分面趋势与结构图', id);
+  let s = svgHeader(width, H, title || '同步分面趋势与结构图', id, `data-ig-chart="synced-trend"${syncGroup ? ` data-ig-sync-group="${esc(syncGroup)}"` : ''}`);
   s += header.svg;
 
   // Compact top legend
@@ -377,6 +387,32 @@ export function renderSyncedTrend(spec) {
     if (i % stride === 0 || i === n - 1) {
       s += `<text x="${fmt(cx)}" y="${fmt(barTop + barH + 18)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="10.5" font-family="${DEFAULT_TOKENS.fontMono}">${esc(categories[i])}</text>`;
     }
+  }
+
+  // Optional editorial inflection annotations
+  if (Array.isArray(annotations) && annotations.length) {
+    for (const ann of annotations) {
+      const idx = Number(ann.index);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= n) continue;
+      const cx = xAt(idx);
+      const topBarY = by(totals[idx]);
+      const pinY = Math.max(barTop + 12, topBarY - 18);
+      const col = ann.role === 'risk' ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.accent;
+      const anchor = idx <= 1 ? 'start' : idx >= n - 2 ? 'end' : 'middle';
+      s += `<line x1="${fmt(cx)}" y1="${fmt(topBarY - 2)}" x2="${fmt(cx)}" y2="${fmt(pinY + 3)}" stroke="${col}" stroke-width="1" stroke-dasharray="2 2"/>`;
+      s += `<text x="${fmt(cx)}" y="${fmt(pinY)}" text-anchor="${anchor}" fill="${col}" font-size="10.5" font-weight="700" paint-order="stroke" stroke="${DEFAULT_TOKENS.surface}" stroke-width="4">${esc(ann.text)}</text>`;
+    }
+  }
+
+  // Synced crosshair + interactive hit columns (dormant in static mode, live when interaction-craft.mjs mounts)
+  const hitTop = hasRate ? rateTop : barTop;
+  const hitBottom = barTop + barH;
+  s += `<line class="ig-crosshair" x1="0" y1="${fmt(hitTop)}" x2="0" y2="${fmt(hitBottom)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1" stroke-dasharray="3 3" opacity="0" pointer-events="none"/>`;
+  for (let i = 0; i < n; i++) {
+    const cx = xAt(i);
+    const breakdown = normBars.map(b => `${b.name} ${fmtBar(Number(b.values[i]) || 0)}`).join(' · ');
+    const ratePart = hasRate ? ` ｜ ${rate.name || '比率'} ${fmtRate(rate.values[i])}` : '';
+    s += `<rect class="ig-hit" x="${fmt(padL + i * slotW)}" y="${fmt(hitTop)}" width="${fmt(slotW)}" height="${fmt(hitBottom - hitTop)}" fill="transparent" data-ig-index="${i}" data-ig-cx="${fmt(cx)}" data-ig-label="${esc(categories[i])}" data-ig-value="合计 ${esc(fmtBar(totals[i]))}${esc(ratePart)}" data-ig-detail="${esc(breakdown)}"/>`;
   }
 
   return s + '</svg>';
@@ -565,6 +601,485 @@ export function renderHeatMatrix(spec) {
   return s + '</svg>';
 }
 
+// ============================================================================
+// 6. DEVIATION-BAR — Baseline-Centered +/- Deviation Bars (Kills Flat Rate Fences)
+// ============================================================================
+export function renderDeviationBar(spec) {
+  const {
+    id = '',
+    title = '',
+    subtitle = '',
+    categories = [],
+    values = [],
+    baseline = null,
+    baselineLabel = '期间均值',
+    unit = '%',
+    deltaUnit = 'pp',
+    syncGroup = '',
+    width = 760
+  } = spec ?? {};
+  if (!categories.length || categories.length !== values.length) {
+    throw new Error('deviation-bar requires matching non-empty categories and values');
+  }
+  const nums = values.map(Number);
+  const base = Number.isFinite(baseline)
+    ? Number(baseline)
+    : nums.reduce((a, b) => a + b, 0) / nums.length;
+  const devs = nums.map(v => v - base);
+  const maxDev = Math.max(0.5, niceMax(Math.max(...devs.map(Math.abs))));
+
+  const padL = 56, padR = 24;
+  const header = renderTitleBlock(title, subtitle, 16, 24);
+  const topY = header.y + 22;
+  const plotH = 166;
+  const zeroY = topY + plotH / 2;
+  const H = topY + plotH + 34;
+  const plotW = width - padL - padR;
+  const n = categories.length;
+  const slotW = plotW / n;
+  const colW = Math.min(32, Math.max(10, slotW * 0.56));
+  const xAt = i => padL + (i + 0.5) * slotW;
+  const yAt = d => zeroY - (d / maxDev) * (plotH / 2 - 14);
+
+  let s = svgHeader(width, H, title || '偏离基准双向柱图', id, `data-ig-chart="deviation-bar"${syncGroup ? ` data-ig-sync-group="${esc(syncGroup)}"` : ''}`);
+  s += header.svg;
+
+  // +/- max reference lines
+  [maxDev, -maxDev].forEach(dv => {
+    const y = yAt(dv);
+    s += `<line x1="${padL}" y1="${fmt(y)}" x2="${width - padR}" y2="${fmt(y)}" stroke="${DEFAULT_TOKENS.border}" stroke-width="0.8" stroke-dasharray="3 3"/>`;
+    s += `<text x="${padL - 8}" y="${fmt(y + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10" font-family="${DEFAULT_TOKENS.fontMono}">${dv > 0 ? '+' : '−'}${Math.abs(dv).toFixed(1)}${esc(deltaUnit)}</text>`;
+  });
+
+  // Strong baseline rule
+  s += `<line x1="${padL}" y1="${fmt(zeroY)}" x2="${width - padR}" y2="${fmt(zeroY)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1.3"/>`;
+  s += `<text x="${padL - 8}" y="${fmt(zeroY + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.ink}" font-size="10.5" font-weight="700" font-family="${DEFAULT_TOKENS.fontMono}">${base.toFixed(1)}${esc(unit)}</text>`;
+  s += `<text x="${width - padR}" y="${topY - 6}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10.5">${esc(baselineLabel)} ${base.toFixed(1)}${esc(unit)}（红/绿显示偏离方向与幅度）</text>`;
+
+  // Bars + direct deviation callouts on notable bars
+  const maxPosIdx = devs.indexOf(Math.max(...devs));
+  const maxNegIdx = devs.indexOf(Math.min(...devs));
+  for (let i = 0; i < n; i++) {
+    const d = devs[i];
+    const cx = xAt(i);
+    const yEnd = yAt(d);
+    const yTop = Math.min(zeroY, yEnd);
+    const h = Math.max(2, Math.abs(yEnd - zeroY));
+    const fill = d >= 0 ? DEFAULT_TOKENS.up : DEFAULT_TOKENS.down;
+    s += `<rect x="${fmt(cx - colW / 2)}" y="${fmt(yTop)}" width="${fmt(colW)}" height="${fmt(h)}" rx="1.5" fill="${fill}"/>`;
+    if (i === maxPosIdx || i === maxNegIdx || Math.abs(d) >= maxDev * 0.55) {
+      const ly = d >= 0 ? yTop - 6 : yTop + h + 12;
+      const sign = d >= 0 ? '+' : '−';
+      s += `<text x="${fmt(cx)}" y="${fmt(ly)}" text-anchor="middle" fill="${fill}" font-size="10" font-weight="700" font-family="${DEFAULT_TOKENS.fontMono}" paint-order="stroke" stroke="${DEFAULT_TOKENS.surface}" stroke-width="3">${sign}${Math.abs(d).toFixed(1)}</text>`;
+    }
+    const stride = n > 14 ? 2 : 1;
+    if (i % stride === 0 || i === n - 1) {
+      s += `<text x="${fmt(cx)}" y="${fmt(topY + plotH + 18)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="10.5" font-family="${DEFAULT_TOKENS.fontMono}">${esc(categories[i])}</text>`;
+    }
+  }
+
+  // Synced crosshair + interactive hit columns
+  s += `<line class="ig-crosshair" x1="0" y1="${fmt(topY)}" x2="0" y2="${fmt(topY + plotH)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1" stroke-dasharray="3 3" opacity="0" pointer-events="none"/>`;
+  for (let i = 0; i < n; i++) {
+    const cx = xAt(i);
+    const d = devs[i];
+    const sign = d >= 0 ? '+' : '−';
+    s += `<rect class="ig-hit" x="${fmt(padL + i * slotW)}" y="${fmt(topY)}" width="${fmt(slotW)}" height="${fmt(plotH)}" fill="transparent" data-ig-index="${i}" data-ig-cx="${fmt(cx)}" data-ig-label="${esc(categories[i])}" data-ig-value="${nums[i].toFixed(1)}${esc(unit)}（${sign}${Math.abs(d).toFixed(1)}${esc(deltaUnit)}）" data-ig-detail="基准 ${esc(baselineLabel)} ${base.toFixed(1)}${esc(unit)}"/>`;
+  }
+
+  return s + '</svg>';
+}
+
+// ============================================================================
+// 7. SMALL-MULTIPLES — Uniform-Scale Synchronized Micro-Trend Grid (NYT / FT)
+// ============================================================================
+export function renderSmallMultiples(spec) {
+  const {
+    id = '',
+    title = '',
+    subtitle = '',
+    categories = [],
+    series = [],
+    unit = '',
+    columns = 2,
+    width = 760
+  } = spec ?? {};
+  if (!series.length) throw new Error('small-multiples requires non-empty series');
+
+  const cols = Math.max(1, Math.min(4, Number(columns) || 2));
+  const rows = Math.ceil(series.length / cols);
+  const padL = 16, padR = 16, gapX = 20, gapY = 16;
+  const header = renderTitleBlock(title, subtitle, padL, 24);
+  const topY = header.y + 8;
+  const cardW = (width - padL - padR - gapX * (cols - 1)) / cols;
+  const stackedHeader = cardW < 235;
+  const cardH = stackedHeader ? 118 : 108;
+  const H = topY + rows * cardH + (rows - 1) * gapY + 12;
+
+  const allVals = series.flatMap(sr => (sr.values || []).map(Number)).filter(Number.isFinite);
+  const yMax = niceMax(Math.max(...allVals, 1));
+
+  let s = svgHeader(width, H, title || '同尺小多图微趋势', id, 'data-ig-chart="small-multiples"');
+  s += header.svg;
+
+  series.forEach((sr, idx) => {
+    const r = Math.floor(idx / cols);
+    const c = idx % cols;
+    const x0 = padL + c * (cardW + gapX);
+    const y0 = topY + r * (cardH + gapY);
+    const vals = (sr.values || []).map(Number);
+    const n = vals.length;
+    const first = vals[0] ?? 0;
+    const last = vals[n - 1] ?? 0;
+    const deltaPct = first > 0 ? ((last - first) / first) * 100 : 0;
+    const isRisk = sr.role === 'risk' || deltaPct < 0;
+    const strokeCol = isRisk ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.series[Math.min(idx % 3, 2)];
+    const entityId = sr.entity || sr.id || sr.name;
+
+    const plotX = x0 + 2;
+    const plotY = y0 + (stackedHeader ? 42 : 28);
+    const plotW = cardW - 6;
+    const plotH = cardH - (stackedHeader ? 58 : 44);
+    const px = i => plotX + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
+    const py = v => plotY + plotH - (Math.max(0, v) / yMax) * plotH;
+
+    const pts = vals.map((v, i) => [px(i), py(v)]);
+    const lineD = pts.map((p, i) => `${i ? 'L' : 'M'}${fmt(p[0])} ${fmt(p[1])}`).join(' ');
+    const areaD = `${lineD} L${fmt(pts[n - 1][0])} ${fmt(plotY + plotH)} L${fmt(pts[0][0])} ${fmt(plotY + plotH)} Z`;
+    const deltaDisp = sr.deltaDisplay ?? `${deltaPct >= 0 ? '+' : '−'}${Math.abs(deltaPct).toFixed(1)}%`;
+
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(sr.name)}" data-ig-value="${esc(sr.display ?? defaultNumberFormat(last, unit))}（${esc(deltaDisp)}）" data-ig-detail="共享统一纵轴上限 ${esc(defaultNumberFormat(yMax, unit))}${sr.note ? ' · ' + esc(sr.note) : ''}" style="cursor:pointer">`;
+    // Editorial top rule instead of heavy box
+    s += `<rect x="${fmt(x0)}" y="${fmt(y0)}" width="${fmt(cardW)}" height="${fmt(cardH)}" fill="transparent"/>`;
+    s += `<line x1="${fmt(x0)}" y1="${fmt(y0)}" x2="${fmt(x0 + cardW)}" y2="${fmt(y0)}" stroke="${DEFAULT_TOKENS.border}" stroke-width="1"/>`;
+    s += `<text x="${fmt(x0)}" y="${fmt(y0 + 16)}" fill="${DEFAULT_TOKENS.ink}" font-size="12" font-weight="700">${esc(sr.name)}</text>`;
+    if (stackedHeader) {
+      s += `<text x="${fmt(x0)}" y="${fmt(y0 + 31)}" fill="${isRisk ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.up}" font-size="10.8" font-weight="700" font-family="${DEFAULT_TOKENS.fontMono}">${esc(sr.display ?? defaultNumberFormat(last, unit))} · ${esc(deltaDisp)}</text>`;
+    } else {
+      s += `<text x="${fmt(x0 + cardW)}" y="${fmt(y0 + 16)}" text-anchor="end" fill="${isRisk ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.up}" font-size="11.5" font-weight="700" font-family="${DEFAULT_TOKENS.fontMono}">${esc(sr.display ?? defaultNumberFormat(last, unit))} · ${esc(deltaDisp)}</text>`;
+    }
+
+    // Shared baseline & faint top reference
+    s += `<line x1="${fmt(plotX)}" y1="${fmt(plotY + plotH)}" x2="${fmt(plotX + plotW)}" y2="${fmt(plotY + plotH)}" stroke="${DEFAULT_TOKENS.border}" stroke-width="1"/>`;
+    s += `<line x1="${fmt(plotX)}" y1="${fmt(plotY)}" x2="${fmt(plotX + plotW)}" y2="${fmt(plotY)}" stroke="${DEFAULT_TOKENS.border}" stroke-width="0.6" stroke-dasharray="2 3"/>`;
+    s += `<path d="${areaD}" fill="${strokeCol}" opacity="0.12"/>`;
+    s += `<path d="${lineD}" fill="none" stroke="${strokeCol}" stroke-width="2"/>`;
+    s += `<circle cx="${fmt(pts[0][0])}" cy="${fmt(pts[0][1])}" r="2.6" fill="${DEFAULT_TOKENS.surface}" stroke="${strokeCol}" stroke-width="1.5"/>`;
+    s += `<circle cx="${fmt(pts[n - 1][0])}" cy="${fmt(pts[n - 1][1])}" r="3.4" fill="${strokeCol}"/>`;
+
+    // Start & end period ticks
+    if (categories.length >= 2) {
+      s += `<text x="${fmt(plotX)}" y="${fmt(y0 + cardH - 3)}" fill="${DEFAULT_TOKENS.muted}" font-size="9.5" font-family="${DEFAULT_TOKENS.fontMono}">${esc(categories[0])}</text>`;
+      s += `<text x="${fmt(plotX + plotW)}" y="${fmt(y0 + cardH - 3)}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="9.5" font-family="${DEFAULT_TOKENS.fontMono}">${esc(categories[categories.length - 1])}</text>`;
+    }
+    s += '</g>';
+  });
+
+  return s + '</svg>';
+}
+
+// ============================================================================
+// 8. SLOPEGRAPH — Tufte / FT Two-Period Transition with Label Spreading
+// ============================================================================
+function spreadLabels(entries, minY, maxY, minGap = 17) {
+  const sorted = [...entries].sort((a, b) => a.rawY - b.rawY).map(e => ({ ...e, y: e.rawY }));
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].y < sorted[i - 1].y + minGap) sorted[i].y = sorted[i - 1].y + minGap;
+  }
+  const over = sorted.length ? sorted[sorted.length - 1].y - maxY : 0;
+  if (over > 0) {
+    for (const item of sorted) item.y -= over;
+    for (let i = sorted.length - 2; i >= 0; i--) {
+      if (sorted[i].y > sorted[i + 1].y - minGap) sorted[i].y = sorted[i + 1].y - minGap;
+    }
+  }
+  for (const item of sorted) item.y = Math.max(minY, Math.min(maxY, item.y));
+  return new Map(sorted.map(e => [e.idx, e.y]));
+}
+
+export function renderSlopegraph(spec) {
+  const {
+    id = '',
+    title = '',
+    subtitle = '',
+    leftTitle = '基期',
+    rightTitle = '本期',
+    unit = '%',
+    items = [],
+    width = 680
+  } = spec ?? {};
+  if (!items.length) throw new Error('slopegraph requires non-empty items');
+
+  const padL = 16, padR = 16;
+  const header = renderTitleBlock(title, subtitle, padL, 24);
+  const topY = header.y + 28;
+  const plotH = Math.max(150, items.length * 28);
+  const H = topY + plotH + 22;
+
+  const leftX = Math.round(width * 0.34);
+  const rightX = Math.round(width * 0.66);
+  const vals = items.flatMap(it => [Number(it.start), Number(it.end)]).filter(Number.isFinite);
+  const vMin = Math.min(...vals);
+  const vMax = Math.max(...vals);
+  const span = Math.max(1e-6, vMax - vMin);
+  const yAt = v => topY + plotH - ((v - vMin) / span) * plotH;
+
+  const leftYs = spreadLabels(items.map((it, idx) => ({ idx, rawY: yAt(Number(it.start)) })), topY, topY + plotH, 18);
+  const rightYs = spreadLabels(items.map((it, idx) => ({ idx, rawY: yAt(Number(it.end)) })), topY, topY + plotH, 18);
+
+  let s = svgHeader(width, H, title || '两期跃迁斜率图', id, 'data-ig-chart="slopegraph"');
+  s += header.svg;
+
+  // Tufte Range-Frame vertical axes (strictly spanning observed min..max)
+  s += `<line x1="${leftX}" y1="${fmt(topY - 6)}" x2="${leftX}" y2="${fmt(topY + plotH + 6)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1"/>`;
+  s += `<line x1="${rightX}" y1="${fmt(topY - 6)}" x2="${rightX}" y2="${fmt(topY + plotH + 6)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1"/>`;
+  s += `<text x="${leftX}" y="${fmt(topY - 14)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="11.5" font-weight="700">${esc(leftTitle)}</text>`;
+  s += `<text x="${rightX}" y="${fmt(topY - 14)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="11.5" font-weight="700">${esc(rightTitle)}</text>`;
+
+  items.forEach((it, idx) => {
+    const y1 = yAt(Number(it.start));
+    const y2 = yAt(Number(it.end));
+    const ly1 = leftYs.get(idx);
+    const ly2 = rightYs.get(idx);
+    const diff = Number(it.end) - Number(it.start);
+    const isHighlight = Boolean(it.highlight || it.role === 'risk' || it.role === 'focal');
+    const col = it.role === 'risk'
+      ? DEFAULT_TOKENS.down
+      : it.highlight
+        ? DEFAULT_TOKENS.accent
+        : DEFAULT_TOKENS.muted;
+    const entityId = it.entity || it.id || it.label;
+    const d1 = it.startDisplay ?? defaultNumberFormat(it.start, unit);
+    const d2 = it.endDisplay ?? defaultNumberFormat(it.end, unit);
+    const diffDisp = `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)}${unit}`;
+
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(it.label)}" data-ig-value="${esc(d1)} → ${esc(d2)}（${esc(diffDisp)}）" data-ig-detail="${esc(it.note || `${leftTitle}至${rightTitle}变化`)}" style="cursor:pointer">`;
+    s += `<line x1="${leftX}" y1="${fmt(y1)}" x2="${rightX}" y2="${fmt(y2)}" stroke="${col}" stroke-width="${isHighlight ? 2.4 : 1.4}" ${it.dashed ? 'stroke-dasharray="4 3"' : ''}/>`;
+    s += `<circle cx="${leftX}" cy="${fmt(y1)}" r="${isHighlight ? 3.8 : 2.8}" fill="${col}"/>`;
+    s += `<circle cx="${rightX}" cy="${fmt(y2)}" r="${isHighlight ? 3.8 : 2.8}" fill="${col}"/>`;
+    // Faint leader ticks when labels were spread to avoid collisions
+    if (Math.abs(ly1 - y1) > 3) s += `<line x1="${leftX - 4}" y1="${fmt(y1)}" x2="${leftX - 11}" y2="${fmt(ly1)}" stroke="${DEFAULT_TOKENS.border}" stroke-width="0.8"/>`;
+    if (Math.abs(ly2 - y2) > 3) s += `<line x1="${rightX + 4}" y1="${fmt(y2)}" x2="${rightX + 11}" y2="${fmt(ly2)}" stroke="${DEFAULT_TOKENS.border}" stroke-width="0.8"/>`;
+    s += `<text x="${leftX - 14}" y="${fmt(ly1 + 4)}" text-anchor="end" fill="${isHighlight ? col : DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="${isHighlight ? '700' : '500'}">${esc(it.label)} <tspan font-family="${DEFAULT_TOKENS.fontMono}">${esc(d1)}</tspan></text>`;
+    s += `<text x="${rightX + 14}" y="${fmt(ly2 + 4)}" fill="${isHighlight ? col : DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="${isHighlight ? '700' : '500'}" font-family="${DEFAULT_TOKENS.fontMono}">${esc(d2)} <tspan fill="${DEFAULT_TOKENS.muted}" font-size="10.5">(${esc(diffDisp)})</tspan></text>`;
+    s += '</g>';
+  });
+
+  return s + '</svg>';
+}
+
+// ============================================================================
+// 9. QUADRANT-BUBBLE — 4-Quadrant Diagnostic Bubble Map (Collision-Free Labels)
+// ============================================================================
+export function renderQuadrantBubble(spec) {
+  const {
+    id = '',
+    title = '',
+    subtitle = '',
+    xLabel = '费用率 →',
+    yLabel = '投入产出 ↑',
+    xUnit = '%',
+    yUnit = '×',
+    xMedian = null,
+    yMedian = null,
+    quadrants = ['低费高产 · 守住复制', '高费高产 · 控费扩量', '低费低产 · 查清短板', '高费低产 · 优先整改'],
+    items = [],
+    width = 760,
+    height = 360
+  } = spec ?? {};
+  if (!items.length) throw new Error('quadrant-bubble requires non-empty items');
+
+  const padL = 56, padR = 26;
+  const header = renderTitleBlock(title, subtitle, 16, 24);
+  const topY = header.y + 14;
+  const plotW = width - padL - padR;
+  const plotH = Math.max(210, height - topY - 42);
+  const H = topY + plotH + 42;
+
+  const xs = items.map(it => Number(it.x));
+  const ys = items.map(it => Number(it.y));
+  const rs = items.map(it => Math.max(1, Number(it.size) || 1));
+  const xMin = Math.min(0, Math.min(...xs));
+  const xMax = niceMax(Math.max(...xs) * 1.12);
+  const yMin = Math.min(0, Math.min(...ys));
+  const yMax = niceMax(Math.max(...ys) * 1.14);
+  const rMax = Math.max(...rs);
+
+  const px = v => padL + ((v - xMin) / Math.max(1e-6, xMax - xMin)) * plotW;
+  const py = v => topY + plotH - ((v - yMin) / Math.max(1e-6, yMax - yMin)) * plotH;
+  const pr = v => 6 + Math.sqrt(Math.max(1, v) / rMax) * 18;
+
+  const sortedX = [...xs].sort((a, b) => a - b);
+  const sortedY = [...ys].sort((a, b) => a - b);
+  const mx = Number.isFinite(xMedian) ? Number(xMedian) : sortedX[Math.floor(sortedX.length / 2)];
+  const my = Number.isFinite(yMedian) ? Number(yMedian) : sortedY[Math.floor(sortedY.length / 2)];
+  const mxPx = px(mx), myPx = py(my);
+
+  let s = svgHeader(width, H, title || '四象限诊断气泡图', id, 'data-ig-chart="quadrant-bubble"');
+  s += header.svg;
+
+  // Subtle quadrant zone tints (top-left healthy subtle tint, bottom-right risk subtle tint)
+  s += `<rect x="${padL}" y="${topY}" width="${fmt(mxPx - padL)}" height="${fmt(myPx - topY)}" fill="${DEFAULT_TOKENS.up}" opacity="0.045"/>`;
+  s += `<rect x="${fmt(mxPx)}" y="${fmt(myPx)}" width="${fmt(padL + plotW - mxPx)}" height="${fmt(topY + plotH - myPx)}" fill="${DEFAULT_TOKENS.down}" opacity="0.05"/>`;
+
+  // Open L-axis + dashed median crosshairs
+  s += `<line x1="${padL}" y1="${topY}" x2="${padL}" y2="${fmt(topY + plotH)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1"/>`;
+  s += `<line x1="${padL}" y1="${fmt(topY + plotH)}" x2="${fmt(padL + plotW)}" y2="${fmt(topY + plotH)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1"/>`;
+  s += `<line x1="${fmt(mxPx)}" y1="${topY}" x2="${fmt(mxPx)}" y2="${fmt(topY + plotH)}" stroke="${DEFAULT_TOKENS.muted}" stroke-width="1" stroke-dasharray="4 3"/>`;
+  s += `<line x1="${padL}" y1="${fmt(myPx)}" x2="${fmt(padL + plotW)}" y2="${fmt(myPx)}" stroke="${DEFAULT_TOKENS.muted}" stroke-width="1" stroke-dasharray="4 3"/>`;
+
+  // Quadrant corner labels
+  s += `<text x="${padL + 8}" y="${topY + 14}" fill="${DEFAULT_TOKENS.up}" font-size="10.5" font-weight="700">${esc(quadrants[0])}</text>`;
+  s += `<text x="${fmt(padL + plotW - 8)}" y="${topY + 14}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10.5" font-weight="600">${esc(quadrants[1])}</text>`;
+  s += `<text x="${padL + 8}" y="${fmt(topY + plotH - 8)}" fill="${DEFAULT_TOKENS.muted}" font-size="10.5" font-weight="600">${esc(quadrants[2])}</text>`;
+  s += `<text x="${fmt(padL + plotW - 8)}" y="${fmt(topY + plotH - 8)}" text-anchor="end" fill="${DEFAULT_TOKENS.down}" font-size="10.5" font-weight="700">${esc(quadrants[3])}</text>`;
+
+  // Axis ticks & titles
+  [0, 0.5, 1].forEach(k => {
+    const xv = xMin + (xMax - xMin) * k;
+    const yv = yMin + (yMax - yMin) * k;
+    s += `<text x="${fmt(px(xv))}" y="${fmt(topY + plotH + 16)}" text-anchor="${k === 0 ? 'start' : k === 1 ? 'end' : 'middle'}" fill="${DEFAULT_TOKENS.muted}" font-size="10" font-family="${DEFAULT_TOKENS.fontMono}">${xv.toFixed(1)}${esc(xUnit)}</text>`;
+    s += `<text x="${padL - 8}" y="${fmt(py(yv) + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10" font-family="${DEFAULT_TOKENS.fontMono}">${yv.toFixed(1)}${esc(yUnit)}</text>`;
+  });
+  s += `<text x="${fmt(padL + plotW / 2)}" y="${fmt(H - 6)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="11">${esc(xLabel)}（中位 ${mx.toFixed(1)}${esc(xUnit)}）</text>`;
+  s += `<text x="14" y="${fmt(topY + plotH / 2)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="11" transform="rotate(-90 14 ${fmt(topY + plotH / 2)})">${esc(yLabel)}</text>`;
+
+  // Draw bubbles sorted largest-first so small bubbles remain clickable on top
+  const placedBoxes = [
+    { x1: padL, y1: topY, x2: padL + 150, y2: topY + 20 },
+    { x1: padL + plotW - 150, y1: topY, x2: padL + plotW, y2: topY + 20 },
+    { x1: padL, y1: topY + plotH - 20, x2: padL + 150, y2: topY + plotH },
+    { x1: padL + plotW - 150, y1: topY + plotH - 20, x2: padL + plotW, y2: topY + plotH }
+  ];
+  const nodes = items.map((it, idx) => ({
+    ...it,
+    idx,
+    cx: px(Number(it.x)),
+    cy: py(Number(it.y)),
+    r: pr(Number(it.size) || 1)
+  })).sort((a, b) => b.r - a.r);
+
+  const labelMarks = [];
+  for (const nd of nodes) {
+    const isRisk = nd.role === 'risk' || (Number(nd.x) > mx && Number(nd.y) < my);
+    const isHealthy = nd.role === 'positive' || (Number(nd.x) <= mx && Number(nd.y) >= my);
+    const fill = isRisk ? DEFAULT_TOKENS.down : isHealthy ? DEFAULT_TOKENS.up : DEFAULT_TOKENS.series[0];
+    const entityId = nd.entity || nd.id || nd.label;
+
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(nd.label)}" data-ig-value="${Number(nd.x).toFixed(1)}${esc(xUnit)} · ${Number(nd.y).toFixed(2)}${esc(yUnit)}" data-ig-detail="${esc(nd.note || `规模 ${defaultNumberFormat(nd.size)}` )}" style="cursor:pointer">`;
+    s += `<circle cx="${fmt(nd.cx)}" cy="${fmt(nd.cy)}" r="${fmt(nd.r)}" fill="${fill}" fill-opacity="0.72" stroke="${DEFAULT_TOKENS.surface}" stroke-width="1.5"/>`;
+
+    // Greedy collision-free label placement (8 candidate offsets around bubble)
+    if (nd.showLabel !== false) {
+      const textW = String(nd.label).length * 10.5 + 8;
+      const textH = 14;
+      const candidates = [
+        { dx: nd.r + 6, dy: 4, anchor: 'start' },
+        { dx: -(nd.r + 6), dy: 4, anchor: 'end' },
+        { dx: 0, dy: -(nd.r + 6), anchor: 'middle' },
+        { dx: 0, dy: nd.r + 13, anchor: 'middle' },
+        { dx: nd.r + 10, dy: -(nd.r + 6), anchor: 'start', leader: true },
+        { dx: -(nd.r + 10), dy: -(nd.r + 6), anchor: 'end', leader: true },
+        { dx: nd.r + 10, dy: nd.r + 14, anchor: 'start', leader: true },
+        { dx: -(nd.r + 10), dy: nd.r + 14, anchor: 'end', leader: true }
+      ];
+      for (const cand of candidates) {
+        const lx = nd.cx + cand.dx;
+        const ly = nd.cy + cand.dy;
+        const x1 = cand.anchor === 'start' ? lx : cand.anchor === 'end' ? lx - textW : lx - textW / 2;
+        const x2 = x1 + textW;
+        const y1 = ly - textH + 2;
+        const y2 = ly + 2;
+        if (x1 < padL + 2 || x2 > padL + plotW - 2 || y1 < topY + 2 || y2 > topY + plotH - 2) continue;
+        const overlaps = placedBoxes.some(b => !(x2 + 3 < b.x1 || x1 - 3 > b.x2 || y2 + 2 < b.y1 || y1 - 2 > b.y2));
+        if (!overlaps) {
+          placedBoxes.push({ x1, y1, x2, y2 });
+          labelMarks.push({ nd, lx, ly, anchor: cand.anchor, leader: cand.leader, fill: isRisk ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.ink });
+          break;
+        }
+      }
+    }
+    s += '</g>';
+  }
+
+  // Render collision-free labels on top layer so bubbles never occlude text
+  for (const lm of labelMarks) {
+    const entityId = lm.nd.entity || lm.nd.id || lm.nd.label;
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" pointer-events="none">`;
+    if (lm.leader) {
+      s += `<line x1="${fmt(lm.nd.cx)}" y1="${fmt(lm.nd.cy)}" x2="${fmt(lm.lx)}" y2="${fmt(lm.ly - 4)}" stroke="${DEFAULT_TOKENS.border}" stroke-width="0.9"/>`;
+    }
+    s += `<text x="${fmt(lm.lx)}" y="${fmt(lm.ly)}" text-anchor="${lm.anchor}" fill="${lm.fill}" font-size="10.5" font-weight="600" paint-order="stroke" stroke="${DEFAULT_TOKENS.surface}" stroke-width="3.5">${esc(lm.nd.label)}</text>`;
+    s += '</g>';
+  }
+
+  return s + '</svg>';
+}
+
+// ============================================================================
+// 10. BULLET-RANGE — Stephen Few Precision Bullet Chart (Bands + Actual + Target)
+// ============================================================================
+export function renderBulletRange(spec) {
+  const {
+    id = '',
+    title = '',
+    subtitle = '',
+    unit = '',
+    items = [],
+    width = 760
+  } = spec ?? {};
+  if (!items.length) throw new Error('bullet-range requires non-empty items');
+
+  const padL = 16, padR = 16;
+  const header = renderTitleBlock(title, subtitle, padL, 24);
+  const topY = header.y + 12;
+  const rowH = 38;
+  const labelW = Math.min(160, Math.max(96, Math.max(...items.map(i => String(i.label).length)) * 13));
+  const readoutW = 148;
+  const barX = padL + labelW;
+  const barW = Math.max(180, width - barX - readoutW - padR);
+  const H = topY + items.length * rowH + 14;
+
+  let s = svgHeader(width, H, title || '目标子弹区间图', id, 'data-ig-chart="bullet-range"');
+  s += header.svg;
+
+  items.forEach((it, idx) => {
+    const cy = topY + idx * rowH + rowH / 2;
+    const maxV = niceMax(Math.max(Number(it.max) || 0, Number(it.actual) || 0, Number(it.target) || 0, 1));
+    const bands = Array.isArray(it.bands) && it.bands.length === 3 ? it.bands : [maxV * 0.55, maxV * 0.82, maxV];
+    const xOf = v => barX + (Math.max(0, Math.min(maxV, Number(v) || 0)) / maxV) * barW;
+    const actual = Number(it.actual) || 0;
+    const target = Number(it.target) || 0;
+    const ratio = target > 0 ? (actual / target) * 100 : 0;
+    const hit = actual >= target;
+    const barCol = hit ? DEFAULT_TOKENS.up : DEFAULT_TOKENS.down;
+    const entityId = it.entity || it.id || it.label;
+
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(it.label)}" data-ig-value="实际 ${esc(it.display ?? defaultNumberFormat(actual, unit))} / 目标 ${esc(it.targetDisplay ?? defaultNumberFormat(target, unit))}" data-ig-detail="达成率 ${ratio.toFixed(1)}%" style="cursor:pointer">`;
+    s += `<text x="${fmt(barX - 10)}" y="${fmt(cy + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.ink}" font-size="12" font-weight="600">${esc(it.label)}</text>`;
+    // 3 qualitative Stephen Few range bands
+    s += `<rect x="${fmt(barX)}" y="${fmt(cy - 10)}" width="${fmt(xOf(bands[2]) - barX)}" height="20" fill="${DEFAULT_TOKENS.subtle}" opacity="0.55"/>`;
+    s += `<rect x="${fmt(barX)}" y="${fmt(cy - 10)}" width="${fmt(xOf(bands[1]) - barX)}" height="20" fill="${DEFAULT_TOKENS.border}" opacity="0.45"/>`;
+    s += `<rect x="${fmt(barX)}" y="${fmt(cy - 10)}" width="${fmt(xOf(bands[0]) - barX)}" height="20" fill="${DEFAULT_TOKENS.border}" opacity="0.72"/>`;
+    // Actual performance inner bar
+    s += `<rect x="${fmt(barX)}" y="${fmt(cy - 4.5)}" width="${fmt(Math.max(2, xOf(actual) - barX))}" height="9" fill="${barCol}"/>`;
+    // Target vertical marker tick
+    const tx = xOf(target);
+    s += `<line x1="${fmt(tx)}" y1="${fmt(cy - 11)}" x2="${fmt(tx)}" y2="${fmt(cy + 11)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="2.4"/>`;
+    // Direct readout on right
+    s += `<text x="${fmt(barX + barW + 10)}" y="${fmt(cy + 4)}" fill="${DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="700" font-family="${DEFAULT_TOKENS.fontMono}">${esc(it.display ?? defaultNumberFormat(actual, unit))} <tspan fill="${barCol}" font-size="10.5">(${ratio.toFixed(0)}%)</tspan></text>`;
+    s += '</g>';
+  });
+
+  return s + '</svg>';
+}
+
+export const CHART_TYPES = [
+  'direct-bar', 'variance-split', 'synced-trend', 'waterfall', 'heat-matrix',
+  'deviation-bar', 'small-multiples', 'slopegraph', 'quadrant-bubble', 'bullet-range',
+  ...Object.keys(EXTENDED_CHART_RENDERERS)
+];
+
 export function renderChart(type, spec) {
   switch (type) {
     case 'direct-bar': return renderDirectBar(spec);
@@ -572,6 +1087,13 @@ export function renderChart(type, spec) {
     case 'synced-trend': return renderSyncedTrend(spec);
     case 'waterfall': return renderWaterfall(spec);
     case 'heat-matrix': return renderHeatMatrix(spec);
-    default: throw new Error(`Unknown chart type "${type}". Supported: direct-bar, variance-split, synced-trend, waterfall, heat-matrix`);
+    case 'deviation-bar': return renderDeviationBar(spec);
+    case 'small-multiples': return renderSmallMultiples(spec);
+    case 'slopegraph': return renderSlopegraph(spec);
+    case 'quadrant-bubble': return renderQuadrantBubble(spec);
+    case 'bullet-range': return renderBulletRange(spec);
+    default:
+      if (EXTENDED_CHART_RENDERERS[type]) return EXTENDED_CHART_RENDERERS[type](spec);
+      throw new Error(`Unknown chart type "${type}". Supported (${CHART_TYPES.length}): ${CHART_TYPES.join(', ')}`);
   }
 }

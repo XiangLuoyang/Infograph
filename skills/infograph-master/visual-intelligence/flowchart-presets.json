@@ -1,0 +1,137 @@
+{
+  "version": "1.0.0",
+  "presets": {
+    "channel-governance": {
+      "meta": {
+        "id": "channel-governance",
+        "eyebrow": "GOVERNANCE WORKFLOW · L2 CROSS-FUNCTIONAL SWIMLANE",
+        "title": "跨境渠道异常审批与资金闭环",
+        "subtitle": "固定部门泳道划分权责边界；并行核验自动汇入 BU 拍板，驳回与升级走外围通道不穿透主轴。",
+        "direction": "RIGHT",
+        "legend": true
+      },
+      "lanes": [
+        { "id": "sales", "label": "区域销售", "code": "L1 · OWNER" },
+        { "id": "channel", "label": "渠道治理 BP", "code": "L2 · POLICY" },
+        { "id": "finance", "label": "财务风控", "code": "L3 · AUDIT" },
+        { "id": "bu", "label": "BU 决策层", "code": "L4 · APPROVE" }
+      ],
+      "nodes": [
+        { "id": "n1", "type": "start", "lane": "sales", "stage": 0, "label": "异常提报", "sublabel": "单据 + 门店证据" },
+        { "id": "n2", "type": "step", "lane": "channel", "stage": 1, "code": "01 / CHECK", "label": "渠道政策初审", "sublabel": "核对区域配额与价盘", "metric": "1.2h", "status": "normal" },
+        { "id": "n3", "type": "decision", "lane": "channel", "stage": 2, "code": "02 / GATE", "label": "金额是否超限", "sublabel": "阈值 ≥ $25K 或跨月", "metric": "KCP-1", "status": "watch" },
+        { "id": "n4", "type": "metric", "lane": "finance", "stage": 3, "code": "03 / BOTTLENECK", "label": "财务毛利与账期复核", "sublabel": "核验回款覆盖与返利池", "metric": "26.4h", "status": "alert" },
+        { "id": "n5", "type": "step", "lane": "sales", "stage": 3, "code": "03B / SYNC", "label": "补充动销与库存快照", "sublabel": "近 4 周 WOS 与终端核销", "metric": "3.5h", "status": "normal" },
+        { "id": "n6", "type": "milestone", "lane": "bu", "stage": 4, "code": "04 / DECISION", "label": "BU 经营委员会拍板", "sublabel": "批准特批 / 冻结额度", "metric": "SLA 12h", "status": "normal" },
+        { "id": "n7", "type": "end", "lane": "channel", "stage": 5, "label": "结论归档闭环", "sublabel": "自动同步 ERP 与审计日志", "status": "done" }
+      ],
+      "edges": [
+        { "id": "e1", "source": "n1", "target": "n2", "role": "handoff", "label": "提交申请" },
+        { "id": "e2", "source": "n2", "target": "n3", "role": "primary" },
+        { "id": "e3", "source": "n3", "target": "n4", "role": "primary", "label": "超限进风控" },
+        { "id": "e4", "source": "n3", "target": "n5", "role": "branch", "label": "并行补证" },
+        { "id": "e5", "source": "n4", "target": "n6", "role": "primary", "label": "测算意见" },
+        { "id": "e6", "source": "n5", "target": "n6", "role": "handoff", "label": "证据包" },
+        { "id": "e7", "source": "n6", "target": "n7", "role": "primary", "label": "签发执行" },
+        { "id": "e8", "source": "n4", "target": "n1", "role": "return", "label": "材料缺失驳回重提", "returnSide": "top" },
+        { "id": "e9", "source": "n6", "target": "n2", "role": "return", "label": "条件退回重议方案", "returnSide": "bottom" }
+      ]
+    },
+    "agent-orchestration": {
+      "meta": {
+        "id": "agent-orchestration",
+        "eyebrow": "SYSTEM ARCHITECTURE · AI RUNTIME PIPELINE",
+        "title": "Agent 推理编排与可验证工具调用管线",
+        "subtitle": "分离上下文路由、安全沙箱与结果审计域；验证失败沿底部外围回路触发自我修复。",
+        "direction": "RIGHT",
+        "legend": true
+      },
+      "zones": [
+        { "id": "z-plan", "label": "INTENT & CONTEXT LAYER", "nodes": ["a2", "a3"] },
+        { "id": "z-exec", "label": "SANDBOX EXECUTION MESH", "nodes": ["a4", "a5", "a6"] }
+      ],
+      "nodes": [
+        { "id": "a1", "type": "start", "stage": 0, "label": "用户任务输入", "sublabel": "Prompt + 工作区状态" },
+        { "id": "a2", "type": "step", "stage": 1, "code": "CTX-01", "label": "意图解析与任务路由", "sublabel": "匹配 Skill / 检索最小上下文", "metric": "180ms", "status": "normal" },
+        { "id": "a3", "type": "decision", "stage": 2, "code": "PLAN-02", "label": "执行策略规划器", "sublabel": "直出响应 vs 工具编排", "metric": "P95 1.1s", "status": "normal" },
+        { "id": "a4", "type": "step", "stage": 3, "code": "TOOL-A", "label": "只读检索与语义索引", "sublabel": "代码 / 文档 / 知识库", "metric": "320ms", "status": "normal" },
+        { "id": "a5", "type": "step", "stage": 3, "code": "TOOL-B", "label": "代码编辑与构建沙箱", "sublabel": "受控写操作 + 依赖隔离", "metric": "2.4s", "status": "watch" },
+        { "id": "a6", "type": "metric", "stage": 4, "code": "QA-04", "label": "自动化门禁与截图验收", "sublabel": "单测 + Playwright 视觉检查", "metric": "99.2% pass", "status": "done" },
+        { "id": "a7", "type": "milestone", "stage": 5, "code": "DELIVER", "label": "证据化交付输出", "sublabel": "附变更链接与实测边界" },
+        { "id": "a8", "type": "end", "stage": 6, "label": "遥测与记忆沉淀", "sublabel": "Trace 入库" }
+      ],
+      "edges": [
+        { "id": "ae1", "source": "a1", "target": "a2", "role": "primary" },
+        { "id": "ae2", "source": "a2", "target": "a3", "role": "primary", "label": "上下文包" },
+        { "id": "ae3", "source": "a3", "target": "a4", "role": "branch", "label": "只读调研" },
+        { "id": "ae4", "source": "a3", "target": "a5", "role": "primary", "label": "执行修改" },
+        { "id": "ae5", "source": "a4", "target": "a6", "role": "branch" },
+        { "id": "ae6", "source": "a5", "target": "a6", "role": "primary", "label": "构建产物" },
+        { "id": "ae7", "source": "a6", "target": "a7", "role": "primary", "label": "门禁通过" },
+        { "id": "ae8", "source": "a7", "target": "a8", "role": "async", "label": "异步日志" },
+        { "id": "ae9", "source": "a6", "target": "a3", "role": "return", "label": "验收失败触发自我修复回路", "returnSide": "bottom" }
+      ]
+    },
+    "editorial-newsroom": {
+      "meta": {
+        "id": "editorial-newsroom",
+        "eyebrow": "PUBLICATION WORKFLOW · EDITORIAL STANDARD",
+        "title": "深度数据新闻从选题到刊发流程",
+        "subtitle": "事实核查与可视化图形设计并行推进；任何数据口径冲突均退回原始证据核验。",
+        "direction": "RIGHT",
+        "legend": true
+      },
+      "nodes": [
+        { "id": "p1", "type": "start", "stage": 0, "label": "选题立项" },
+        { "id": "p2", "type": "step", "stage": 1, "code": "01 / DATA", "label": "原始数据采集与清洗", "sublabel": "登记口径、样本与缺失率", "metric": "Day 1–2" },
+        { "id": "p3", "type": "step", "stage": 2, "code": "02A / FACT", "label": "独立事实核查", "sublabel": "交叉核对一手出处", "metric": "Zero-Err", "status": "watch" },
+        { "id": "p4", "type": "step", "stage": 2, "code": "02B / VIZ", "label": "版式与图形语言设计", "sublabel": "确立视觉主轴与图例", "metric": "2 Specs", "status": "normal" },
+        { "id": "p5", "type": "decision", "stage": 3, "code": "03 / SIGN-OFF", "label": "主编终审签发", "sublabel": "论点、图表、免责声明一致" },
+        { "id": "p6", "type": "end", "stage": 4, "label": "多端排版刊发", "sublabel": "Web + Print PDF", "status": "done" }
+      ],
+      "edges": [
+        { "id": "pe1", "source": "p1", "target": "p2", "role": "primary", "label": "确立问题" },
+        { "id": "pe2", "source": "p2", "target": "p3", "role": "primary", "label": "核验包" },
+        { "id": "pe3", "source": "p2", "target": "p4", "role": "branch", "label": "清洗表" },
+        { "id": "pe4", "source": "p3", "target": "p5", "role": "primary", "label": "核查签字" },
+        { "id": "pe5", "source": "p4", "target": "p5", "role": "handoff", "label": "图稿清样" },
+        { "id": "pe6", "source": "p5", "target": "p6", "role": "primary", "label": "批准上线" },
+        { "id": "pe7", "source": "p5", "target": "p2", "role": "return", "label": "口径存疑退回重核", "returnSide": "top" }
+      ]
+    },
+    "clinical-triage": {
+      "meta": {
+        "id": "clinical-triage",
+        "eyebrow": "TIME-CRITICAL OPERATIONS · TRANSIT SPINE",
+        "title": "急诊分级分诊与绿色抢救通道",
+        "subtitle": "时间敏感主干直通抢救室；低危患者平滑分流至快检区，留观恶化即时升级回主轴。",
+        "direction": "RIGHT",
+        "legend": true
+      },
+      "lanes": [
+        { "id": "critical", "label": "复苏抢救线", "code": "RED · P1" },
+        { "id": "triage", "label": "分诊主干线", "code": "MAIN · P2" },
+        { "id": "fast", "label": "快检留观线", "code": "FAST · P3" }
+      ],
+      "nodes": [
+        { "id": "c1", "type": "start", "lane": "triage", "stage": 0, "label": "患者到院", "sublabel": "生命体征初筛" },
+        { "id": "c2", "type": "decision", "lane": "triage", "stage": 1, "code": "ESI-GATE", "label": "危重分级判定", "sublabel": "90 秒内完成 5 级分诊", "metric": "< 90s", "status": "watch" },
+        { "id": "c3", "type": "milestone", "lane": "critical", "stage": 2, "code": "CODE-RED", "label": "绿色抢救室介入", "sublabel": "气道/循环支持 + 专家到场", "metric": "0 min", "status": "alert" },
+        { "id": "c4", "type": "step", "lane": "triage", "stage": 2, "code": "DX-01", "label": "急诊影像与化验", "sublabel": "床旁超声 / 肌钙蛋白", "metric": "18 min", "status": "normal" },
+        { "id": "c5", "type": "step", "lane": "fast", "stage": 2, "code": "FAST-01", "label": "快检诊室与留观", "sublabel": "常规处置与复评", "metric": "32 min", "status": "normal" },
+        { "id": "c6", "type": "end", "lane": "critical", "stage": 3, "label": "ICU / 手术室交接", "sublabel": "稳定转运", "status": "done" },
+        { "id": "c7", "type": "end", "lane": "triage", "stage": 3, "label": "专科收治 / 离院", "sublabel": "随访医嘱", "status": "done" }
+      ],
+      "edges": [
+        { "id": "ce1", "source": "c1", "target": "c2", "role": "primary" },
+        { "id": "ce2", "source": "c2", "target": "c3", "role": "primary", "label": "1–2 级直通" },
+        { "id": "ce3", "source": "c2", "target": "c4", "role": "handoff", "label": "3 级急诊" },
+        { "id": "ce4", "source": "c2", "target": "c5", "role": "branch", "label": "4–5 级分流" },
+        { "id": "ce5", "source": "c3", "target": "c6", "role": "primary", "label": "生命体征稳控" },
+        { "id": "ce6", "source": "c4", "target": "c7", "role": "handoff", "label": "明确诊断" },
+        { "id": "ce7", "source": "c5", "target": "c7", "role": "branch", "label": "观察平稳" },
+        { "id": "ce8", "source": "c5", "target": "c2", "role": "return", "label": "留观指标恶化立即升级重评", "returnSide": "bottom" }
+      ]
+    }
+  }
+}

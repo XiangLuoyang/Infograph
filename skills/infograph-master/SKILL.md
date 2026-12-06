@@ -13,6 +13,12 @@ Use `references/standard-reporting.md` for business dashboards, executive report
 3. Implement the self-contained offline HTML following `references/design-principles.md` (DP01–DP05) and `references/acceptance.md`.
 4. When shell/Playwright is available, run `node scripts/check-report.mjs <report.html> --out <qa-dir>` to verify desktop/mobile overflow, SVG viewBox bounds, console/page errors, offline resource isolation, and contrast, then inspect the generated screenshots and repair defects before handoff. Disclose if browser QA could not be run.
 
+**Route A2 — Flowcharts, Swimlanes & System Architecture Diagrams:**
+Use `references/flowchart-craft.md` (backed by `repo:docs/foundations/flowchart-aesthetic-grammar.md`) whenever generating process flows, cross-functional swimlanes, decision trees, or technical architecture diagrams:
+1. Author semantic `ProcessIR` JSON first (`lanes`, `zones`, differentiated node types, weighted edge roles, explicit `"role": "return"` for feedback loops).
+2. Select one of the five curated visual lineages (`editorial-print`, `linear-obsidian`, `vercel-alabaster`, `swiss-blueprint`, `vignelli-transit`) from `visual-intelligence/flowchart-themes.json` — never default to uniform corporate blue boxes or rainbow swimlanes.
+3. Compile and verify geometry/taste gates with `node scripts/check-flowchart.mjs <process-ir.json> --theme <id> --svg <out.svg>` (requiring 0 node overlaps, 0 edge-node piercings, 0 label collisions, and perimeter return compliance) before embedding or handing off.
+
 **Route B — Full P1–P4 Execution Architecture (complex multi-page redesigns, specialist compilation, or formal SHA-bound audits):**
 1. From the repository/package root execute `node scripts/infograph.mjs preflight`, then `node scripts/infograph.mjs start-workflow <redesign|create|critique> <source> <new-run-dir>`. Read repo:docs/EXECUTION-ARCHITECTURE.md for exact contracts. Keep private run files outside the repository.
 2. Execute `status <run-dir>` through the same CLI; use `task <run-dir> <stage>` to obtain the current assignment, references and blank scaffold. Author real evidence; execute `run <run-dir> <stage> <input.json>`. Inspect actual output. Repeat until pre-build eligibility (or critique-ready for critique-only). For reconstruction use actual source observations; do not copy benchmark answers. Use `retry <old-run> <stage> <new-run>` for repair.

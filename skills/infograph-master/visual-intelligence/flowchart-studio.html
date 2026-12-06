@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowchart Craft Studio — 有品味的流程图设计工坊</title>
+<style>
+  :root {
+    --bg: #F3F1EC;
+    --surface: #FFFFFF;
+    --surface-muted: #F9F7F3;
+    --ink: #171614;
+    --ink-soft: #4F4A43;
+    --ink-muted: #5F584F;
+    --line: #DFDAD0;
+    --accent: #B84228;
+    --accent-soft: #F9ECE8;
+    --ok: #1E6B4F;
+    --ok-soft: #E3F2EB;
+    --warn: #9A5B13;
+    --warn-soft: #FBF0DF;
+    --radius: 10px;
+    --font-display: Georgia, 'Songti SC', 'Noto Serif SC', serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Noto Sans SC', sans-serif;
+    --font-mono: 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  .shell { max-width: 1440px; margin: 0 auto; padding: 24px 28px 40px; }
+
+  .masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; }
+  h1 { margin: 0; font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 32px); line-height: 1.15; letter-spacing: -0.015em; }
+  .lead { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-soft); max-width: 720px; line-height: 1.6; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 12.5px/1 var(--font-sans); padding: 10px 14px; border-radius: 7px; cursor: pointer; transition: border-color .15s, background .15s, transform .12s; }
+  .btn:hover { border-color: var(--ink); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-primary { background: var(--ink); color: #FAF8F4; border-color: var(--ink); }
+  .btn-primary:hover { background: #2D2A26; }
+
+  .controls-bar { display: grid; grid-template-columns: 1fr 1.35fr; gap: 14px; margin-top: 18px; }
+  .control-group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .group-label { font-family: var(--font-mono); font-size: 10.5px; font-weight: 650; letter-spacing: 0.1em; color: var(--ink-muted); text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pill { appearance: none; border: 1px solid var(--line); background: var(--surface-muted); color: var(--ink-soft); font: 550 12px/1.2 var(--font-sans); padding: 7px 11px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .15s; }
+  .pill:hover { border-color: var(--ink-soft); color: var(--ink); }
+  .pill[aria-pressed="true"] { background: var(--ink); color: #FAF8F4; border-color: var(--ink); }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.18); flex-shrink: 0; }
+
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; margin-top: 18px; align-items: start; }
+
+  .stage-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .stage-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--surface-muted); font-size: 12px; color: var(--ink-soft); }
+  .lineage-tag { font-family: var(--font-mono); font-size: 11px; color: var(--ink); }
+  .stage-viewport { padding: 16px; overflow-x: auto; background: #EAE6DE; display: flex; justify-content: center; align-items: flex-start; min-height: 460px; }
+  .stage-viewport svg { max-width: 100%; height: auto; display: block; border-radius: 4px; box-shadow: 0 12px 34px rgba(18, 17, 14, 0.10); }
+  .stage-viewport .fc-node { cursor: pointer; transition: opacity .18s ease; }
+  .stage-viewport .fc-edge { transition: opacity .18s ease; }
+  .stage-viewport.is-focusing .fc-node:not(.is-active):not(.is-related) { opacity: 0.28; }
+  .stage-viewport.is-focusing .fc-edge:not(.is-related) { opacity: 0.16; }
+  .stage-viewport.is-focusing .fc-edge-label:not(.is-related) { opacity: 0.22; }
+  .stage-viewport .fc-node.is-active .fc-shape { stroke-width: 2.6; }
+
+  .side-rail { display: flex; flex-direction: column; gap: 14px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; display: flex; justify-content: space-between; align-items: center; }
+
+  .score-badge { font-family: var(--font-mono); font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+  .score-pass { background: var(--ok-soft); color: var(--ok); }
+  .score-warn { background: var(--warn-soft); color: var(--warn); }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .metric-box { background: var(--surface-muted); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; }
+  .metric-box .k { font-size: 10.5px; color: var(--ink-muted); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-box .v { font-size: 16px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+  .v.ok { color: var(--ok); }
+  .v.bad { color: var(--accent); }
+
+  .critique-list { margin: 10px 0 0; padding: 0 0 0 16px; font-size: 12px; color: var(--ink-soft); line-height: 1.55; }
+  .critique-list li { margin-bottom: 5px; }
+
+  .inspector-empty { font-size: 12px; color: var(--ink-muted); line-height: 1.6; }
+  .kv-list { display: grid; grid-template-columns: 76px 1fr; gap: 6px 8px; font-size: 12px; }
+  .kv-list dt { color: var(--ink-muted); font-family: var(--font-mono); font-size: 11px; }
+  .kv-list dd { margin: 0; color: var(--ink); word-break: break-word; }
+
+  .editor-wrap { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .editor-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .editor-head h2 { margin: 0; font-size: 13.5px; }
+  textarea#ir-editor { width: 100%; min-height: 220px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: #FAF9F6; color: var(--ink); resize: vertical; }
+  .error-banner { margin-top: 8px; padding: 8px 11px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-family: var(--font-mono); display: none; }
+
+  .compare-strip { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .compare-strip h2 { margin: 0 0 10px; font-size: 13.5px; }
+  .spec-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .spec-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; background: var(--surface-muted); cursor: pointer; transition: border-color .15s; }
+  .spec-card:hover { border-color: var(--ink); }
+  .spec-card.active { border-color: var(--accent); background: #FFFDFB; box-shadow: inset 0 0 0 1px var(--accent); }
+  .spec-card .s-title { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .spec-card .s-lineage { font-size: 10.5px; color: var(--ink-muted); margin-top: 4px; font-family: var(--font-mono); }
+  .spec-card .s-best { font-size: 11.5px; color: var(--ink-soft); margin-top: 6px; line-height: 1.45; }
+
+  @media (max-width: 1080px) {
+    .controls-bar { grid-template-columns: 1fr; }
+    .workspace { grid-template-columns: 1fr; }
+    .spec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .shell { padding: 16px 14px 32px; }
+    .spec-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <div>
+      <div class="eyebrow">INFOGRAPH · PROCESSIR COMPILER &amp; TASTE LAB</div>
+      <h1>有品味的流程图设计工坊</h1>
+      <p class="lead">同一份语义 <code>ProcessIR</code> 驱动分层/固定泳道自动布局、正交圆角走线、端口散列、跨线跳桥与外围驳回回路，实时切换五大标杆设计谱系，并用硬门禁验证零重叠与零穿框。</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="btn-reset-focus">清除聚焦</button>
+      <button type="button" class="btn btn-primary" id="btn-export-svg">导出当前 SVG</button>
+    </div>
+  </header>
+
+  <section class="controls-bar" aria-label="场景与风格选择">
+    <div class="control-group">
+      <div class="group-label"><span>01 · 业务 / 技术场景 (ProcessIR)</span><span id="preset-summary">4 Presets</span></div>
+      <div class="pill-row" id="preset-pills"></div>
+    </div>
+    <div class="control-group">
+      <div class="group-label"><span>02 · 五大标杆视觉谱系</span><span id="theme-zh-label">出版编辑风</span></div>
+      <div class="pill-row" id="theme-pills"></div>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <section class="stage-card" aria-label="编译后的矢量流程图">
+      <div class="stage-bar">
+        <span class="lineage-tag" id="stage-lineage">—</span>
+        <span id="stage-hint">点击任意节点高亮其上下游路径与语义元数据</span>
+      </div>
+      <div class="stage-viewport" id="svg-host"></div>
+    </section>
+
+    <aside class="side-rail">
+      <section class="panel" aria-label="几何与品味验收">
+        <h2>
+          <span>几何与品味审计</span>
+          <span class="score-badge score-pass" id="audit-score">100 / 100</span>
+        </h2>
+        <div class="metric-grid" id="audit-metrics"></div>
+        <ul class="critique-list" id="audit-critique"></ul>
+      </section>
+
+      <section class="panel" aria-label="节点语义检视">
+        <h2><span>对象检视器</span><span class="lineage-tag" id="inspector-id">未选中</span></h2>
+        <div id="inspector-body" class="inspector-empty">点击画布中的任意节点，查看它的角色类型、泳道归属、SLA 指标与所有入边/出边语义。</div>
+      </section>
+    </aside>
+  </main>
+
+  <section class="compare-strip" aria-label="五大视觉谱系对照">
+    <h2>五大标杆流程图谱系选型指南（点击切换）</h2>
+    <div class="spec-grid" id="spec-grid"></div>
+  </section>
+
+  <section class="editor-wrap" aria-label="ProcessIR 实时编辑">
+    <div class="editor-head">
+      <h2>ProcessIR 源码实时编译（修改 JSON 立即重新布局、布线并校验）</h2>
+      <button type="button" class="btn" id="btn-apply-ir">重新编译</button>
+    </div>
+    <textarea id="ir-editor" spellcheck="false" aria-label="ProcessIR JSON"></textarea>
+    <div class="error-banner" id="ir-error" role="alert"></div>
+  </section>
+</div>
+
+<script type="module">
+import { compileFlowchart } from './flowchart-compiler.mjs';
+import themesDoc from './flowchart-themes.json' with { type: 'json' };
+import presetsDoc from './flowchart-presets.json' with { type: 'json' };
+
+const themes = themesDoc.themes;
+const presets = presetsDoc.presets;
+
+const presetNames = {
+  'channel-governance': '渠道异常审批（4泳道）',
+  'agent-orchestration': 'AI Agent 管线（分区域）',
+  'editorial-newsroom': '数据新闻刊发（叙事流）',
+  'clinical-triage': '急诊分诊通道（地铁主轴）'
+};
+
+const swatchMap = {
+  'editorial-print': '#F6F2EA',
+  'linear-obsidian': '#0B0E14',
+  'vercel-alabaster': '#FAFAFB',
+  'swiss-blueprint': '#1D4E89',
+  'vignelli-transit': '#0F766E'
+};
+
+let currentPreset = 'channel-governance';
+let currentTheme = 'editorial-print';
+let currentIR = structuredClone(presets[currentPreset]);
+let lastCompiled = null;
+let selectedNodeId = null;
+
+const $presetPills = document.getElementById('preset-pills');
+const $themePills = document.getElementById('theme-pills');
+const $specGrid = document.getElementById('spec-grid');
+const $svgHost = document.getElementById('svg-host');
+const $lineage = document.getElementById('stage-lineage');
+const $themeZh = document.getElementById('theme-zh-label');
+const $auditScore = document.getElementById('audit-score');
+const $auditMetrics = document.getElementById('audit-metrics');
+const $auditCritique = document.getElementById('audit-critique');
+const $inspectorId = document.getElementById('inspector-id');
+const $inspectorBody = document.getElementById('inspector-body');
+const $editor = document.getElementById('ir-editor');
+const $error = document.getElementById('ir-error');
+
+function renderControls() {
+  $presetPills.innerHTML = '';
+  for (const key of Object.keys(presets)) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pill';
+    btn.setAttribute('aria-pressed', String(key === currentPreset));
+    btn.textContent = presetNames[key] || key;
+    btn.addEventListener('click', () => {
+      currentPreset = key;
+      currentIR = structuredClone(presets[key]);
+      selectedNodeId = null;
+      $editor.value = JSON.stringify(currentIR, null, 2);
+      renderAll();
+    });
+    $presetPills.appendChild(btn);
+  }
+
+  $themePills.innerHTML = '';
+  $specGrid.innerHTML = '';
+  for (const t of Object.values(themes)) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pill';
+    btn.setAttribute('aria-pressed', String(t.id === currentTheme));
+    btn.innerHTML = `<span class="swatch" style="background:${swatchMap[t.id] || '#888'}"></span>${t.name}`;
+    btn.addEventListener('click', () => {
+      currentTheme = t.id;
+      renderAll();
+    });
+    $themePills.appendChild(btn);
+
+    const card = document.createElement('div');
+    card.className = 'spec-card' + (t.id === currentTheme ? ' active' : '');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('role', 'button');
+    card.innerHTML = `
+      <div class="s-title"><span class="swatch" style="background:${swatchMap[t.id] || '#888'}"></span>${t.zhName} · ${t.name}</div>
+      <div class="s-lineage">${t.lineage}</div>
+      <div class="s-best">${t.bestFor}</div>
+    `;
+    const pick = () => { currentTheme = t.id; renderAll(); };
+    card.addEventListener('click', pick);
+    card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+    $specGrid.appendChild(card);
+  }
+}
+
+function updateFocusUI() {
+  const svg = $svgHost.querySelector('svg');
+  if (!svg || !lastCompiled) return;
+  $svgHost.classList.toggle('is-focusing', Boolean(selectedNodeId));
+  svg.querySelectorAll('.is-active, .is-related').forEach(el => el.classList.remove('is-active', 'is-related'));
+
+  if (!selectedNodeId) {
+    $inspectorId.textContent = '未选中';
+    $inspectorBody.innerHTML = '<div class="inspector-empty">点击画布中的任意节点，查看它的角色类型、泳道归属、SLA 指标与所有入边/出边语义。</div>';
+    return;
+  }
+
+  const node = lastCompiled.nodes.find(n => n.id === selectedNodeId);
+  if (!node) return;
+  const relEdges = lastCompiled.edges.filter(e => e.source === selectedNodeId || e.target === selectedNodeId);
+  const relNodeIds = new Set([selectedNodeId, ...relEdges.map(e => e.source), ...relEdges.map(e => e.target)]);
+
+  svg.querySelectorAll('.fc-node').forEach(el => {
+    const id = el.getAttribute('data-node-id');
+    if (id === selectedNodeId) el.classList.add('is-active');
+    else if (relNodeIds.has(id)) el.classList.add('is-related');
+  });
+  for (const e of relEdges) {
+    svg.querySelectorAll(`[data-edge-id="${CSS.escape(e.id)}"]`).forEach(el => el.classList.add('is-related'));
+  }
+
+  $inspectorId.textContent = `${node.id} · ${node.type.toUpperCase()}`;
+  const incoming = relEdges.filter(e => e.target === node.id).map(e => `${e.source} (${e.role}${e.label ? ': ' + e.label : ''})`);
+  const outgoing = relEdges.filter(e => e.source === node.id).map(e => `${e.target} (${e.role}${e.label ? ': ' + e.label : ''})`);
+  $inspectorBody.innerHTML = `
+    <dl class="kv-list">
+      <dt>标题</dt><dd><strong>${node.label}</strong></dd>
+      <dt>说明</dt><dd>${node.sublabel || '—'}</dd>
+      <dt>泳道 / 阶段</dt><dd>${node.lane || '自由分层'} / Stage ${node.stage}</dd>
+      <dt>指标 / 状态</dt><dd>${node.metric || '—'} · ${node.status || 'normal'}</dd>
+      <dt>上游入边</dt><dd>${incoming.length ? incoming.join('<br>') : '起点（无）'}</dd>
+      <dt>下游出边</dt><dd>${outgoing.length ? outgoing.join('<br>') : '终点（无）'}</dd>
+    </dl>
+  `;
+}
+
+function renderAll() {
+  renderControls();
+  $error.style.display = 'none';
+  try {
+    lastCompiled = compileFlowchart(currentIR, { theme: currentTheme, themes });
+  } catch (err) {
+    $error.textContent = String(err.message || err);
+    $error.style.display = 'block';
+    return;
+  }
+
+  const t = themes[currentTheme];
+  $themeZh.textContent = `${t.zhName} · ${t.name}`;
+  $lineage.textContent = `LINEAGE: ${t.lineage}`;
+  $svgHost.innerHTML = lastCompiled.svg;
+
+  // Bind click & keyboard focus on SVG nodes
+  $svgHost.querySelectorAll('.fc-node').forEach(el => {
+    const id = el.getAttribute('data-node-id');
+    const toggle = () => {
+      selectedNodeId = selectedNodeId === id ? null : id;
+      updateFocusUI();
+    };
+    el.addEventListener('click', toggle);
+    el.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); }
+    });
+  });
+
+  // Render Audit Panel
+  const a = lastCompiled.audit;
+  const m = a.metrics;
+  $auditScore.textContent = `${a.tasteScore} / 100 · ${a.hardPass ? 'PASS' : 'FAIL'}`;
+  $auditScore.className = 'score-badge ' + (a.hardPass && a.tasteScore >= 85 ? 'score-pass' : 'score-warn');
+
+  const cards = [
+    { k: '节点重叠', v: m.nodeOverlaps, ok: m.nodeOverlaps === 0 },
+    { k: '连线穿框', v: m.edgeNodePiercings, ok: m.edgeNodePiercings === 0 },
+    { k: '标签碰撞', v: m.labelNodeOverlaps + m.labelLabelOverlaps, ok: m.labelNodeOverlaps + m.labelLabelOverlaps === 0 },
+    { k: '负空间占比', v: `${Math.round(m.whitespaceRatio * 100)}%`, ok: m.whitespaceRatio >= 0.35 },
+    { k: '正交交叉 / 跳桥', v: m.crossings, ok: m.crossings <= 3 },
+    { k: '拐点总数', v: m.totalBends, ok: true }
+  ];
+  $auditMetrics.innerHTML = cards.map(c => `
+    <div class="metric-box">
+      <div class="k">${c.k}</div>
+      <div class="v ${c.ok ? 'ok' : 'bad'}">${c.v}</div>
+    </div>
+  `).join('');
+  $auditCritique.innerHTML = a.critique.map(line => `<li>${line}</li>`).join('');
+
+  updateFocusUI();
+}
+
+document.getElementById('btn-apply-ir').addEventListener('click', () => {
+  try {
+    currentIR = JSON.parse($editor.value);
+    selectedNodeId = null;
+    renderAll();
+  } catch (err) {
+    $error.textContent = 'JSON Syntax Error: ' + String(err.message || err);
+    $error.style.display = 'block';
+  }
+});
+
+document.getElementById('btn-reset-focus').addEventListener('click', () => {
+  selectedNodeId = null;
+  updateFocusUI();
+});
+
+document.getElementById('btn-export-svg').addEventListener('click', () => {
+  if (!lastCompiled) return;
+  const blob = new Blob([lastCompiled.svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${currentIR.meta?.id || 'flowchart'}-${currentTheme}.svg`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+$editor.value = JSON.stringify(currentIR, null, 2);
+renderAll();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@
 - [Anti-AI-Slop design](foundations/anti-ai-slop.md) — avoiding generic dashboard composition.
 - [Editorial dashboard layout evolution](foundations/dashboard-layout-evolution.md) — how report layouts communicate findings.
 - [Flowcharts and swimlanes](foundations/flowchart-swimlane-grammar.md) — topology before decoration.
+- [Flowchart aesthetic grammar](foundations/flowchart-aesthetic-grammar.md) — anti-mediocrity visual lineages, micro-craft connector/node grammar, and five compilable flowchart themes.
 
 ## Research case studies
 

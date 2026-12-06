@@ -1,0 +1,495 @@
+{
+  "version": "1.0.0",
+  "themes": {
+    "editorial-print": {
+      "id": "editorial-print",
+      "name": "Editorial Print",
+      "zhName": "出版编辑风",
+      "tagline": "Warm archival paper, serif editorial authority, hairline ink and single vermilion focal accent.",
+      "lineage": "The Economist / NYT Graphics / Pentagram / Edward Tufte",
+      "bestFor": "Executive briefings, strategic narratives, staged decision flows",
+      "nodeStyle": "editorial",
+      "fonts": {
+        "display": "Georgia, 'Songti SC', 'Noto Serif SC', 'STSong', serif",
+        "sans": "'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif",
+        "mono": "'SFMono-Regular', Menlo, Consolas, monospace"
+      },
+      "canvas": {
+        "bg": "#F6F2EA",
+        "pattern": "ruled-paper",
+        "patternColor": "rgba(62, 56, 46, 0.045)",
+        "border": "#DDD5C7",
+        "padding": 44,
+        "headerHeight": 86,
+        "footerHeight": 38
+      },
+      "text": {
+        "eyebrow": "#8A6D4F",
+        "title": "#1C1915",
+        "subtitle": "#5D554B",
+        "primary": "#1E1B18",
+        "secondary": "#665E53",
+        "muted": "#8A8175",
+        "inverse": "#FAF7F2"
+      },
+      "lane": {
+        "headerWidth": 112,
+        "evenBg": "rgba(255, 255, 255, 0.34)",
+        "oddBg": "rgba(232, 224, 210, 0.24)",
+        "divider": "#DCD3C4",
+        "labelColor": "#3D372F",
+        "codeColor": "#9C8469",
+        "headerBg": "rgba(235, 228, 216, 0.42)"
+      },
+      "zone": {
+        "fill": "rgba(196, 69, 43, 0.035)",
+        "stroke": "#C9B9A3",
+        "dash": "4 4",
+        "labelBg": "#F6F2EA",
+        "labelColor": "#7B654E",
+        "radius": 6
+      },
+      "node": {
+        "radius": 3,
+        "fill": "#FFFDF9",
+        "stroke": "#CFC6B8",
+        "strokeWidth": 1,
+        "topRuleColor": "#27231E",
+        "topRuleWidth": 2.2,
+        "shadow": "none",
+        "startFill": "#1E1B18",
+        "startStroke": "#1E1B18",
+        "startText": "#FAF7F2",
+        "endFill": "#2F5E4E",
+        "endStroke": "#2F5E4E",
+        "endText": "#FAF7F2",
+        "decisionFill": "#FAF5EB",
+        "decisionStroke": "#B8894B",
+        "milestoneFill": "#24201B",
+        "milestoneStroke": "#24201B",
+        "milestoneText": "#FAF7F2",
+        "codeColor": "#9A7D5B"
+      },
+      "status": {
+        "normal": { "bg": "#ECE7DD", "text": "#4D463D", "dot": "#5F7A6A" },
+        "watch": { "bg": "#F7EBDA", "text": "#8B5A1B", "dot": "#C68324" },
+        "alert": { "bg": "#F8E3DE", "text": "#A6341D", "dot": "#C4452B" },
+        "done": { "bg": "#E1EFE8", "text": "#255846", "dot": "#2E7D5E" }
+      },
+      "edge": {
+        "cornerRadius": 8,
+        "lineJump": true,
+        "jumpRadius": 5.5,
+        "originDot": true,
+        "arrowStyle": "chevron",
+        "roles": {
+          "primary": { "stroke": "#24201B", "width": 2.3, "dash": "", "opacity": 1 },
+          "handoff": { "stroke": "#564E43", "width": 1.8, "dash": "", "opacity": 0.95 },
+          "branch": { "stroke": "#8A8072", "width": 1.45, "dash": "", "opacity": 0.92 },
+          "return": { "stroke": "#C4452B", "width": 1.5, "dash": "5 4", "opacity": 0.92 },
+          "async": { "stroke": "#8E8578", "width": 1.3, "dash": "2 4", "opacity": 0.85 }
+        },
+        "labelBg": "#F6F2EA",
+        "labelBorder": "#DCD3C4",
+        "labelText": "#474038"
+      },
+      "layout": {
+        "colGap": 96,
+        "rowGap": 34,
+        "lanePadY": 28,
+        "perimeterGap": 34
+      }
+    },
+    "linear-obsidian": {
+      "id": "linear-obsidian",
+      "name": "Linear Obsidian",
+      "zhName": "深邃精工科技风",
+      "tagline": "Quiet obsidian slate, 1px hairline surfaces, subtle dot matrix and luminous focal path.",
+      "lineage": "Linear / Stripe Dark Docs / Raycast / Modern Engineering Systems",
+      "bestFor": "AI agent pipelines, system architecture, event-driven & platform topology",
+      "nodeStyle": "obsidian",
+      "fonts": {
+        "display": "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Noto Sans SC', sans-serif",
+        "sans": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', sans-serif",
+        "mono": "'SFMono-Regular', 'JetBrains Mono', Menlo, monospace"
+      },
+      "canvas": {
+        "bg": "#0B0E14",
+        "pattern": "dot-grid",
+        "patternColor": "rgba(148, 163, 184, 0.14)",
+        "border": "#1D2432",
+        "padding": 44,
+        "headerHeight": 86,
+        "footerHeight": 38
+      },
+      "text": {
+        "eyebrow": "#7DD3FC",
+        "title": "#F1F5F9",
+        "subtitle": "#94A3B8",
+        "primary": "#E2E8F0",
+        "secondary": "#8B9BB4",
+        "muted": "#64748B",
+        "inverse": "#0B0E14"
+      },
+      "lane": {
+        "headerWidth": 112,
+        "evenBg": "rgba(255, 255, 255, 0.018)",
+        "oddBg": "rgba(15, 23, 42, 0.28)",
+        "divider": "#1D2534",
+        "labelColor": "#CBD5E1",
+        "codeColor": "#60A5FA",
+        "headerBg": "rgba(17, 23, 35, 0.65)"
+      },
+      "zone": {
+        "fill": "rgba(56, 189, 248, 0.04)",
+        "stroke": "rgba(148, 163, 184, 0.28)",
+        "dash": "4 4",
+        "labelBg": "#0B0E14",
+        "labelColor": "#7DD3FC",
+        "radius": 10
+      },
+      "node": {
+        "radius": 9,
+        "fill": "#131823",
+        "stroke": "#273246",
+        "strokeWidth": 1,
+        "topHighlight": "rgba(255, 255, 255, 0.10)",
+        "shadow": "0 6px 18px rgba(0, 0, 0, 0.35)",
+        "startFill": "#1E293B",
+        "startStroke": "#60A5FA",
+        "startText": "#F8FAFC",
+        "endFill": "#0F2924",
+        "endStroke": "#34D399",
+        "endText": "#ECFDF5",
+        "decisionFill": "#1A1826",
+        "decisionStroke": "#A78BFA",
+        "milestoneFill": "#16243B",
+        "milestoneStroke": "#38BDF8",
+        "milestoneText": "#F0F9FF",
+        "codeColor": "#64748B"
+      },
+      "status": {
+        "normal": { "bg": "rgba(148, 163, 184, 0.12)", "text": "#CBD5E1", "dot": "#38BDF8" },
+        "watch": { "bg": "rgba(251, 191, 36, 0.14)", "text": "#FCD34D", "dot": "#F59E0B" },
+        "alert": { "bg": "rgba(248, 113, 113, 0.16)", "text": "#FCA5A5", "dot": "#F87171" },
+        "done": { "bg": "rgba(52, 211, 153, 0.14)", "text": "#6EE7B7", "dot": "#34D399" }
+      },
+      "edge": {
+        "cornerRadius": 12,
+        "lineJump": true,
+        "jumpRadius": 5.5,
+        "originDot": true,
+        "arrowStyle": "dart",
+        "roles": {
+          "primary": { "stroke": "#7DD3FC", "width": 2.2, "dash": "", "opacity": 0.96 },
+          "handoff": { "stroke": "#94A3B8", "width": 1.65, "dash": "", "opacity": 0.9 },
+          "branch": { "stroke": "#475569", "width": 1.45, "dash": "", "opacity": 0.92 },
+          "return": { "stroke": "#FB7185", "width": 1.5, "dash": "5 4", "opacity": 0.92 },
+          "async": { "stroke": "#64748B", "width": 1.3, "dash": "2 4", "opacity": 0.85 }
+        },
+        "labelBg": "#101520",
+        "labelBorder": "#253045",
+        "labelText": "#CBD5E1"
+      },
+      "layout": {
+        "colGap": 98,
+        "rowGap": 34,
+        "lanePadY": 28,
+        "perimeterGap": 36
+      }
+    },
+    "vercel-alabaster": {
+      "id": "vercel-alabaster",
+      "name": "Vercel Alabaster",
+      "zhName": "极简高对比白底风",
+      "tagline": "Pure alabaster light, razor monochrome geometry, inverted ink milestones and crisp cobalt signal.",
+      "lineage": "Vercel Docs / Stripe Light / Apple HIG Diagrams",
+      "bestFor": "Product mechanics, developer documentation, clean SaaS workflows",
+      "nodeStyle": "minimal-card",
+      "fonts": {
+        "display": "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Noto Sans SC', sans-serif",
+        "sans": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', sans-serif",
+        "mono": "'SFMono-Regular', Menlo, Consolas, monospace"
+      },
+      "canvas": {
+        "bg": "#FAFAFB",
+        "pattern": "dot-grid",
+        "patternColor": "rgba(17, 24, 39, 0.085)",
+        "border": "#E4E4E7",
+        "padding": 44,
+        "headerHeight": 86,
+        "footerHeight": 38
+      },
+      "text": {
+        "eyebrow": "#0066CC",
+        "title": "#09090B",
+        "subtitle": "#52525B",
+        "primary": "#111827",
+        "secondary": "#6B7280",
+        "muted": "#71717A",
+        "inverse": "#FFFFFF"
+      },
+      "lane": {
+        "headerWidth": 112,
+        "evenBg": "rgba(255, 255, 255, 0.65)",
+        "oddBg": "rgba(244, 244, 245, 0.52)",
+        "divider": "#E4E4E7",
+        "labelColor": "#18181B",
+        "codeColor": "#71717A",
+        "headerBg": "rgba(244, 244, 245, 0.72)"
+      },
+      "zone": {
+        "fill": "rgba(0, 102, 204, 0.028)",
+        "stroke": "#CBD5E1",
+        "dash": "4 4",
+        "labelBg": "#FAFAFB",
+        "labelColor": "#3F3F46",
+        "radius": 10
+      },
+      "node": {
+        "radius": 8,
+        "fill": "#FFFFFF",
+        "stroke": "#D4D4D8",
+        "strokeWidth": 1,
+        "shadow": "0 1px 3px rgba(9, 9, 11, 0.06)",
+        "startFill": "#09090B",
+        "startStroke": "#09090B",
+        "startText": "#FFFFFF",
+        "endFill": "#FFFFFF",
+        "endStroke": "#09090B",
+        "endText": "#09090B",
+        "decisionFill": "#F4F4F5",
+        "decisionStroke": "#18181B",
+        "milestoneFill": "#09090B",
+        "milestoneStroke": "#09090B",
+        "milestoneText": "#FFFFFF",
+        "codeColor": "#71717A"
+      },
+      "status": {
+        "normal": { "bg": "#F4F4F5", "text": "#3F3F46", "dot": "#0066CC" },
+        "watch": { "bg": "#FEF3C7", "text": "#92400E", "dot": "#D97706" },
+        "alert": { "bg": "#FEE2E2", "text": "#B91C1C", "dot": "#DC2626" },
+        "done": { "bg": "#DCFCE7", "text": "#166534", "dot": "#16A34A" }
+      },
+      "edge": {
+        "cornerRadius": 10,
+        "lineJump": true,
+        "jumpRadius": 5.5,
+        "originDot": true,
+        "arrowStyle": "dart",
+        "roles": {
+          "primary": { "stroke": "#111827", "width": 2.1, "dash": "", "opacity": 1 },
+          "handoff": { "stroke": "#3F3F46", "width": 1.65, "dash": "", "opacity": 0.92 },
+          "branch": { "stroke": "#9CA3AF", "width": 1.4, "dash": "", "opacity": 0.92 },
+          "return": { "stroke": "#DC2626", "width": 1.45, "dash": "5 4", "opacity": 0.9 },
+          "async": { "stroke": "#71717A", "width": 1.25, "dash": "2 4", "opacity": 0.85 }
+        },
+        "labelBg": "#FFFFFF",
+        "labelBorder": "#E4E4E7",
+        "labelText": "#3F3F46"
+      },
+      "layout": {
+        "colGap": 96,
+        "rowGap": 34,
+        "lanePadY": 28,
+        "perimeterGap": 34
+      }
+    },
+    "swiss-blueprint": {
+      "id": "swiss-blueprint",
+      "name": "Swiss Blueprint",
+      "zhName": "瑞士网格工程蓝图",
+      "tagline": "Josef Müller-Brockmann grid rigor, zero-bloat sharp corners, left structural spine bars and coordinate drafting.",
+      "lineage": "Swiss International Typographic Style / Dieter Rams / Technical Schematics",
+      "bestFor": "Cross-functional governance, compliance SOPs, compiler & engineering pipelines",
+      "nodeStyle": "swiss",
+      "fonts": {
+        "display": "'Helvetica Neue', Arial, 'PingFang SC', 'Noto Sans SC', sans-serif",
+        "sans": "'Helvetica Neue', Arial, 'PingFang SC', 'Noto Sans SC', sans-serif",
+        "mono": "'SFMono-Regular', Menlo, Consolas, monospace"
+      },
+      "canvas": {
+        "bg": "#F3F5F7",
+        "pattern": "blueprint-grid",
+        "patternColor": "rgba(30, 58, 95, 0.065)",
+        "border": "#C5D0DC",
+        "padding": 44,
+        "headerHeight": 86,
+        "footerHeight": 38
+      },
+      "text": {
+        "eyebrow": "#1D4E89",
+        "title": "#0F1C2E",
+        "subtitle": "#47596F",
+        "primary": "#102033",
+        "secondary": "#4F6278",
+        "muted": "#6B7F94",
+        "inverse": "#FFFFFF"
+      },
+      "lane": {
+        "headerWidth": 112,
+        "evenBg": "rgba(255, 255, 255, 0.45)",
+        "oddBg": "rgba(226, 234, 243, 0.30)",
+        "divider": "#B8C6D6",
+        "labelColor": "#102033",
+        "codeColor": "#1D4E89",
+        "headerBg": "rgba(218, 228, 240, 0.46)"
+      },
+      "zone": {
+        "fill": "rgba(29, 78, 137, 0.04)",
+        "stroke": "#7B98BA",
+        "dash": "6 3",
+        "labelBg": "#F3F5F7",
+        "labelColor": "#1D4E89",
+        "radius": 2
+      },
+      "node": {
+        "radius": 2,
+        "fill": "#FFFFFF",
+        "stroke": "#B5C3D2",
+        "strokeWidth": 1,
+        "leftBarColor": "#1D4E89",
+        "leftBarWidth": 3.5,
+        "shadow": "none",
+        "startFill": "#102033",
+        "startStroke": "#102033",
+        "startText": "#FFFFFF",
+        "endFill": "#1D4E89",
+        "endStroke": "#1D4E89",
+        "endText": "#FFFFFF",
+        "decisionFill": "#EEF4FA",
+        "decisionStroke": "#1D4E89",
+        "milestoneFill": "#102033",
+        "milestoneStroke": "#102033",
+        "milestoneText": "#FFFFFF",
+        "codeColor": "#1D4E89"
+      },
+      "status": {
+        "normal": { "bg": "#E9EFF6", "text": "#1E3A5F", "dot": "#1D4E89" },
+        "watch": { "bg": "#FDF0D5", "text": "#8C5200", "dot": "#C77700" },
+        "alert": { "bg": "#FDE2E1", "text": "#A61C1C", "dot": "#D12C2C" },
+        "done": { "bg": "#DFF2E8", "text": "#17593A", "dot": "#1F7A4F" }
+      },
+      "edge": {
+        "cornerRadius": 4,
+        "lineJump": true,
+        "jumpRadius": 5.5,
+        "originDot": false,
+        "arrowStyle": "chevron",
+        "roles": {
+          "primary": { "stroke": "#102033", "width": 2.2, "dash": "", "opacity": 1 },
+          "handoff": { "stroke": "#1D4E89", "width": 1.65, "dash": "", "opacity": 0.92 },
+          "branch": { "stroke": "#647B94", "width": 1.35, "dash": "", "opacity": 0.9 },
+          "return": { "stroke": "#D12C2C", "width": 1.45, "dash": "6 3", "opacity": 0.92 },
+          "async": { "stroke": "#647B94", "width": 1.2, "dash": "2 3", "opacity": 0.85 }
+        },
+        "labelBg": "#F3F5F7",
+        "labelBorder": "#B8C6D6",
+        "labelText": "#1E3A5F"
+      },
+      "layout": {
+        "colGap": 96,
+        "rowGap": 34,
+        "lanePadY": 28,
+        "perimeterGap": 34
+      }
+    },
+    "vignelli-transit": {
+      "id": "vignelli-transit",
+      "name": "Vignelli Transit",
+      "zhName": "地铁主干拓扑风",
+      "tagline": "The line is the hero, nodes are transit stations. Bold trunk rails, clean station rings and instant macro scannability.",
+      "lineage": "Henry Beck (1931) / Massimo Vignelli NYC Transit Map (1972)",
+      "bestFor": "End-to-end service journeys, operations spines, triage & bottleneck tracking",
+      "nodeStyle": "transit",
+      "fonts": {
+        "display": "'Helvetica Neue', Arial, 'PingFang SC', 'Noto Sans SC', sans-serif",
+        "sans": "'Helvetica Neue', Arial, 'PingFang SC', 'Noto Sans SC', sans-serif",
+        "mono": "'SFMono-Regular', Menlo, Consolas, monospace"
+      },
+      "canvas": {
+        "bg": "#F4F5F1",
+        "pattern": "none",
+        "patternColor": "transparent",
+        "border": "#D9DDD3",
+        "padding": 46,
+        "headerHeight": 86,
+        "footerHeight": 38
+      },
+      "text": {
+        "eyebrow": "#0F766E",
+        "title": "#141A18",
+        "subtitle": "#4C5B56",
+        "primary": "#161F1C",
+        "secondary": "#52635D",
+        "muted": "#6E7F79",
+        "inverse": "#FFFFFF"
+      },
+      "lane": {
+        "headerWidth": 112,
+        "evenBg": "rgba(255, 255, 255, 0.56)",
+        "oddBg": "rgba(229, 235, 231, 0.34)",
+        "divider": "#D3DBD5",
+        "labelColor": "#1C2B26",
+        "codeColor": "#0F766E",
+        "headerBg": "rgba(226, 234, 230, 0.52)"
+      },
+      "zone": {
+        "fill": "rgba(15, 118, 110, 0.045)",
+        "stroke": "#98B8B3",
+        "dash": "5 4",
+        "labelBg": "#F4F5F1",
+        "labelColor": "#0F766E",
+        "radius": 14
+      },
+      "node": {
+        "radius": 20,
+        "fill": "#FFFFFF",
+        "stroke": "#0F766E",
+        "strokeWidth": 3,
+        "shadow": "none",
+        "startFill": "#0F766E",
+        "startStroke": "#0F766E",
+        "startText": "#FFFFFF",
+        "endFill": "#141A18",
+        "endStroke": "#141A18",
+        "endText": "#FFFFFF",
+        "decisionFill": "#FFFBEB",
+        "decisionStroke": "#D97706",
+        "milestoneFill": "#141A18",
+        "milestoneStroke": "#0F766E",
+        "milestoneText": "#FFFFFF",
+        "codeColor": "#0F766E"
+      },
+      "status": {
+        "normal": { "bg": "#E4F0EE", "text": "#115E59", "dot": "#0F766E" },
+        "watch": { "bg": "#FEF3C7", "text": "#92400E", "dot": "#D97706" },
+        "alert": { "bg": "#FDE2DF", "text": "#B42318", "dot": "#D93829" },
+        "done": { "bg": "#DCFCE7", "text": "#166534", "dot": "#15803D" }
+      },
+      "edge": {
+        "cornerRadius": 16,
+        "lineJump": true,
+        "jumpRadius": 6,
+        "originDot": false,
+        "arrowStyle": "dart",
+        "roles": {
+          "primary": { "stroke": "#0F766E", "width": 3.8, "dash": "", "opacity": 1 },
+          "handoff": { "stroke": "#2E6F95", "width": 2.6, "dash": "", "opacity": 0.94 },
+          "branch": { "stroke": "#64748B", "width": 2.0, "dash": "", "opacity": 0.9 },
+          "return": { "stroke": "#D93829", "width": 2.0, "dash": "6 4", "opacity": 0.94 },
+          "async": { "stroke": "#7C8B87", "width": 1.5, "dash": "2 4", "opacity": 0.85 }
+        },
+        "labelBg": "#FFFFFF",
+        "labelBorder": "#CBD5D0",
+        "labelText": "#1F2E2A"
+      },
+      "layout": {
+        "colGap": 102,
+        "rowGap": 38,
+        "lanePadY": 32,
+        "perimeterGap": 38
+      }
+    }
+  }
+}

@@ -67,6 +67,7 @@ summary: 区分流程建模、流程表达与流程运营，并比较六种适�
 > 更好的视觉设计是否真的让高管更快识别业务问题？二维/2.5D哪一种对同一业务条件的识别错误率更低？需要受众任务测试，不凭审美偏好断定。
 
 ## 相关
+- [有品味的流程图设计语法：反平庸美学调研与微观工艺规范](flowchart-aesthetic-grammar.md)
 - [综合-企业经营看板与流程可视化研究地图](../research/research-map.md)
 - [工具-ProcessIR流程图编译与连线验收](../engineering/process-ir-layout-routing.md)
 - 概念-2.5D业务治理空间地图

@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { loadReportThemes, auditThemeContrast, renderThemeCSS, resolveThemeTokens, buildThemeGalleryHTML } from './theme-pack.mjs';
+
+const themes = await loadReportThemes();
+const ids = Object.keys(themes);
+assert.equal(ids.length, 5, 'Expected 5 curated report themes');
+
+for (const theme of Object.values(themes)) {
+  // 1. Every theme must pass all 10 WCAG AA / non-text contrast checks
+  const audit = auditThemeContrast(theme);
+  assert.equal(audit.pass, true, `Theme ${theme.id} failed contrast: ${JSON.stringify(audit.failures)}`);
+
+  // 2. Harmonious 4-step series palette present
+  assert.equal(theme.series.length, 4, `Theme ${theme.id} must define 4-step series`);
+
+  // 3. CSS emission includes tabular-nums, reduced-motion, and all core tokens
+  const css = renderThemeCSS(theme, { wrapStyleTag: true });
+  assert.ok(css.includes(`data-ig-theme="${theme.id}"`));
+  assert.ok(css.includes('tabular-nums'));
+  assert.ok(css.includes('prefers-reduced-motion'));
+  assert.ok(css.includes('--ig-series-1:'));
+
+  // 4. cn-market polarity separates risk/warning from green down-bars (zero semantic collision)
+  const cn = resolveThemeTokens(theme, { polarity: 'cn-market' });
+  assert.equal(cn.colors.up, theme.colors.negative);
+  assert.equal(cn.colors.down, theme.colors.positive);
+  assert.equal(cn.colors.risk, theme.colors.warning);
+  assert.notEqual(cn.colors.risk, cn.colors.down);
+}
+
+// 5. Gallery HTML renders all 5 themes cleanly
+const html = buildThemeGalleryHTML(themes);
+for (const id of ids) assert.ok(html.includes(id), `Gallery missing ${id}`);
+
+console.log(`test-theme-pack: PASS (${ids.length} themes x 10 contrast pairs + CSS + polarity + gallery)`);

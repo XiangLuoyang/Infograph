@@ -22,8 +22,13 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
    - **Hierarchical** — summary → category breakdown → drilldown table (portfolio/org reviews).
    - **Flow / Mechanism** — sequential pipeline, bridge, waterfall, or conditional scenario (diagnosis & ops reviews).
    - **Spatial** — geographic/topological focal map paired with exact comparison bars.
-2. **Visual Atmosphere & Design DNA** (match domain tone, vary across projects):
-   - e.g. *Restrained Print Editorial* (warm paper + crisp serif display + muted ink + single semantic accent), *Consulting Brief* (structured IBCS-style variance semantics + tight tabular hierarchy), *Precision Instrument* (matte slate/metal + hairline technical rules), *Dark Spatial Narrative* (deep slate canvas + focused luminous highlights), or *Archival Dossier*.
+2. **Visual Atmosphere & Design Theme Pack** (match domain tone, vary across projects — never invent muddy ad-hoc CSS palettes):
+   - Pull a WCAG-verified complete theme foundation (canvas/surface/ink tokens, CJK+Latin display/body/mono typography, `tabular-nums`, harmonious 4-step chart series palette, zero-collision polarity, and matching Track B studio background) directly via:
+     ```sh
+     node scripts/theme-pack.mjs --list
+     node scripts/theme-pack.mjs --theme <editorial-print|consulting-brief|obsidian-instrument|swiss-blueprint|alabaster-minimal> --style-tag [--polarity international|cn-market]
+     ```
+   - Strong models may customize or extend the emitted CSS variables freely while preserving contrast; weaker models should embed the emitted `<style data-ig-theme="...">` directly as their aesthetic floor.
 3. **Chart Craft & Optional Metaphor Selection (Anti-Slop Statistical Charts)**:
    - **Honest Scales & Clean Multi-Metric Layout**: Avoid dual-axis overlays with hyper-zoomed secondary ranges (e.g., stretching a `1–2pp` margin band across the full height of a revenue chart). Prefer synchronized stacked sub-panels (`small multiples`) or clearly annotate the truncated scale band.
    - **Extreme-Ratio Variance Split**: When positive and negative bars differ by `> 15×` (turning the negative tail into 1-pixel slivers), split into paired **Top Gainers / Top Decliners** panels instead of crushing one side onto a shared scale.

@@ -1,40 +1,61 @@
-# Visual Metaphor Craft Playbook (Route A3 — Anti-Cartoon, Anti-Flowchart-Skin)
+# Visual Metaphor Craft Playbook (Route A3 — Anti-Cartoon, Anti-Flowchart-Skin, Anti-Grey-Box)
 
-Use this playbook whenever explaining an **abstract business, organizational, or system mechanism** through a physical visual metaphor (resource leakage, structural bottlenecks, competing tension, capacity saturation, feedback loops). Read `repo:docs/foundations/metaphor-visual-craft.md` for full craft grammar and `visual-metaphor-intelligence/GUIDE.md` for P1–P3 mechanism discovery and critique.
+Use this playbook whenever explaining an **abstract business, organizational, or system mechanism** through a physical visual metaphor (resource leakage, structural bottlenecks, budget allocation valves, competing tension, capacity saturation, feedback loops). Read `repo:docs/foundations/metaphor-visual-craft.md` for full craft grammar and `visual-metaphor-intelligence/GUIDE.md` for P1–P3 mechanism discovery and critique.
 
 ## 1. Split the Brain from the Renderer
 
 1. **Use VMI P1–P3 as the analytical brain**: abstract the mechanism without objects first, compare cross-domain analogies, enforce hard gates (no false causality, no uncalibrated quantitative deception, explicit counterexamples, retained plain-evidence alternative).
-2. **Do NOT use `visual-metaphor-intelligence/engine/scene.mjs` for final presentation art**: `scene.mjs` is a P4 structural wireframe validator (boxed primitives + dashed links). For production visuals, route to **Track B** or **Track A** below.
+2. **Never ship `visual-metaphor-intelligence/engine/scene.mjs` as final presentation art**: `scene.mjs` is a P4 structural wireframe validator (boxed primitives + dashed links). For real artifacts, follow Track B1, Track B2, or Track A below.
 
-## 2. Anti-Flowchart-Skin & Anti-Cartoon Hard Rules
+## 2. Track Selection Decision Tree (Prefer Track B Whenever Image Generation Exists)
 
-1. **Unified Physical Stage Only**: Never render a visual metaphor as isolated `100×100` icon boxes joined by dashed arrows. Relationships must live inside continuous physical geometry (conduits, valves, catch basins, cables, anchors, load-bearing foundations).
-2. **Physical State Coupling**: Switching states must visibly transform physical mechanics (fluid slope/cavitation, valve clamping, sump accumulation, structural plinth cracks), never just toggle a dashed focus halo.
-3. **Zero Baked Text**: Never bake business labels, Chinese typography, or numeric KPIs into concept artwork. Keep all text as crisp live SVG/HTML layers placed in dedicated unobstructed safe zones (`>= 22%` clean studio margin).
-4. **Honest Qualitative Boundary**: Explicitly label the apparatus as a qualitative mechanism model (`定性机制示意 · 非实测财务数值`) and pair it with an editable evidence/action console.
+Offload lighting, glass refraction, and material realism to photorealistic clean plates whenever an image generation tool is available:
 
-## 3. Choose Your Production Track
+- **Track B1 — Dual Pixel-Locked Clean Plates** *(discrete states / toggles: e.g., bleeding vs sealed, overloaded vs balanced)*
+  1. Generate **Plate 1** (fault/tension state): strict straight-on **orthographic front elevation** (zero perspective tilt), museum-grade studio lighting, `>= 22%` clean unobstructed negative space for callouts, **strictly zero text/numbers/watermarks**.
+  2. **Edit Plate 1 → Plate 2** (repaired/healthy state): always edit Plate 1 directly (never generate fresh) to lock camera, dimensions, housings, and component X-positions identically.
+  3. Calibrate exact coordinates via `node scripts/calibrate-metaphor-plates.mjs <plateA> <plateB> [--band y1:y2]` (must pass `dimensionsMatch` and `pixelLocked`).
+  4. Load plates via relative DOM `<img src="./assets/...">` paths (never machine-local `/Users/...` paths), composite per-component regions on `<canvas>`, add `prefers-reduced-motion`-safe optical motion, and float crisp live SVG/HTML hairline callouts in the safe zones.
 
-### Track B — Camera-Locked Clean-Plate Composite (Preferred when image generation/editing is available)
-Best for flagship executive briefings, strategic narratives, and keynote-grade scenes:
-1. **Generate Plate 1 (Fault / Tension State)**: Strict straight-on **orthographic front elevation** (zero perspective tilt), museum-grade dark studio / architectural photography, `>= 22%` unobstructed top negative space for callouts, **strictly zero text/numbers/watermarks**, with every essential business factor mapped to an evenly spaced physical control (e.g., N machined valves/nozzles).
-2. **Edit Plate 1 → Plate 2 (Repaired / Healthy State)**: Always **edit** Plate 1 rather than generating anew, locking camera, dimensions, metal frames, valve X-positions, and plinth geometry identically while mutating only state indicators (valves clamped, streams dry, laminar fluid, drained sump, intact plinth).
-3. **Calibrate Exact Pixel Coordinates**: Run:
+- **Track B2 — Single Empty-Glass Clean Plate + Live Dynamic Canvas** *(continuous sliders / formula-calibrated simulators: e.g., budget tank → throttle valve → N strategy columns → outcome tank)*
+  1. Do **NOT** drop down to crude hand-drawn SVG just because the dashboard has continuous sliders.
+  2. Generate **ONE** orthographic zero-text studio clean plate matching the host dashboard's palette (warm travertine/paper studio + dark oxidized bronze/charcoal frames + **crystal-clear EMPTY glass cavities** for light dashboards; matte obsidian + gunmetal + empty glass for dark dashboards), with `>= 22%` unobstructed top space for live readouts.
+  3. Measure each interior glass cavity `[x, y, w, h]` and valve travel range; render live formula-driven fluid fills, crisp `2px` meniscus highlights, and moving actuator indicators inside those photographed cavities on `<canvas>`.
+
+- **Track A — Unified Procedural Engineering Cutaway** *(only when image generation is unavailable/unauthorized, or component count changes dynamically at runtime)*
+  Must obey **ALL 6 Concrete Anti-Ugly Rules** (no exceptions):
+  1. **Closed 4-Wall Vessels Only**: Every tank and vertical sight-column must have **all four enclosing structural walls + bolted end-caps/flanges** + recessed interior chamber. **NEVER draw open `[` C-bracket tanks missing a side wall.**
+  2. **Manifolds Never Pierce Viewing Windows**: Route distribution/collector manifolds **below the bottom flange or above the top cap** via short flanged T-junctions. **NEVER run a horizontal pipe across the middle of vertical sight-glass columns** where it cuts across liquid levels or ticks.
+  3. **Use Exact High-Contrast Material Palettes (Ban Grey-on-Grey Soup)**:
+     - *On Light Paper / Editorial Dashboards (`#F4F1EA` / `#E9E7E1`)*:
+       - Hardware frame gradient: **Deep oxidized charcoal steel** `#242C2F` → `#445156` → `#1A2022` (or dark bronze `#4A3B2C` → `#735D47` → `#2E241A`) — **`>= 4.5:1` contrast vs paper**! **NEVER use pale grey `#8x/#9x/#ax` frames on light paper.**
+       - Glass cavity interior: recessed `#E3E8E6` with subtle inner side-wall shadow `rgba(20,30,34,0.16)` (or dark smoked `#192125` cutaway chamber).
+       - Saturated fluid fills: `#1B6E60` / `#268A79` (healthy emerald-teal), `#C44232` (negative/alert vermilion), `#C58222` (threshold amber). **NEVER muddy grey-green `#7d9089`.**
+     - *On Dark Obsidian Instrument Stages (`#0A0E14`)*:
+       - Hardware frame gradient: `#475569` → `#1C2430` → `#0F151D` with specular top rim `rgba(255,255,255,0.18)`.
+       - Fluid fills: luminous `#2DD4BF` / `#38BDF8` (steady) vs `#EF4444` / `#F59E0B` (overload/leak).
+  4. **Real Mechanical Silhouettes**:
+     - Draw valves with **bolted inlet/outlet flanges + tapered valve housing + rising bonnet + threaded stem + spoked handwheel + visible gate/aperture slot** — never a plain grey rectangle with a stick.
+     - Draw sight-glass liquid with a **bright `2px` top meniscus line**, subtle inner side shadows, and a diagonal glass sheen overlay (`linearGradient`).
+     - Terminate every pipe-to-tank or pipe-to-column join with a bolted flange collar.
+  5. **Transparent Cutaway Windows**: When layering `<canvas>` fluid behind an SVG pipe/tank, draw top and bottom steel walls separately — never cover the glass window with an opaque background `rect`.
+  6. **Honest & Consistent Badge**:
+     - Continuous formula-calibrated simulator → badge **`公式联动示意 · 几何高度按规划公式校准，装置外形为示意`** (never paste `定性机制示意 · 非实测财务数值` onto calibrated numbers).
+     - Pure qualitative mechanism → badge **`定性机制示意 · 非实测财务数值`**.
+
+## 3. Mandatory Automated Gate + Visual Audit Before Handoff
+
+1. Run the automated metaphor craft linter:
    ```sh
-   node scripts/calibrate-metaphor-plates.mjs <plate-fault> <plate-healthy> [--band y1:y2]
+   node scripts/check-metaphor.mjs <artifact.html>
    ```
-   Verify identical dimensions and static-frame alignment, and read exact pixel X-centers and Y-bands before authoring SVG leaders or Canvas masks.
-4. **Composite Regionally**: Load both plates via real DOM `<img src="...">` elements (so host preview inliners embed them reliably), draw regional per-component masks on `<canvas>` so clicking component `i` toggles **only** component `i`'s real photographed state, add subtle optical motion (`prefers-reduced-motion` aware), and overlay live vector hairline callouts + theme-adaptive UI controls.
+   Fix all blocking findings (`0` blockers required).
+2. Inspect actual rendered desktop + mobile screenshots (and both light + dark host themes if embedded) against the **6-Point Screenshot Defect Checklist**:
+   - No open-sided `[` bracket tanks?
+   - No horizontal pipe piercing across vertical liquid columns?
+   - Strong dark-frame vs light-paper contrast (`>= 4.5:1`) and rich fluid vs frame separation?
+   - Real flanged valve silhouettes (not plain rectangles)?
+   - Zero collisions between callouts, ticks, pipes, or cracks?
+   - Consistent qualitative vs formula-calibrated badge?
 
-### Track A — Unified Procedural Engineering Cutaway (Zero-Asset / Dynamic Topology)
-Best when no image tool is available or node counts change dynamically:
-1. Build a single unified cutaway machine combining `<canvas>` real-time fluid/particle mechanics **inside** transparent cutaway windows of an SVG steel/glass assembly (render top and bottom walls separately so interior fluid stays unobscured).
-2. Use an intentional adult lineage (`obsidian-instrument`, `editorial-cutaway`, or `swiss-blueprint`) with multi-stop metallic/glass shading — never flat cartoon fills.
-3. Keep all labels, telemetry, and cracks collision-free across light and dark host themes.
-
-## 4. Mandatory Visual & Technical QA Before Handoff
-
-- Verify zero console errors and inspect actual rendered screenshots in **both dark and light host themes** (and desktop + mobile widths).
-- Confirm zero leader-line / label / crack text collisions, zero opaque layers hiding interior fluid windows, and high button/status contrast on both light and dark surfaces.
-- Reference prototypes: `repo:examples/metaphors/channel_value_chain_concept_art.html` (Track B) and `repo:examples/metaphors/channel_value_chain_metaphor.html` (Track A).
+Reference prototypes: `repo:examples/metaphors/channel_value_chain_concept_art.html` (Track B1) and `repo:examples/metaphors/channel_value_chain_metaphor.html` (Track A).

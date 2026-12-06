@@ -34,8 +34,13 @@ Offload lighting, glass refraction, and material realism to photorealistic clean
 
 - **Track B2 — Single Empty-Glass Clean Plate + Live Dynamic Canvas** *(continuous sliders / formula-calibrated simulators: e.g., budget tank → throttle valve → N strategy columns → outcome tank)*
   1. Do **NOT** drop down to crude hand-drawn SVG just because the dashboard has continuous sliders.
-  2. Generate **ONE** orthographic zero-text studio clean plate matching the host dashboard's palette (warm travertine/paper studio + dark oxidized bronze/charcoal frames + **crystal-clear EMPTY glass cavities** for light dashboards; matte obsidian + gunmetal + empty glass for dark dashboards), with `>= 22%` unobstructed top space for live readouts.
-  3. Measure each interior glass cavity `[x, y, w, h]` and valve travel range; render live formula-driven fluid fills, crisp `2px` meniscus highlights, and moving actuator indicators inside those photographed cavities on `<canvas>`.
+  2. Generate **ONE** orthographic zero-text studio clean plate matching the host dashboard's Visual World (`--world <id>`), with `>= 22%` unobstructed top space for live readouts and intact closed glass vessels.
+  3. **Inspect the Raw Plate Visually BEFORE Compositing**: open the raw generated image directly and **reject/regenerate** if any glass column or vessel is half-vanished, ghosted, broken, misaligned, or shows floating orphan pipe stubs. Never composite live data onto a defective plate.
+  4. **Calibrate Cavities, Safe Callout Clearance & Optical Fluid Craft**:
+     - Measure each interior glass cavity `[x, y, w, h]` and render `<canvas>` liquid with a crisp `2px` bright top meniscus highlight + subtle inner side-wall shading so the liquid sits *inside* the glass rather than looking like a flat sticker.
+     - Keep live SVG/HTML labels `>= 14px` clear above top flanges/caps (never grazing or overlapping dark metal hardware), and place internal threshold labels (`需求` / `基数`) outside dark frame posts or behind a surface-matched halo.
+     - Anchor any live valve/actuator indicator directly onto the photographed valve stem/wheel — never float a disconnected vector wheel in mid-air above the valve.
+  5. **Zero Tab-Switch Reload Flicker**: never reparent a live `<iframe>` via `appendChild` when switching tabs (reparenting reloads `srcdoc` and flashes a blank white void). Mount the metaphor stage inline inside the tab DOM or toggle visibility in place without moving the iframe node.
 
 - **Track A — Unified Procedural Engineering Cutaway** *(only when image generation is unavailable/unauthorized, or component count changes dynamically at runtime)*
   Must obey **ALL 6 Concrete Anti-Ugly Rules** (no exceptions):

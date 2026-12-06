@@ -10,7 +10,7 @@ import {auditContrast} from '../skills/infograph-master/engine/studio-contrast.m
 const hash=b=>createHash('sha256').update(b).digest('hex');
 
 function parseArgs(argv){
- const opts={file:null,out:null,allowNetwork:false,strictContrast:false,json:false,viewports:[{id:'desktop',width:1440,height:900},{id:'mobile',width:390,height:844}]};
+ const opts={file:null,out:null,allowNetwork:false,strictContrast:false,checkTabs:true,json:false,viewports:[{id:'desktop',width:1440,height:900},{id:'mobile',width:390,height:844}]};
  for(let i=0;i<argv.length;i++){
   const a=argv[i];
   if(a==='--out'&&argv[i+1]){opts.out=resolve(argv[++i]);continue}
@@ -23,6 +23,8 @@ function parseArgs(argv){
   }
   if(a==='--allow-network'){opts.allowNetwork=true;continue}
   if(a==='--strict-contrast'){opts.strictContrast=true;continue}
+  if(a==='--no-tabs'){opts.checkTabs=false;continue}
+  if(a==='--tabs'){opts.checkTabs=true;continue}
   if(a==='--json'){opts.json=true;continue}
   if(a==='--help'||a==='-h'){opts.help=true;continue}
   if(!a.startsWith('-')&&!opts.file){opts.file=resolve(a);continue}
@@ -115,9 +117,11 @@ function domAudit(){
  return {blocking,warnings,metrics:{textLength:textLen,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,svgCount:svgs.length}};
 }
 
-export async function checkReport(file,{out=null,allowNetwork=false,strictContrast=false,viewports=[{id:'desktop',width:1440,height:900},{id:'mobile',width:390,height:844}]}={}){
+export async function checkReport(file,{out=null,allowNetwork=false,strictContrast=false,checkTabs=true,viewports=[{id:'desktop',width:1440,height:900},{id:'mobile',width:390,height:844}]}={}){
  const absFile=resolve(file);
  const bytes=await readFile(absFile);
+ const rawHtml=bytes.toString('utf8');
+ const hasOwnSwRef=/\bserviceWorker\b/.test(rawHtml);
  const fileDir=dirname(absFile);
  const outDir=out?resolve(out):resolve(fileDir,'check-report-output-'+basename(absFile).replace(/\.[^.]+$/,''));
  await mkdir(outDir,{recursive:true});
@@ -139,12 +143,17 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
  const results=[];
  try{
   const url=pathToFileURL(absFile).href;
-  for(const vp of viewports){
+  for(const [vpIdx,vp] of viewports.entries()){
    const context=await browser.newContext({offline:!allowNetwork,serviceWorkers:'block',acceptDownloads:false,viewport:{width:vp.width,height:vp.height},reducedMotion:'reduce'});
    const page=await context.newPage();
    const pageErrors=[],consoleErrors=[],blockedResources=[];
    page.setDefaultTimeout(5000);
-   page.on('pageerror',e=>{if(pageErrors.length<20)pageErrors.push(String(e.message??e).slice(0,400))});
+   page.on('pageerror',e=>{
+    const msg=String(e.message??e).slice(0,400);
+    // Playwright's own serviceWorkers:'block' probe throws inside sandbox="allow-scripts" srcdoc iframes lacking allow-same-origin
+    if(!hasOwnSwRef&&/Failed to read the 'serviceWorker' property from 'Navigator'.*sandboxed/i.test(msg))return;
+    if(pageErrors.length<20)pageErrors.push(msg);
+   });
    page.on('console',msg=>{if(msg.type()==='error'&&consoleErrors.length<20)consoleErrors.push(msg.text().slice(0,400))});
    page.on('dialog',d=>d.dismiss().catch(()=>{}));
 
@@ -172,9 +181,6 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
 
    const blocking=[...audit.blocking];
    const warnings=[...audit.warnings];
-   if(pageErrors.length)blocking.push({kind:'page-errors',errors:pageErrors});
-   if(consoleErrors.length)blocking.push({kind:'console-errors',errors:consoleErrors});
-   if(blockedResources.length)blocking.push({kind:'blocked-external-resources',resources:blockedResources});
    if(lowContrast.length){
     const item={kind:'low-contrast',count:lowContrast.length,samples:lowContrast.slice(0,8).map(x=>({tag:x.tag,text:x.text.slice(0,60),ratio:Number(x.ratio.toFixed(2)),threshold:x.threshold}))};
     if(strictContrast)blocking.push(item);
@@ -192,6 +198,54 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
     fullSha=hash(fullPng);
    }
 
+   // Multi-tab sweep on primary desktop viewport so hidden tabs' SVG overlaps, overflows, and errors cannot slip past QA
+   const tabReports=[];
+   if(checkTabs&&(vp.id==='desktop'||vpIdx===0)){
+    const tabSelector='nav button, [role="tab"]';
+    const tabMeta=await page.evaluate(sel=>{
+     return [...document.querySelectorAll(sel)].map((el,index)=>{
+      const r=el.getBoundingClientRect();
+      const cs=getComputedStyle(el);
+      const visible=r.width>0&&r.height>0&&cs.visibility==='visible'&&cs.display!=='none'&&!el.disabled;
+      const active=el.getAttribute('aria-selected')==='true'||el.getAttribute('aria-pressed')==='true'||el.classList.contains('on')||el.classList.contains('active')||el.classList.contains('is-active');
+      return {index,label:(el.textContent||'').trim().slice(0,40),visible,active};
+     }).filter(t=>t.visible&&t.label);
+    },tabSelector);
+    if(tabMeta.length>1){
+     const seen=new Set();
+     for(const tm of tabMeta.slice(0,8)){
+      if(tm.active||seen.has(tm.label))continue;
+      seen.add(tm.label);
+      try{
+       await page.locator(tabSelector).nth(tm.index).click({timeout:3000});
+       await page.waitForTimeout(350);
+       const hasVisibleIframe=await page.evaluate(()=>[...document.querySelectorAll('iframe')].some(f=>{const r=f.getBoundingClientRect();return r.width>40&&r.height>40&&r.left>=0&&r.left<innerWidth;}));
+       if(hasVisibleIframe)await page.waitForTimeout(900);
+       const tAudit=await page.evaluate(domAudit);
+       const tBlocking=tAudit.blocking.map(b=>({...b,tab:tm.label}));
+       const tWarnings=tAudit.warnings.map(w=>({...w,tab:tm.label}));
+       blocking.push(...tBlocking);
+       for(const w of tWarnings){if(w.kind!=='tiny-text'&&w.kind!=='non-tabular-numerals')warnings.push(w);}
+       const tabFile=join(outDir,`${vp.id}-tab-${tm.index}.png`);
+       let tabShot=null;
+       if(tAudit.metrics.scrollHeight<=16000){
+        const png=await page.screenshot({fullPage:true,animations:'disabled',caret:'hide',timeout:5000});
+        await writeFile(tabFile,png);
+        tabShot={path:tabFile,sha256:hash(png)};
+       }
+       tabReports.push({index:tm.index,label:tm.label,status:tBlocking.length===0?'pass':'fail',blockingCount:tBlocking.length,svgCount:tAudit.metrics.svgCount,screenshot:tabShot});
+      }catch(err){
+       blocking.push({kind:'tab-switch-error',tab:tm.label,message:String(err.message??err).slice(0,240)});
+       tabReports.push({index:tm.index,label:tm.label,status:'fail',blockingCount:1,svgCount:0,screenshot:null});
+      }
+     }
+    }
+   }
+
+   if(pageErrors.length)blocking.push({kind:'page-errors',errors:pageErrors});
+   if(consoleErrors.length)blocking.push({kind:'console-errors',errors:consoleErrors});
+   if(blockedResources.length)blocking.push({kind:'blocked-external-resources',resources:blockedResources});
+
    results.push({
     viewport:vp,
     status:blocking.length===0?'pass':'fail',
@@ -199,6 +253,7 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
     warnings,
     contrastCounts:contrast.counts,
     metrics:audit.metrics,
+    tabs:tabReports,
     screenshots:{fold:{path:foldFile,sha256:hash(foldPng)},full:fullSha?{path:fullFile,sha256:fullSha}:null}
    });
    await context.close();
@@ -234,6 +289,9 @@ function formatSummary(report){
   for(const b of vp.blocking)lines.push(`    BLOCK: ${b.kind} ${JSON.stringify(b)}`);
   for(const w of vp.warnings)lines.push(`    WARN:  ${w.kind} ${JSON.stringify(w)}`);
   lines.push(`    SHOTS: ${vp.screenshots.fold.path}${vp.screenshots.full?' | '+vp.screenshots.full.path:''}`);
+  if(vp.tabs?.length){
+   lines.push(`    TABS (${vp.tabs.length} audited): ${vp.tabs.map(t=>`${t.label}[${t.status.toUpperCase()}]`).join(', ')}`);
+  }
  }
  return lines.join('\n');
 }
@@ -242,7 +300,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
   const opts=parseArgs(process.argv.slice(2));
   if(opts.help||!opts.file){
-   console.log('Usage: node scripts/check-report.mjs <report.html> [--out <dir>] [--viewports desktop=1440x900,mobile=390x844] [--allow-network] [--strict-contrast] [--json]');
+   console.log('Usage: node scripts/check-report.mjs <report.html> [--out <dir>] [--viewports desktop=1440x900,mobile=390x844] [--allow-network] [--strict-contrast] [--no-tabs] [--json]');
    process.exit(opts.help?0:1);
   }
   const report=await checkReport(opts.file,opts);

@@ -28,10 +28,20 @@ Use `references/metaphor-craft.md` (backed by `repo:docs/foundations/metaphor-vi
 3. Probe image-generation capability first (native image tool or `node scripts/generate-metaphor-plate.mjs --probe`). Whenever available, prefer **Track B**: **Track B1** (orthographic zero-text fault plate edited into a pixel-locked repaired counterpart plate, calibrated with `node scripts/calibrate-metaphor-plates.mjs`, composited per-component on `<canvas>`) for discrete states, or **Track B2** (one orthographic zero-text empty-glass clean plate matching light or dark host palette + live dynamic `<canvas>` liquid/actuator fills inside measured glass cavities) for continuous slider simulators. **Never silently degrade to Track A**: fall back to Track A only when no image tool/API key is available (or pure code / dynamic N is requested), explicitly warn the user that fidelity will be lower than Track B, provide the `~/.config/infograph/env` setup command (`GEMINI_API_KEY` / `OPENAI_API_KEY`), and enforce deep charcoal/bronze frames (`>= 4.5:1` vs light paper) + saturated jewel fluid fills.
 4. Run `node scripts/check-metaphor.mjs <artifact.html>` and inspect rendered screenshots across desktop/mobile and light/dark host themes before handoff.
 
+## Six-Dimensional Aesthetic Foundations (Load by Design Decision)
+
+This skill encodes a full multi-dimensional grammar of visual craft — **not** only charts or metaphors. Consult `references/visual-design.md` (and `references/context-guide.md` for indexed retrieval) and load the compact foundation modules matching the decisions your artifact requires:
+- **Color**: `visual-intelligence/color-foundations.md` (semantic polarity, restrained accent hierarchy, contrast & CVD safety)
+- **Typography**: `visual-intelligence/typography-foundations.md` (editorial scale, CJK/Latin pairing, tabular numerals, hierarchy)
+- **Layout & Composition**: `visual-intelligence/composition-fundamentals.md` (spatial spine, breathing room, visual weight, responsive reflow)
+- **Material & Surface**: `visual-intelligence/material-foundations.md` (paper/stone/metal/glass coherence, depth without muddy soup)
+- **Motion & Interaction**: `visual-intelligence/motion-foundations.md` + `references/contextual-focus.md` (meaningful state transitions, reduced-motion, task-led inspection)
+- **Representation & Narrative**: `visual-intelligence/representation-foundations.md` + `repo:skills/narrative-design/SKILL.md` (encoding-to-question fit, cognitive progression)
+
 ## Escalation & Revision Routes
 
 - **Revising an existing dashboard/HTML**: load `references/reconstruction-entry.md` FIRST to recover business intent, preserve semantic assets, and avoid cosmetic-only drift.
-- **Enterprise multi-page refactors, formal SHA-bound CLI runs (`Route B`), or `QD01–QD05` specialist compilers**: load `references/enterprise-routes.md` and `references/context-guide.md` (`references/modes.md` only when deeper domain routing is needed).
+- **Enterprise multi-page refactors, formal SHA-bound CLI runs (`Route B`), or `QD01–QD05` specialist compilers**: load `references/enterprise-routes.md` (`references/modes.md` only when deeper domain routing is needed).
 
 ## Invariant Guardrails
 

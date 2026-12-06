@@ -4,14 +4,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { probeImageProviders, generateMetaphorPlate } from './generate-metaphor-plate.mjs';
 
-// 1. Probe with no keys -> available: false, recommends Track-A-Procedural
+// 1. Probe with no keys -> available: false, recommends Track-A-Procedural + explicit degradation notice & setup hint
 const none = probeImageProviders({});
 assert.equal(none.available, false);
 assert.equal(none.recommendedTrack, 'Track-A-Procedural');
+assert.ok(typeof none.degradationNotice === 'string' && none.degradationNotice.includes('Track A'));
+assert.ok(typeof none.setupHint === 'string' && none.setupHint.includes('~/.config/infograph/env'));
 
-// 2. Probe with GEMINI_API_KEY -> selects gemini-image, supportsEdit: true, never leaks key
+// 2. Probe with GEMINI_API_KEY -> selects gemini-image, supportsEdit: true, no degradation notice, never leaks key
 const gem = probeImageProviders({ GEMINI_API_KEY: 'secret-test-key' });
 assert.equal(gem.available, true);
+assert.equal(gem.degradationNotice, null);
+assert.equal(gem.setupHint, null);
 assert.equal(gem.selectedProvider, 'gemini-image');
 assert.equal(gem.supportsEdit, true);
 assert.equal(gem.recommendedTrack, 'Track-B-CleanPlate');

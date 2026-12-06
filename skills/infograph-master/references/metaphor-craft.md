@@ -16,7 +16,7 @@ Before writing any SVG, probe image-generation capability in 2 seconds:
    node scripts/generate-metaphor-plate.mjs --probe
    ```
    - If `"available": true` (e.g. `GEMINI_API_KEY` or `OPENAI_API_KEY` configured), **use Track B** via `node scripts/generate-metaphor-plate.mjs --prompt ... --out plate1.png` and `--edit plate1.png --prompt ... --out plate2.png`.
-   - Fall back to **Track A** only if neither native image tools nor `--probe` are available (or the user explicitly requests pure code / dynamic N).
+   - **No Silent Degradation**: Fall back to **Track A** only if neither native image tools nor `--probe` are available (or the user explicitly asks for pure code / dynamic N). Whenever degrading to Track A due to missing image generation, you **MUST** explicitly inform the user that no image-generation model was detected (so visual realism/material fidelity will be lower than Track B) and surface the quick setup snippet (`mkdir -p ~/.config/infograph && printf 'GEMINI_API_KEY="<key>"\n' > ~/.config/infograph/env && chmod 600 ~/.config/infograph/env` using a key from `https://aistudio.google.com/apikey`, or `OPENAI_API_KEY`).
 
 ### Fill-in-the-Blanks Orthographic Clean-Plate Prompt Skeletons (for Track B)
 - **Dark Studio Industrial Cutaway** *(standalone executive briefs / obsidian stages)*:

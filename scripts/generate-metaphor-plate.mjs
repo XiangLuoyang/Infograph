@@ -72,6 +72,12 @@ export function probeImageProviders(env = process.env, { loadFallback = false, e
     model,
     supportsEdit: Boolean(selectedProvider),
     recommendedTrack: selectedProvider ? 'Track-B-CleanPlate' : 'Track-A-Procedural',
+    degradationNotice: selectedProvider
+      ? null
+      : 'No image-generation API key detected. Falling back to Track A (procedural 2D SVG cutaway), whose material/lighting fidelity will be lower than Track B photorealistic clean-plate compositing.',
+    setupHint: selectedProvider
+      ? null
+      : 'Unlock Track B across all models/tools by saving GEMINI_API_KEY (from https://aistudio.google.com/apikey) or OPENAI_API_KEY to ~/.config/infograph/env (chmod 600) or exporting it in your shell, then re-run --probe.',
     providers: {
       'gemini-image': {
         configured: hasGemini,

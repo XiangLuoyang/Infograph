@@ -17,9 +17,9 @@ Use `references/standard-reporting.md` for business dashboards, KPI briefs, anal
 
 **Route A2 — Flowcharts, Swimlanes & System Architecture Diagrams:**
 Use `references/flowchart-craft.md` (backed by `repo:docs/foundations/flowchart-aesthetic-grammar.md`) for process flows, cross-functional swimlanes, decision trees, or technical architecture diagrams:
-1. Author semantic `ProcessIR` JSON first (`lanes`, `zones`, differentiated node types, weighted edge roles, explicit `"role": "return"` for feedback loops).
+1. Author semantic `ProcessIR` JSON first (`lanes`, `zones`, differentiated node types, weighted edge roles, explicit `"role": "return"` for feedback loops, unique node titles, optional `meta.kpis` / `meta.rules`).
 2. Select any of the **10 unified Iconic Visual Worlds** (`nature-plate`, `ft-editorial`, `tufte-unigrid`, `feltron-nocturne`, `imhof-atlas`, `pandemic-ledger`, `scmp-cutaway`, `data-humanism`, `beck-transit`, `braun-instrument` — or legacy IDs `editorial-print`, `linear-obsidian`, `vercel-alabaster`, `swiss-blueprint`, `vignelli-transit`) so the flowchart inherits the exact same palette, typography, and surface grammar as the host report — never uniform corporate blue boxes or rainbow swimlanes.
-3. Compile and verify geometry/taste gates with `node scripts/check-flowchart.mjs <process-ir.json> --theme <id> --svg <out.svg>` (0 node overlaps, 0 edge-node piercings, 0 label collisions) before embedding or handing off.
+3. Compile and verify geometry/taste/proportion gates with `node scripts/check-flowchart.mjs <process-ir.json> --theme <id> --direction auto --html <out.html>` (single-source-of-truth interactive HTML with auto-computed KPIs, theme-synced legend, and native mobile Step-Flow view — or `--embed --svg <out.svg>` when embedding into a larger report). Never ship ultra-wide `> 2400px` horizontal ribbons when `--direction down` fits cleanly on desktop; resolve `0` hard failures and verify desktop/mobile screenshots with `node scripts/check-report.mjs`.
 
 **Route A3 — Visual Metaphor Craft (Abstract Business/System Mechanisms):**
 Use `references/metaphor-craft.md` (backed by `repo:docs/foundations/metaphor-visual-craft.md`) alongside `visual-metaphor-intelligence/GUIDE.md` (P1–P3) whenever explaining an abstract mechanism via physical analogy:

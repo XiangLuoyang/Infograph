@@ -163,6 +163,45 @@ function domAudit(){
  if(tinyTextCount>0)warnings.push({kind:'tiny-text',count:tinyTextCount,message:'Visible text smaller than 10.5px may hurt projection/mobile legibility'});
  if(nonTabularNumeric>0)warnings.push({kind:'non-tabular-numerals',count:nonTabularNumeric,message:'Consider font-variant-numeric: tabular-nums on KPI/table numbers'});
 
+ // Flowchart-specific QA checks: duplicate legend, mobile unreadable ultra-wide scroll trap, and desktop wide-scroll advisory
+ const fcSvgs=svgs.filter(svg=>svg.classList.contains('fc-svg')||svg.querySelectorAll('.fc-node,[data-node-id]').length>=4);
+ if(fcSvgs.length>0){
+  const hasVisibleExternalLegend=[...document.querySelectorAll('.legend-card,[aria-label*="图例"],[aria-label*="legend" i]')].some(el=>{
+   if(el.closest('svg'))return false;
+   const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+   return r.width>20&&r.height>10&&cs.display!=='none'&&cs.visibility==='visible'&&Number(cs.opacity)>0;
+  });
+  for(const svg of fcSvgs){
+   const fcLegend=svg.querySelector('.fc-legend');
+   if(fcLegend&&hasVisibleExternalLegend){
+    const lr=fcLegend.getBoundingClientRect();
+    if(lr.width>10&&lr.height>5){
+     warnings.push({kind:'duplicate-flowchart-legend',id:svg.id||'fc-svg',message:'Both SVG built-in .fc-legend and external HTML legend are visible; compile with --embed or --no-legend to keep a single source of truth.'});
+    }
+   }
+   const sr=svg.getBoundingClientRect();
+   let scroller=svg.parentElement;
+   while(scroller&&scroller!==document.body){
+    const scs=getComputedStyle(scroller);
+    if(/(auto|scroll)/.test(scs.overflowX)&&scroller.scrollWidth>scroller.clientWidth+20)break;
+    scroller=scroller.parentElement;
+   }
+   const containerRect=(scroller&&scroller!==document.body)?scroller.getBoundingClientRect():{left:0,right:innerWidth,width:innerWidth};
+   if(innerWidth<=500&&sr.width>containerRect.width*2.2){
+    const fcNodes=[...svg.querySelectorAll('.fc-node,[data-node-id]')];
+    const visibleNodes=fcNodes.filter(n=>{
+     const nr=n.getBoundingClientRect();
+     return nr.width>0&&nr.height>0&&nr.right>containerRect.left+8&&nr.left<containerRect.right-8;
+    }).length;
+    if(visibleNodes<2){
+     warnings.push({kind:'mobile-unreadable-wide-svg',id:svg.id||'fc-svg',svgWidth:Math.round(sr.width),containerWidth:Math.round(containerRect.width),visibleNodes,totalNodes:fcNodes.length,message:`Mobile viewport shows only ${visibleNodes}/${fcNodes.length} flowchart nodes inside a ${Math.round(sr.width)}px-wide scrollable SVG; use direction="DOWN" or a mobile Step-Flow view (check-flowchart.mjs --html).`});
+    }
+   }else if(innerWidth>800&&sr.width>containerRect.width*1.8){
+    warnings.push({kind:'wide-scrollable-svg',id:svg.id||'fc-svg',svgWidth:Math.round(sr.width),containerWidth:Math.round(containerRect.width),message:`Flowchart SVG (${Math.round(sr.width)}px) exceeds container (${Math.round(containerRect.width)}px) by ${(sr.width/Math.max(1,containerRect.width)).toFixed(1)}x; prefer direction="DOWN" or inspect mid/end scroll slices.`});
+   }
+  }
+ }
+
  return {blocking,warnings,metrics:{textLength:textLen,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,svgCount:svgs.length}};
 }
 
@@ -247,6 +286,43 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
     fullSha=hash(fullPng);
    }
 
+   // Capture mid/end horizontal scroll slices if a wide flowchart SVG is inside a scrollable desktop container
+   const sliceShots=[];
+   if(vp.id==='desktop'||vpIdx===0){
+    const scrollInfo=await page.evaluate(()=>{
+     const svgs=[...document.querySelectorAll('svg.fc-svg, svg')].filter(s=>s.classList.contains('fc-svg')||s.querySelectorAll('.fc-node,[data-node-id]').length>=4);
+     for(const svg of svgs){
+      let el=svg.parentElement;
+      while(el&&el!==document.body){
+       const cs=getComputedStyle(el);
+       if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth*1.5){
+        el.setAttribute('data-ig-qa-scroller','1');
+        return {maxScroll:el.scrollWidth-el.clientWidth};
+       }
+       el=el.parentElement;
+      }
+     }
+     return null;
+    });
+    if(scrollInfo&&scrollInfo.maxScroll>200){
+     for(const [label,ratio] of [['mid',0.5],['end',1]]){
+      await page.evaluate(r=>{
+       const el=document.querySelector('[data-ig-qa-scroller="1"]');
+       if(el){el.scrollIntoView({block:'center'});el.scrollLeft=Math.round((el.scrollWidth-el.clientWidth)*r);}
+      },ratio);
+      await page.waitForTimeout(120);
+      const sliceFile=join(outDir,`${vp.id}-svg-${label}.png`);
+      const spng=await page.screenshot({fullPage:false,animations:'disabled',caret:'hide',timeout:5000});
+      await writeFile(sliceFile,spng);
+      sliceShots.push({label,path:sliceFile,sha256:hash(spng)});
+     }
+     await page.evaluate(()=>{
+      const el=document.querySelector('[data-ig-qa-scroller="1"]');
+      if(el){el.scrollLeft=0;el.removeAttribute('data-ig-qa-scroller');}
+     });
+    }
+   }
+
    // Multi-tab sweep on primary desktop viewport so hidden tabs' SVG overlaps, overflows, and errors cannot slip past QA
    const tabReports=[];
    if(checkTabs&&(vp.id==='desktop'||vpIdx===0)){
@@ -303,7 +379,7 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
     contrastCounts:contrast.counts,
     metrics:audit.metrics,
     tabs:tabReports,
-    screenshots:{fold:{path:foldFile,sha256:hash(foldPng)},full:fullSha?{path:fullFile,sha256:fullSha}:null}
+    screenshots:{fold:{path:foldFile,sha256:hash(foldPng)},full:fullSha?{path:fullFile,sha256:fullSha}:null,slices:sliceShots}
    });
    await context.close();
   }

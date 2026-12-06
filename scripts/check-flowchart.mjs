@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileFlowchart, buildFlowchartThemesFromWorlds } from '../skills/infograph-master/visual-intelligence/flowchart-compiler.mjs';
+import { renderFlowchartHtml } from '../skills/infograph-master/visual-intelligence/flowchart-shell.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const viDir = resolve(root, 'skills/infograph-master/visual-intelligence');
@@ -44,12 +45,32 @@ async function buildStandaloneStudio() {
 }
 
 function parseArgs(argv) {
-  const opts = { file: null, preset: null, theme: 'editorial-print', svgOut: null, json: false, buildStudio: false, help: false };
+  const opts = {
+    file: null,
+    preset: null,
+    theme: 'editorial-print',
+    direction: null,
+    compact: false,
+    embed: false,
+    header: undefined,
+    legend: undefined,
+    svgOut: null,
+    htmlOut: null,
+    json: false,
+    buildStudio: false,
+    help: false
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--preset' && argv[i + 1]) { opts.preset = argv[++i]; continue; }
     if (a === '--theme' && argv[i + 1]) { opts.theme = argv[++i]; continue; }
+    if (a === '--direction' && argv[i + 1]) { opts.direction = argv[++i]; continue; }
+    if (a === '--compact') { opts.compact = true; continue; }
+    if (a === '--embed') { opts.embed = true; continue; }
+    if (a === '--no-header') { opts.header = false; continue; }
+    if (a === '--no-legend') { opts.legend = false; continue; }
     if (a === '--svg' && argv[i + 1]) { opts.svgOut = resolve(argv[++i]); continue; }
+    if (a === '--html' && argv[i + 1]) { opts.htmlOut = resolve(argv[++i]); continue; }
     if (a === '--json') { opts.json = true; continue; }
     if (a === '--build-studio') { opts.buildStudio = true; continue; }
     if (a === '--help' || a === '-h') { opts.help = true; continue; }
@@ -63,8 +84,8 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(`Usage:
-  node scripts/check-flowchart.mjs <process-ir.json> [--theme <id>] [--svg <out.svg>] [--json]
-  node scripts/check-flowchart.mjs --preset <channel-governance|agent-orchestration|editorial-newsroom|clinical-triage> [--theme <id>] [--svg <out.svg>]
+  node scripts/check-flowchart.mjs <process-ir.json> [--theme <id>] [--direction <right|down|auto>] [--compact] [--embed|--no-header|--no-legend] [--svg <out.svg>] [--html <out.html>] [--json]
+  node scripts/check-flowchart.mjs --preset <channel-governance|agent-orchestration|editorial-newsroom|clinical-triage> [--theme <id>] [--direction <right|down|auto>] [--svg <out.svg>] [--html <out.html>]
   node scripts/check-flowchart.mjs --build-studio`);
     return;
   }
@@ -93,29 +114,52 @@ async function main() {
     throw new Error('Provide a ProcessIR JSON file, --preset <id>, or --build-studio. Use --help for details.');
   }
 
-  const compiled = compileFlowchart(ir, { theme: opts.theme, themes });
+  const compileOpts = {
+    theme: opts.theme,
+    themes,
+    direction: opts.direction ?? undefined,
+    compact: opts.compact,
+    embed: opts.embed,
+    header: opts.header,
+    legend: opts.legend
+  };
+  const compiled = compileFlowchart(ir, compileOpts);
   if (opts.svgOut) {
     await mkdir(dirname(opts.svgOut), { recursive: true });
     await writeFile(opts.svgOut, compiled.svg, 'utf8');
+  }
+  if (opts.htmlOut) {
+    const html = renderFlowchartHtml(ir, {
+      theme: opts.theme,
+      themes,
+      direction: opts.direction ?? 'AUTO',
+      compact: opts.compact
+    });
+    await mkdir(dirname(opts.htmlOut), { recursive: true });
+    await writeFile(opts.htmlOut, html, 'utf8');
   }
 
   const report = {
     id: compiled.meta.id,
     theme: compiled.theme.id,
+    direction: compiled.canvas.direction,
     canvas: { width: compiled.canvas.width, height: compiled.canvas.height },
     svgWritten: opts.svgOut || null,
+    htmlWritten: opts.htmlOut || null,
     audit: compiled.audit
   };
 
   if (opts.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log(`[flowchart-qa] ${report.id} (${report.theme}) -> ${report.canvas.width}x${report.canvas.height}`);
+    console.log(`[flowchart-qa] ${report.id} (${report.theme}, ${report.direction}) -> ${report.canvas.width}x${report.canvas.height}`);
     console.log(`  Hard Pass: ${report.audit.hardPass ? 'PASS' : 'FAIL'} | Taste Score: ${report.audit.tasteScore}/100`);
     const m = report.audit.metrics;
-    console.log(`  Nodes: ${m.nodeCount} | Edges: ${m.edgeCount} | Overlaps: ${m.nodeOverlaps} | Piercings: ${m.edgeNodePiercings} | Label Collisions: ${m.labelNodeOverlaps + m.labelLabelOverlaps} | Crossings: ${m.crossings} | Whitespace: ${Math.round(m.whitespaceRatio * 100)}%`);
+    console.log(`  Nodes: ${m.nodeCount} | Edges: ${m.edgeCount} | Overlaps: ${m.nodeOverlaps} | Piercings: ${m.edgeNodePiercings} | Label Collisions: ${m.labelNodeOverlaps + m.labelLabelOverlaps} | Label-Edge: ${m.labelEdgeOverlaps} | Drifted Decisions: ${m.driftedDecisionLabels} | Crossings: ${m.crossings} | FitFont: ${m.desktopFitFontSize}px | Whitespace: ${Math.round(m.whitespaceRatio * 100)}%`);
     for (const c of report.audit.critique) console.log(`  - ${c}`);
+    for (const w of report.audit.warnings || []) console.log(`  [WARN] ${w}`);
     if (opts.svgOut) console.log(`  SVG saved: ${opts.svgOut}`);
+    if (opts.htmlOut) console.log(`  HTML saved: ${opts.htmlOut}`);
   }
 
   if (!compiled.audit.hardPass) process.exitCode = 1;

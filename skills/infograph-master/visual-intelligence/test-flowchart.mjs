@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileFlowchart, validateProcessIR, buildFlowchartThemesFromWorlds } from './flowchart-compiler.mjs';
+import { renderFlowchartHtml } from './flowchart-shell.mjs';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const themes = JSON.parse(await readFile(resolve(dir, 'flowchart-themes.json'), 'utf8')).themes;
@@ -102,4 +103,56 @@ for (const wid of worldIds) {
   assert.ok(res.svg.includes(`fc-theme-${wid}`), `visual world ${wid} missing SVG class`);
 }
 
-console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + edge cases).`);
+// 6. Vertical swimlane layout (direction: DOWN), embed mode (no header/legend), transit decision polygon silhouette, and AUTO direction
+for (const pid of presetIds) {
+  const downRes = compileFlowchart(presets[pid], { theme: 'beck-transit', themes: unifiedThemes, direction: 'DOWN' });
+  assert.equal(downRes.canvas.direction, 'DOWN', `${pid} should resolve to DOWN`);
+  assert.equal(downRes.audit.hardPass, true, `${pid} DOWN failed hard gates: ${downRes.audit.hardFailures.join(', ')}`);
+  assert.equal(downRes.audit.metrics.nodeOverlaps, 0, `${pid} DOWN had node overlaps`);
+  assert.equal(downRes.audit.metrics.edgeNodePiercings, 0, `${pid} DOWN had edge piercings`);
+  assert.equal(downRes.audit.metrics.labelNodeOverlaps, 0, `${pid} DOWN had label-node overlaps`);
+  assert.equal(downRes.audit.metrics.labelLabelOverlaps, 0, `${pid} DOWN had label-label overlaps`);
+  assert.equal(downRes.audit.metrics.viewBoxOverflow, false, `${pid} DOWN overflowed viewBox`);
+  assert.equal(downRes.audit.metrics.perimeterReturnCompliant, true, `${pid} DOWN return loop not on perimeter`);
+  if (presets[pid].nodes.some(n => n.type === 'decision' || n.type === 'gateway')) {
+    assert.ok(downRes.svg.includes('<polygon class="fc-shape"'), `${pid} beck-transit decision should use chamfered polygon silhouette`);
+  }
+}
+
+const embedRes = compileFlowchart(presets['channel-governance'], { theme: 'beck-transit', themes: unifiedThemes, embed: true });
+assert.equal(embedRes.svg.includes('class="fc-header"'), false, 'embed mode must omit fc-header');
+assert.equal(embedRes.svg.includes('class="fc-legend"'), false, 'embed mode must omit fc-legend');
+
+// 7. AUTO direction switches long cross-functional flows to DOWN & detects ultra-wide ribbon warnings when forced RIGHT
+const longFlowIR = {
+  meta: { id: 'long-flow', title: 'Long Cross-Functional Flow', direction: 'AUTO' },
+  lanes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }, { id: 'd', label: 'D' }],
+  nodes: Array.from({ length: 10 }, (_, i) => ({
+    id: `n${i}`,
+    type: i === 0 ? 'start' : (i === 9 ? 'end' : (i % 3 === 0 ? 'decision' : 'step')),
+    lane: ['a', 'b', 'c', 'd'][i % 4],
+    stage: i,
+    label: `阶段节点 ${i}`
+  })),
+  edges: [
+    ...Array.from({ length: 9 }, (_, i) => ({ id: `e${i}`, source: `n${i}`, target: `n${i + 1}`, role: i % 3 === 0 ? 'branch' : 'primary', label: i % 3 === 0 ? '分支条件' : undefined })),
+    { id: 'eret', source: 'n7', target: 'n2', role: 'return', label: '回退重试' }
+  ]
+};
+const autoRes = compileFlowchart(longFlowIR, { theme: 'beck-transit', themes: unifiedThemes });
+assert.equal(autoRes.canvas.direction, 'DOWN', 'AUTO should choose DOWN for 10-stage 4-lane flow');
+assert.equal(autoRes.audit.hardPass, true, `longFlow AUTO failed: ${autoRes.audit.hardFailures.join(', ')}`);
+assert.equal(autoRes.audit.metrics.driftedDecisionLabels, 0, 'decision labels should stay anchored near source gate');
+
+const forcedRightRes = compileFlowchart(longFlowIR, { theme: 'beck-transit', themes: unifiedThemes, direction: 'RIGHT' });
+assert.ok(forcedRightRes.audit.warnings.some(w => w.startsWith('ultra-wide-canvas')), 'forced wide RIGHT flow should emit ultra-wide-canvas warning');
+
+// 8. Single-source-of-truth interactive HTML shell generation (auto counts, no duplicate legend, mobile step-flow)
+const htmlOut = renderFlowchartHtml(longFlowIR, { theme: 'beck-transit', themes: unifiedThemes, direction: 'AUTO' });
+const embeddedSvgMatch = htmlOut.match(/<svg id="flow-svg"[\s\S]*?<\/svg>/);
+assert.ok(embeddedSvgMatch, 'HTML shell missing embedded flow-svg');
+assert.ok(htmlOut.includes('id="step-flow"'), 'HTML shell missing mobile step-flow view');
+assert.equal(embeddedSvgMatch[0].includes('class="fc-legend"'), false, 'HTML shell embedded SVG must not duplicate legend');
+assert.ok(htmlOut.includes('4 / 2'), 'HTML shell should auto-compute exact roles/gates (4 roles / 2 decisions)');
+
+console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + DOWN/AUTO/embed/shell + edge cases).`);

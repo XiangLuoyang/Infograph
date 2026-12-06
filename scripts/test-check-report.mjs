@@ -76,7 +76,33 @@ try{
  assert.equal(realReport.viewports.length,2);
  assert.ok(existsSync(realReport.viewports[0].screenshots.fold.path));
 
- console.log('PASS: check-report standalone browser QA tests (clean, defects, contrast, real dashboard)');
+ // 5. Flowchart-specific QA checks: duplicate legend + mobile unreadable wide scrollable SVG
+ const badFlowHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+  *{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:14px/1.5 system-ui,sans-serif}
+  .wrap{width:100%;overflow-x:auto}
+ </style></head><body><main>
+  <h1>Wide Flowchart Fixture</h1>
+  <div class="wrap">
+   <svg class="fc-svg" width="3200" height="400" viewBox="0 0 3200 400">
+    <g class="fc-node" data-node-id="n1"><rect x="40" y="40" width="120" height="44" fill="#111"/><text x="100" y="66" fill="#fff" font-size="13">Start</text></g>
+    <g class="fc-node" data-node-id="n2"><rect x="900" y="40" width="120" height="44" fill="#eee"/><text x="960" y="66" fill="#111" font-size="13">Step 2</text></g>
+    <g class="fc-node" data-node-id="n3"><rect x="1800" y="40" width="120" height="44" fill="#eee"/><text x="1860" y="66" fill="#111" font-size="13">Step 3</text></g>
+    <g class="fc-node" data-node-id="n4"><rect x="2700" y="40" width="120" height="44" fill="#eee"/><text x="2760" y="66" fill="#111" font-size="13">End</text></g>
+    <g class="fc-legend"><text x="40" y="380" font-size="12" fill="#333">Built-in Legend</text></g>
+   </svg>
+  </div>
+  <section class="legend-card" aria-label="图例">Duplicate HTML Legend</section>
+ </main></body></html>`;
+ const badFlowFile=join(temp,'bad-flow.html'),badFlowOut=join(temp,'bad-flow-out');
+ writeFileSync(badFlowFile,badFlowHtml);
+ const badFlow=run([badFlowFile,'--out',badFlowOut],true);
+ const flowWarnKinds=new Set(badFlow.viewports.flatMap(v=>v.warnings.map(w=>w.kind)));
+ assert.ok(flowWarnKinds.has('duplicate-flowchart-legend'),'expected duplicate-flowchart-legend warning');
+ assert.ok(flowWarnKinds.has('mobile-unreadable-wide-svg'),'expected mobile-unreadable-wide-svg warning');
+ assert.ok(flowWarnKinds.has('wide-scrollable-svg'),'expected desktop wide-scrollable-svg warning');
+ assert.ok((badFlow.viewports[0].screenshots.slices||[]).length===2,'expected desktop mid/end scroll slices for wide flowchart SVG');
+
+ console.log('PASS: check-report standalone browser QA tests (clean, defects, contrast, real dashboard, flowchart QA)');
 }finally{
  rmSync(temp,{recursive:true,force:true});
 }

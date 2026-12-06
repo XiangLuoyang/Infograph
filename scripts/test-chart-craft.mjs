@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { renderChart } from '../skills/infograph-master/visual-intelligence/chart-craft.mjs';
+import { buildShowcaseHTML } from './render-chart.mjs';
+import { loadReportThemePack } from './theme-pack.mjs';
 
 // 1. direct-bar with benchmark
 const bar = renderChart('direct-bar', {
@@ -57,4 +59,11 @@ const hm = renderChart('heat-matrix', {
 });
 assert.ok(hm.includes('#ffffff') && hm.includes('#141a21'), 'Heat matrix should switch ink for WCAG contrast');
 
-console.log('test-chart-craft: PASS (5 chart types + extreme-ratio split + WCAG ink switch)');
+// 6. All 10 unified Iconic Visual Worlds render cleanly through buildShowcaseHTML
+const pack = await loadReportThemePack();
+for (const wid of Object.keys(pack.themes)) {
+  const html = await buildShowcaseHTML(wid);
+  assert.ok(html.includes(`data-ig-theme="${wid}"`), `Chart showcase missing theme ${wid}`);
+}
+
+console.log(`test-chart-craft: PASS (5 chart types + extreme-ratio split + WCAG ink switch + ${Object.keys(pack.themes).length} visual worlds)`);

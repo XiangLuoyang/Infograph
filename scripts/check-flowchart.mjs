@@ -3,14 +3,15 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compileFlowchart } from '../skills/infograph-master/visual-intelligence/flowchart-compiler.mjs';
+import { compileFlowchart, buildFlowchartThemesFromWorlds } from '../skills/infograph-master/visual-intelligence/flowchart-compiler.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const viDir = resolve(root, 'skills/infograph-master/visual-intelligence');
 
 async function loadThemes() {
-  const raw = await readFile(resolve(viDir, 'flowchart-themes.json'), 'utf8');
-  return JSON.parse(raw).themes;
+  const legacy = JSON.parse(await readFile(resolve(viDir, 'flowchart-themes.json'), 'utf8')).themes;
+  const worlds = JSON.parse(await readFile(resolve(viDir, 'report-themes.json'), 'utf8'));
+  return buildFlowchartThemesFromWorlds(worlds, legacy);
 }
 
 async function loadPresets() {

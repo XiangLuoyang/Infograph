@@ -87,7 +87,18 @@ try {
   );
   assert.ok(calls[2].url.startsWith('https://aiplatform.googleapis.com/v1/publishers/google/models/'));
 
-  console.log('test-generate-metaphor-plate: PASS (6/6 checks)');
+  // 6. Unified Visual World (--world) injects studio, backdrop, lighting & material direction cleanly
+  const out4 = join(dir, 'plate4.png');
+  const r4 = await generateMetaphorPlate(
+    { prompt: 'Channel manifold cutaway', world: 'scmp-cutaway', out: out4, aspect: '16:9' },
+    { GEMINI_API_KEY: 'dummy-key' },
+    mockFetch
+  );
+  assert.equal(r4.visualWorld, 'scmp-cutaway');
+  const sentPrompt = calls[3].body.contents[0].parts[0].text;
+  assert.ok(sentPrompt.includes('scmp-cutaway') && sentPrompt.includes('#F4F1EA') && sentPrompt.includes('zero embedded text'));
+
+  console.log('test-generate-metaphor-plate: PASS (7/7 checks)');
 } finally {
   await rm(dir, { recursive: true, force: true });
 }

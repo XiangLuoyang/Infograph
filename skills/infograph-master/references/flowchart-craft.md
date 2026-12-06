@@ -9,9 +9,9 @@ Separate **topology semantics** from **visual rendering**:
 2. Explicitly mark every rejection, retry, or escalation loop with `"role": "return"` so the router elevates it onto a **perimeter highway** instead of piercing the core flow.
 3. Compile via the repository's deterministic engine (`visual-intelligence/flowchart-compiler.mjs` or `node scripts/check-flowchart.mjs <ir.json> --theme <id> --svg <out.svg>`) before embedding into HTML or reports.
 
-## 2. Select One Intentional Visual Lineage (Never Default Corporate Blue Boxes)
+## 2. Select One Intentional Visual Lineage (Unified with 10 Iconic Visual Worlds)
 
-Choose the style that matches domain tone and reader task (see `visual-intelligence/flowchart-themes.json`):
+`check-flowchart.mjs` and `buildFlowchartThemesFromWorlds()` natively accept **any of the 10 unified Iconic Visual Worlds** from `visual-intelligence/report-themes.json` (`nature-plate`, `ft-editorial`, `tufte-unigrid`, `feltron-nocturne`, `imhof-atlas`, `pandemic-ledger`, `scmp-cutaway`, `data-humanism`, `beck-transit`, `braun-instrument`) so flowcharts share the exact canvas, typography, surface pattern, and semantic palette of the surrounding report and charts — as well as the 5 standalone legacy flowchart themes in `visual-intelligence/flowchart-themes.json`:
 - **`editorial-print`** — Warm archival paper (`#F6F2EA`), serif headlines, top ink rules, single vermilion focal accent. Best for executive briefings and strategic/narrative stages.
 - **`linear-obsidian`** — Quiet obsidian dark (`#0B0E14`), 1px hairline surfaces, subtle dot matrix, luminous focal path. Best for AI agent pipelines, event-driven & platform architectures.
 - **`vercel-alabaster`** — Pure crisp light (`#FAFAFB`), monochrome precision, inverted ink milestones. Best for product mechanics and modern technical docs.

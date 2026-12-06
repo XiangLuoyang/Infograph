@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compileFlowchart, validateProcessIR } from './flowchart-compiler.mjs';
+import { compileFlowchart, validateProcessIR, buildFlowchartThemesFromWorlds } from './flowchart-compiler.mjs';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const themes = JSON.parse(await readFile(resolve(dir, 'flowchart-themes.json'), 'utf8')).themes;
+const reportThemePack = JSON.parse(await readFile(resolve(dir, 'report-themes.json'), 'utf8'));
+const unifiedThemes = buildFlowchartThemesFromWorlds(reportThemePack, themes);
 const presets = JSON.parse(await readFile(resolve(dir, 'flowchart-presets.json'), 'utf8')).presets;
 
 // 1. Validation rejects malformed inputs cleanly
@@ -88,4 +90,16 @@ const boxyRes = compileFlowchart(boxyIR, { theme: 'vercel-alabaster', themes });
 assert.equal(boxyRes.audit.hardPass, true);
 assert.ok(boxyRes.audit.critique.some(c => c.includes('Anti-Slop')), 'expected anti-slop uniform-box advisory');
 
-console.log(`flowchart-compiler tests passed (${compiledCount} preset x theme builds + edge cases).`);
+// 5. All 10 unified Iconic Visual Worlds compile cleanly via buildFlowchartThemesFromWorlds
+const worldIds = Object.keys(reportThemePack.themes);
+assert.equal(worldIds.length, 10, 'expected 10 unified visual worlds');
+for (const wid of worldIds) {
+  const res = compileFlowchart(presets['channel-governance'], { theme: wid, themes: unifiedThemes });
+  assert.equal(res.audit.hardPass, true, `visual world ${wid} failed hard gates: ${res.audit.hardFailures.join(', ')}`);
+  assert.equal(res.audit.metrics.nodeOverlaps, 0, `visual world ${wid} had node overlaps`);
+  assert.equal(res.audit.metrics.edgeNodePiercings, 0, `visual world ${wid} had edge piercings`);
+  assert.ok(res.audit.tasteScore >= 85, `visual world ${wid} taste score too low: ${res.audit.tasteScore}`);
+  assert.ok(res.svg.includes(`fc-theme-${wid}`), `visual world ${wid} missing SVG class`);
+}
+
+console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + edge cases).`);

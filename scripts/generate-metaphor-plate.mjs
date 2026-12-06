@@ -5,9 +5,11 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { loadReportThemePack, lookupTheme } from './theme-pack.mjs';
 
 const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash-image';
 const DEFAULT_OPENAI_MODEL = 'gpt-image-1';
@@ -101,6 +103,26 @@ function mimeFromPath(p) {
   return 'image/jpeg';
 }
 
+export async function resolveVisualWorldMetaphor(worldId) {
+  if (!worldId) return null;
+  const pack = await loadReportThemePack();
+  const world = lookupTheme(pack, worldId);
+  if (!world) {
+    throw new Error(`Unknown visual world "${worldId}". Available: ${Object.keys(pack.themes).join(', ')}`);
+  }
+  return world;
+}
+
+export function applyVisualWorldArtDirection(prompt, world, { isEdit = false } = {}) {
+  if (!world) return prompt;
+  const m = world.metaphor || {};
+  const c = world.colors || {};
+  const directive = isEdit
+    ? `[Visual World Material Consistency: ${world.id} | canvas=${c.canvas} | focal=${world.seriesFocal || c.accent} | materials=${m.materialLanguage || 'matte calibrated apparatus'} | STRICT: preserve exact camera angle, lighting direction, and silhouette; zero text or numbers.]`
+    : `[Visual World Art Direction: ${world.id} (${world.lineage}) | studio=${m.studio || world.trackBStudio} | backdrop=${c.canvas} | focal=${world.seriesFocal || c.accent} | lighting=${m.lighting || 'calibrated studio lighting'} | materials=${m.materialLanguage || 'precision physical apparatus'} | style=${m.promptFlavor || world.name} | STRICT: zero embedded text, zero labels, zero numbers, clean orthographic plate.]`;
+  return `${prompt.trim()}\n\n${directive}`;
+}
+
 function parseArgs(argv) {
   const opts = {
     probe: false,
@@ -109,6 +131,7 @@ function parseArgs(argv) {
     edit: null,
     out: null,
     aspect: '16:9',
+    world: null,
     provider: null,
     model: null,
     help: false
@@ -122,6 +145,7 @@ function parseArgs(argv) {
     if (a === '--edit' && argv[i + 1]) { opts.edit = argv[++i]; continue; }
     if (a === '--out' && argv[i + 1]) { opts.out = argv[++i]; continue; }
     if (a === '--aspect' && argv[i + 1]) { opts.aspect = argv[++i]; continue; }
+    if ((a === '--world' || a === '--theme') && argv[i + 1]) { opts.world = argv[++i]; continue; }
     if (a === '--provider' && argv[i + 1]) { opts.provider = argv[++i]; continue; }
     if (a === '--model' && argv[i + 1]) { opts.model = argv[++i]; continue; }
   }
@@ -130,12 +154,13 @@ function parseArgs(argv) {
 
 function usage() {
   console.log(`Usage:
-  node scripts/generate-metaphor-plate.mjs --probe
-  node scripts/generate-metaphor-plate.mjs --prompt "<brief>" --out <plate1.png> [--aspect 16:9]
-  node scripts/generate-metaphor-plate.mjs --edit <plate1.png> --prompt "<edit brief>" --out <plate2.png> [--aspect 16:9]
+  node scripts/generate-metaphor-plate.mjs --probe [--world <visual-world-id>]
+  node scripts/generate-metaphor-plate.mjs --prompt "<brief>" --out <plate1.png> [--world <visual-world-id>] [--aspect 16:9]
+  node scripts/generate-metaphor-plate.mjs --edit <plate1.png> --prompt "<edit brief>" --out <plate2.png> [--world <visual-world-id>] [--aspect 16:9]
 
 Options:
   --probe                  Check configured image-generation env vars without making API calls
+  --world / --theme <id>   Inject unified Visual World art direction (lighting, studio backdrop, materials) from report-themes.json
   --prompt <text>          Prompt text (or use --prompt-file <path>)
   --prompt-file <path>     Read prompt text from UTF-8 file
   --edit <image-path>      Source clean plate for pixel-locked image editing
@@ -288,11 +313,14 @@ export async function generateMetaphorPlate(opts, env = process.env, fetchImpl =
   if (!probe.available) {
     throw new Error('No image generation API key found in environment or ~/.config/infograph/env (set GEMINI_API_KEY or OPENAI_API_KEY).');
   }
-  const prompt = opts.promptFile
+  const rawPrompt = opts.promptFile
     ? (await readFile(resolve(opts.promptFile), 'utf8')).trim()
     : (opts.prompt || '').trim();
-  if (!prompt) throw new Error('Prompt is required (--prompt or --prompt-file).');
+  if (!rawPrompt) throw new Error('Prompt is required (--prompt or --prompt-file).');
   if (!opts.out) throw new Error('Output path is required (--out).');
+
+  const world = opts.world ? await resolveVisualWorldMetaphor(opts.world) : null;
+  const prompt = applyVisualWorldArtDirection(rawPrompt, world, { isEdit: Boolean(opts.edit) });
 
   const provider = probe.selectedProvider;
   const model = opts.model || probe.model;
@@ -324,6 +352,7 @@ export async function generateMetaphorPlate(opts, env = process.env, fetchImpl =
     ok: true,
     provider,
     model,
+    visualWorld: world?.id ?? null,
     mode: opts.edit ? 'edit' : 'generate',
     out: outAbs,
     mimeType: result.mimeType,
@@ -341,7 +370,18 @@ if (isCli) {
     process.exit(0);
   }
   if (opts.probe) {
-    console.log(JSON.stringify(probeImageProviders(process.env, { loadFallback: true }), null, 2));
+    const info = probeImageProviders(process.env, { loadFallback: true });
+    if (opts.world) {
+      const w = await resolveVisualWorldMetaphor(opts.world);
+      info.visualWorld = {
+        id: w.id,
+        name: w.name,
+        canvas: w.colors.canvas,
+        focal: w.seriesFocal || w.colors.accent,
+        metaphor: w.metaphor
+      };
+    }
+    console.log(JSON.stringify(info, null, 2));
     process.exit(0);
   }
   try {

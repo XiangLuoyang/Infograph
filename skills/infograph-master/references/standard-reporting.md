@@ -22,11 +22,13 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
    - **Hierarchical** — summary → category breakdown → drilldown table (portfolio/org reviews).
    - **Flow / Mechanism** — sequential pipeline, bridge, waterfall, or conditional scenario (diagnosis & ops reviews).
    - **Spatial** — geographic/topological focal map paired with exact comparison bars.
-2. **Iconic Visual World & Structural Theme Pack** (break out of generic SaaS rounded card boxes — switch real layout & axis grammar, not just hex colors):
-   - Pull one of five research-grounded visual worlds (Nature/Science open L-axis multi-panel `nature-plate`, FT/NYT borderless salmon newsprint `ft-editorial`, Tufte/Vignelli black-band & sidenote `tufte-unigrid`, Feltron/Bloomberg calibrated noir `feltron-nocturne`, or Imhof/USGS double-neatline atmospheric atlas `imhof-atlas`):
+2. **Iconic Visual World Base Layer (10 Structural Worlds across Report, Chart, Flowchart & Metaphor)**:
+   - Break out of generic SaaS rounded card boxes by selecting one of **10 research-grounded visual worlds** in `visual-intelligence/report-themes.json`:
+     - **Core Publication & Cartography (01–05)**: `nature-plate` (Nature/Science open L-axis multi-panel), `ft-editorial` (FT/NYT borderless salmon newsprint), `tufte-unigrid` (Tufte/Vignelli black-band & sidenote), `feltron-nocturne` (Feltron/Bloomberg calibrated noir), `imhof-atlas` (Imhof/USGS double-neatline atmospheric atlas).
+     - **Award-Winning Journalism, Humanism, Topology & Instrument (06–10)**: `pandemic-ledger` (NYT/WaPo/Reuters crisis threshold & unit matrix), `scmp-cutaway` (SCMP/NatGeo isometric cutaway & radial callouts), `data-humanism` (Giorgia Lupi/Fragapane/Nadieh Bremer organic glyphs & How-to-Read legend), `beck-transit` (Henry Beck/Vignelli 45°/90° topological trunk lines), `braun-instrument` (Dieter Rams/Braun matte anodized cleanroom dial).
      ```sh
      node scripts/theme-pack.mjs --list
-     node scripts/theme-pack.mjs --theme <nature-plate|ft-editorial|tufte-unigrid|feltron-nocturne|imhof-atlas> --style-tag [--polarity international|cn-market]
+     node scripts/theme-pack.mjs --theme <world-id> --style-tag [--polarity international|cn-market]
      ```
    - Strong models may customize or extend the emitted structural CSS freely while preserving contrast; weaker models should embed the emitted `<style data-ig-theme="...">` directly so they escape generic boxed cards automatically.
 3. **Chart Craft Kit & Optional Metaphor Selection (Anti-Slop Statistical Charts)**:

@@ -4,20 +4,35 @@ import { loadReportThemePack, lookupTheme, auditThemeContrast, renderThemeCSS, r
 const pack = await loadReportThemePack();
 const themes = pack.themes;
 const ids = Object.keys(themes);
-assert.deepEqual(ids, ['nature-plate', 'ft-editorial', 'tufte-unigrid', 'feltron-nocturne', 'imhof-atlas']);
+assert.deepEqual(ids, [
+  'nature-plate',
+  'ft-editorial',
+  'tufte-unigrid',
+  'feltron-nocturne',
+  'imhof-atlas',
+  'pandemic-ledger',
+  'scmp-cutaway',
+  'data-humanism',
+  'beck-transit',
+  'braun-instrument'
+]);
 
-// Legacy alias resolution preserved
+// Legacy alias resolution preserved (including legacy flowchart theme ids)
 assert.equal(lookupTheme(pack, 'editorial-print')?.id, 'ft-editorial');
 assert.equal(lookupTheme(pack, 'obsidian-instrument')?.id, 'feltron-nocturne');
+assert.equal(lookupTheme(pack, 'linear-obsidian')?.id, 'feltron-nocturne');
+assert.equal(lookupTheme(pack, 'vignelli-transit')?.id, 'beck-transit');
 
 for (const theme of Object.values(themes)) {
-  // 1. Every theme must pass all 10 WCAG AA / non-text contrast checks
+  // 1. Every visual world must pass all 10 WCAG AA / non-text contrast checks
   const audit = auditThemeContrast(theme);
   assert.equal(audit.pass, true, `Theme ${theme.id} failed contrast: ${JSON.stringify(audit.failures)}`);
 
-  // 2. Harmonious 4-step series palette & explicit structural grammar present
+  // 2. Harmonious 4-step series palette & unified 4-modality contracts present
   assert.equal(theme.series.length, 4, `Theme ${theme.id} must define 4-step series`);
   assert.ok(theme.layoutGrammar && theme.axisGrammar, `Theme ${theme.id} must declare layout & axis grammar`);
+  assert.ok(theme.flowchart?.nodeStyle && theme.flowchart?.edgeRouting && theme.flowchart?.mappedFlowchartTheme, `Theme ${theme.id} must declare flowchart contract`);
+  assert.ok(theme.metaphor?.studio && theme.metaphor?.lighting && theme.metaphor?.materialLanguage && theme.metaphor?.promptFlavor, `Theme ${theme.id} must declare metaphor art-direction contract`);
 
   // 3. CSS emission includes tabular-nums, reduced-motion, structural grammar, and all core tokens
   const css = renderThemeCSS(theme, { wrapStyleTag: true });
@@ -34,8 +49,11 @@ for (const theme of Object.values(themes)) {
   assert.notEqual(cn.colors.risk, cn.colors.down);
 }
 
-// 5. Gallery HTML renders all 5 bespoke visual worlds cleanly
-const html = buildThemeGalleryHTML(themes);
-for (const id of ids) assert.ok(html.includes(id), `Gallery missing ${id}`);
+// 5. Gallery HTML renders all 10 bespoke visual worlds cleanly + award-only group
+const fullHtml = buildThemeGalleryHTML(themes, { group: 'all' });
+for (const id of ids) assert.ok(fullHtml.includes(id), `Full gallery missing ${id}`);
 
-console.log(`test-theme-pack: PASS (${ids.length} iconic themes x 10 contrast pairs + structural CSS + aliases + gallery)`);
+const awardHtml = buildThemeGalleryHTML(themes, { group: 'award' });
+for (const id of pack.groups.award) assert.ok(awardHtml.includes(id), `Award showcase missing ${id}`);
+
+console.log(`test-theme-pack: PASS (${ids.length} iconic visual worlds x 10 contrast pairs + 4-modality contracts + aliases + galleries)`);

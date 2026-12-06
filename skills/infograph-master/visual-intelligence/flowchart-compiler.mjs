@@ -40,6 +40,147 @@ export const DEFAULT_THEMES = {
   }
 };
 
+// Synthesize a full flowchart-compiler theme from any unified Iconic Visual World (report-themes.json V3).
+export function synthesizeFlowchartThemeFromWorld(world, baseTheme = DEFAULT_THEMES['editorial-print']) {
+  const c = world.colors;
+  const isDark = world.mode === 'dark';
+  const nodeStyleMap = {
+    'nature-plate': 'minimal',
+    'ft-editorial': 'editorial',
+    'tufte-unigrid': 'swiss',
+    'feltron-nocturne': 'obsidian',
+    'imhof-atlas': 'editorial',
+    'pandemic-ledger': 'editorial',
+    'scmp-cutaway': 'editorial',
+    'data-humanism': 'editorial',
+    'beck-transit': 'transit',
+    'braun-instrument': 'swiss'
+  };
+  const patternMap = {
+    'nature-plate': 'none',
+    'ft-editorial': 'ruled-paper',
+    'tufte-unigrid': 'blueprint-grid',
+    'feltron-nocturne': 'dot-grid',
+    'imhof-atlas': 'ruled-paper',
+    'pandemic-ledger': 'none',
+    'scmp-cutaway': 'ruled-paper',
+    'data-humanism': 'ruled-paper',
+    'beck-transit': 'none',
+    'braun-instrument': 'dot-grid'
+  };
+  const nodeStyle = nodeStyleMap[world.id] || baseTheme.nodeStyle || 'editorial';
+  const pattern = patternMap[world.id] ?? baseTheme.canvas?.pattern ?? 'none';
+  const radius = world.id === 'data-humanism' ? 12 : world.id === 'beck-transit' ? 14 : world.id === 'braun-instrument' ? 3 : (world.radius ?? 0);
+  const cornerRadius = world.id === 'tufte-unigrid' || world.id === 'braun-instrument' ? 3 : world.id === 'data-humanism' ? 14 : world.id === 'beck-transit' ? 12 : 8;
+  const arrowStyle = world.flowchart?.arrowStyle === 'chevron' ? 'chevron' : 'solid';
+  const primaryStroke = (world.id === 'beck-transit' || world.id === 'pandemic-ledger' || world.id === 'feltron-nocturne' || world.id === 'ft-editorial' || world.id === 'data-humanism')
+    ? c.accent
+    : c.ink;
+
+  return {
+    ...baseTheme,
+    id: world.id,
+    mode: world.mode,
+    name: world.name,
+    zhName: world.name,
+    lineage: world.lineage,
+    bestFor: world.bestFor,
+    nodeStyle,
+    fonts: {
+      display: world.fonts.display,
+      sans: world.fonts.body,
+      mono: world.fonts.mono
+    },
+    canvas: {
+      ...baseTheme.canvas,
+      bg: c.canvas,
+      pattern,
+      patternColor: isDark ? 'rgba(143, 153, 168, 0.16)' : 'rgba(30, 34, 40, 0.055)',
+      border: c.border
+    },
+    text: {
+      eyebrow: c.muted,
+      title: c.ink,
+      subtitle: c.muted,
+      primary: c.ink,
+      secondary: c.muted,
+      muted: c.muted,
+      inverse: c.onAccent
+    },
+    lane: {
+      ...baseTheme.lane,
+      evenBg: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(255, 255, 255, 0.36)',
+      oddBg: isDark ? 'rgba(255, 255, 255, 0.045)' : 'rgba(0, 0, 0, 0.025)',
+      divider: c.border,
+      labelColor: c.ink,
+      codeColor: c.muted,
+      headerBg: c.subtle
+    },
+    zone: {
+      ...baseTheme.zone,
+      fill: isDark ? 'rgba(255, 90, 31, 0.06)' : 'rgba(0, 0, 0, 0.022)',
+      stroke: c.border,
+      labelBg: c.canvas,
+      labelColor: c.muted,
+      radius: Math.max(2, radius)
+    },
+    node: {
+      ...baseTheme.node,
+      radius,
+      fill: c.surface,
+      stroke: c.border,
+      strokeWidth: nodeStyle === 'transit' ? 1.8 : 1,
+      topRuleColor: primaryStroke,
+      topRuleWidth: world.id === 'tufte-unigrid' || world.id === 'pandemic-ledger' ? 2.6 : 2.0,
+      shadow: isDark ? 'dark' : 'none',
+      startFill: c.ink,
+      startStroke: c.ink,
+      startText: c.canvas,
+      endFill: c.positive,
+      endStroke: c.positive,
+      endText: isDark ? c.canvas : '#FFFFFF',
+      decisionFill: c.subtle,
+      decisionStroke: c.warning,
+      milestoneFill: c.accent,
+      milestoneStroke: c.accent,
+      milestoneText: c.onAccent,
+      codeColor: c.muted
+    },
+    status: {
+      normal: { bg: c.subtle, text: c.ink, dot: c.info },
+      watch: { bg: c.subtle, text: c.warning, dot: c.warning },
+      alert: { bg: c.subtle, text: c.negative, dot: c.negative },
+      done: { bg: c.subtle, text: c.positive, dot: c.positive }
+    },
+    edge: {
+      ...baseTheme.edge,
+      cornerRadius,
+      arrowStyle,
+      roles: {
+        primary: { stroke: primaryStroke, width: nodeStyle === 'transit' ? 3.2 : 2.3, dash: '', opacity: 1 },
+        handoff: { stroke: world.series?.[1] || c.info, width: nodeStyle === 'transit' ? 2.6 : 1.8, dash: '', opacity: 0.95 },
+        branch: { stroke: c.muted, width: 1.5, dash: '', opacity: 0.92 },
+        return: { stroke: c.negative, width: 1.6, dash: '5 4', opacity: 0.94 },
+        async: { stroke: c.muted, width: 1.35, dash: '2 4', opacity: 0.85 }
+      },
+      labelBg: c.canvas,
+      labelBorder: c.border,
+      labelText: c.ink
+    }
+  };
+}
+
+export function buildFlowchartThemesFromWorlds(reportThemePack, legacyThemes = DEFAULT_THEMES) {
+  const merged = { ...legacyThemes };
+  const worlds = reportThemePack?.themes || {};
+  for (const [id, world] of Object.entries(worlds)) {
+    const mapped = world.flowchart?.mappedFlowchartTheme;
+    const base = (mapped && legacyThemes[mapped]) || legacyThemes['editorial-print'] || DEFAULT_THEMES['editorial-print'];
+    merged[id] = synthesizeFlowchartThemeFromWorld(world, base);
+  }
+  return merged;
+}
+
 const VALID_NODE_TYPES = new Set(['start', 'end', 'step', 'decision', 'gateway', 'milestone', 'metric', 'artifact']);
 const VALID_EDGE_ROLES = new Set(['primary', 'handoff', 'branch', 'return', 'async']);
 const VALID_STATUS = new Set(['normal', 'watch', 'alert', 'done']);
@@ -1283,7 +1424,7 @@ export function renderFlowchartSvg(compiled) {
   }
 
   if (t.node.shadow && t.node.shadow !== 'none') {
-    const isDark = t.id === 'linear-obsidian';
+    const isDark = t.id === 'linear-obsidian' || t.mode === 'dark';
     svg.push(`<filter id="${uid}-shadow" x="-10%" y="-10%" width="125%" height="135%"><feDropShadow dx="0" dy="${isDark ? 6 : 1.5}" stdDeviation="${isDark ? 8 : 2}" flood-color="#000000" flood-opacity="${isDark ? 0.34 : 0.08}"/></filter>`);
   }
 

@@ -1,16 +1,24 @@
 {
-  "version": "2.0",
-  "description": "Five iconic, borderless/structural visual worlds distilled from Nature/Science, Financial Times/NYT, Tufte/Vignelli Unigrid, Feltron/Bloomberg, and Imhof/USGS cartography.",
+  "version": "3.0",
+  "description": "Ten iconic visual worlds serving as the unified aesthetic base layer across Reports, Charts, Flowcharts, and Visual Metaphors (Route A3). Five foundational publication/cartography worlds + five award-winning visual journalism, crisis, data-humanism, topological transit, and industrial instrument worlds.",
+  "groups": {
+    "core": ["nature-plate", "ft-editorial", "tufte-unigrid", "feltron-nocturne", "imhof-atlas"],
+    "award": ["pandemic-ledger", "scmp-cutaway", "data-humanism", "beck-transit", "braun-instrument"]
+  },
   "aliases": {
     "editorial-print": "ft-editorial",
     "consulting-brief": "nature-plate",
     "obsidian-instrument": "feltron-nocturne",
+    "linear-obsidian": "feltron-nocturne",
+    "vercel-alabaster": "nature-plate",
     "swiss-blueprint": "tufte-unigrid",
-    "alabaster-minimal": "nature-plate"
+    "alabaster-minimal": "nature-plate",
+    "vignelli-transit": "beck-transit"
   },
   "themes": {
     "nature-plate": {
       "id": "nature-plate",
+      "group": "core",
       "name": "科学顶刊图版 / Nature & Science Plate",
       "lineage": "Nature · Science · Okabe-Ito Scientific Figure",
       "bestFor": "严谨实证分析、科研/实验对比、多面板数据验证、零干扰高密度学术与深度报告",
@@ -44,10 +52,25 @@
       "series": ["#111111", "#0072B2", "#007F5C", "#C44E00"],
       "seriesOther": "#C8CFD8",
       "seriesFocal": "#D55E00",
-      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); box-shadow: none; padding-left: 0; padding-right: 0;"
+      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); box-shadow: none; padding-left: 0; padding-right: 0;",
+      "flowchart": {
+        "nodeStyle": "scientific-hairline",
+        "edgeRouting": "orthogonal",
+        "arrowStyle": "open-vee",
+        "laneStyle": "hairline-divider",
+        "mappedFlowchartTheme": "vercel-alabaster"
+      },
+      "metaphor": {
+        "studio": "light-paper-studio",
+        "lighting": "Even high-key laboratory diffuse illumination on pure white sweep, crisp contact shadow, zero dramatic vignette",
+        "materialLanguage": "Borosilicate lab glass, matte white ceramic, calibrated stainless steel, Okabe-Ito color-coded fluid tracers",
+        "calloutStyle": "scientific-tick",
+        "promptFlavor": "Nature/Science journal technical plate aesthetic, pure white studio sweep, clean orthographic clarity, zero clutter"
+      }
     },
     "ft-editorial": {
       "id": "ft-editorial",
+      "group": "core",
       "name": "无框数据新闻 / FT & NYT Editorial",
       "lineage": "Financial Times · New York Times Graphics · Borderless Newsprint",
       "bestFor": "高管战略简报、季度经营复盘、叙事型商业洞察、去卡片化杂志阅读体验",
@@ -81,10 +104,25 @@
       "series": ["#0F5499", "#0D7680", "#5C8AB8", "#A3B9CF"],
       "seriesOther": "#E0CEBF",
       "seriesFocal": "#990F3D",
-      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;"
+      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;",
+      "flowchart": {
+        "nodeStyle": "editorial-rule",
+        "edgeRouting": "orthogonal",
+        "arrowStyle": "chevron",
+        "laneStyle": "newsprint-band",
+        "mappedFlowchartTheme": "editorial-print"
+      },
+      "metaphor": {
+        "studio": "warm-editorial-studio",
+        "lighting": "Soft warm northern window light over salmon-cream uncoated archival paper, gentle sculptural falloff",
+        "materialLanguage": "Matte archival paperboard, warm brass, Oxford-blue anodized alloy, claret lacquer focal accents",
+        "calloutStyle": "editorial-hairline",
+        "promptFlavor": "Financial Times / Economist editorial sculpture photograph on warm salmon-ivory newsprint backdrop, restrained sophistication"
+      }
     },
     "tufte-unigrid": {
       "id": "tufte-unigrid",
+      "group": "core",
       "name": "瑞士网格与边注 / Tufte × Vignelli Unigrid",
       "lineage": "Edward Tufte · Massimo Vignelli NPS Unigrid · Sidenotes & Range-Frame",
       "bestFor": "深度专题研究、高信息密度对比分析、带严谨口径边注的决策手册与 SOP",
@@ -118,10 +156,25 @@
       "series": ["#111111", "#4A4A46", "#807F79", "#B5B3AB"],
       "seriesOther": "#DDD9CE",
       "seriesFocal": "#B83424",
-      "surfaceCss": "border: none; border-top: 2px solid var(--ig-ink); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;"
+      "surfaceCss": "border: none; border-top: 2px solid var(--ig-ink); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;",
+      "flowchart": {
+        "nodeStyle": "unigrid-sharp",
+        "edgeRouting": "orthogonal",
+        "arrowStyle": "open-vee",
+        "laneStyle": "unigrid-rule",
+        "mappedFlowchartTheme": "swiss-blueprint"
+      },
+      "metaphor": {
+        "studio": "light-paper-studio",
+        "lighting": "Crisp museum-gallery overhead raking light on warm ivory matte board, sharp architectural shadow geometry",
+        "materialLanguage": "Architectural basswood, matte black anodized aluminum, unbleached ivory card stock, single vermilion stress pin",
+        "calloutStyle": "unigrid-sidenote",
+        "promptFlavor": "Vignelli museum exhibition architectural scale model on ivory board, zero ornamentation, strict orthographic discipline"
+      }
     },
     "feltron-nocturne": {
       "id": "feltron-nocturne",
+      "group": "core",
       "name": "高密度暗黑年报 / Feltron × Bloomberg",
       "lineage": "Nicolas Felton Annual Reports · Bloomberg Graphics · Micro-Typography",
       "bestFor": "年度重磅复盘、核心战略大屏、高密度指标矩阵与暗棚写实隐喻主视觉",
@@ -155,10 +208,25 @@
       "series": ["#E2E6EE", "#8A94A6", "#545D6E", "#353C49"],
       "seriesOther": "#252B36",
       "seriesFocal": "#FF5A1F",
-      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;"
+      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;",
+      "flowchart": {
+        "nodeStyle": "obsidian-telemetry",
+        "edgeRouting": "orthogonal",
+        "arrowStyle": "chevron",
+        "laneStyle": "dot-grid",
+        "mappedFlowchartTheme": "linear-obsidian"
+      },
+      "metaphor": {
+        "studio": "dark-obsidian-studio",
+        "lighting": "Controlled moody rim-lit obsidian darkroom studio, sharp specular edge highlights on glass and brushed gunmetal",
+        "materialLanguage": "Matte carbon steel, dark borosilicate sight-glass, machined gunmetal manifolds, single electric-orange optical tracer",
+        "calloutStyle": "micro-ruler-tag",
+        "promptFlavor": "Dark industrial laboratory macro photography on matte obsidian backdrop (#0D0F12), precision telemetry lighting, single #FF5A1F highlight"
+      }
     },
     "imhof-atlas": {
       "id": "imhof-atlas",
+      "group": "core",
       "name": "自然制图与地质图谱 / Imhof × USGS Atlas",
       "lineage": "Eduard Imhof Hypsometric Tints · USGS Lithologic Hatch & Evidence Lines",
       "bestFor": "地理/区域渠道布局、结构演进剖面、实测与预测并置图谱、博物学风格长文报告",
@@ -192,7 +260,281 @@
       "series": ["#2B5166", "#4D7362", "#9E7843", "#C6AE87"],
       "seriesOther": "#DDD3BF",
       "seriesFocal": "#A64431",
-      "surfaceCss": "border: 1px solid var(--ig-border); outline: 1px solid var(--ig-border); outline-offset: 3px; background: var(--ig-surface); box-shadow: none;"
+      "surfaceCss": "border: 1px solid var(--ig-border); outline: 1px solid var(--ig-border); outline-offset: 3px; background: var(--ig-surface); box-shadow: none;",
+      "flowchart": {
+        "nodeStyle": "cartographic-neatline",
+        "edgeRouting": "orthogonal",
+        "arrowStyle": "open-vee",
+        "laneStyle": "neatline-band",
+        "mappedFlowchartTheme": "editorial-print"
+      },
+      "metaphor": {
+        "studio": "warm-editorial-studio",
+        "lighting": "Northwest 315-degree cartographic oblique illumination (Imhof hillshade convention) over mineral parchment",
+        "materialLanguage": "Layered limestone relief, oxidized copper, weathered slate, hand-tinted geological strata and contour brass",
+        "calloutStyle": "cartographic-leader",
+        "promptFlavor": "Eduard Imhof alpine relief & USGS geological block-diagram aesthetic, mineral parchment ground, atmospheric earth pigments"
+      }
+    },
+    "pandemic-ledger": {
+      "id": "pandemic-ledger",
+      "group": "award",
+      "name": "危机追踪与群体仿真 / NYT × WaPo × Reuters",
+      "lineage": "NYT COVID Tracker · WaPo Simulitis · Reuters Pace of Death · FT Log Thresholds",
+      "bestFor": "危机复盘、异常蔓延追踪、风险阈值预警、群体/粒子传导仿真与高紧迫感态势简报",
+      "mode": "light",
+      "layoutGrammar": "crisis-threshold-ledger",
+      "cardStyle": "borderless-ledger",
+      "axisGrammar": "threshold-band-grey-cohort",
+      "trackBStudio": "light-paper-studio",
+      "radius": 0,
+      "shadow": "none",
+      "headerRule": "2px solid var(--ig-ink)",
+      "fonts": {
+        "display": "\"Noto Serif SC\", \"Songti SC\", Georgia, serif",
+        "body": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Noto Sans SC\", \"Helvetica Neue\", sans-serif",
+        "mono": "ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"
+      },
+      "colors": {
+        "canvas": "#F7F6F3",
+        "surface": "#FFFFFF",
+        "subtle": "#ECEAE4",
+        "ink": "#141414",
+        "muted": "#555450",
+        "border": "#D4D1C8",
+        "accent": "#C42026",
+        "onAccent": "#FFFFFF",
+        "positive": "#1F6F54",
+        "negative": "#C42026",
+        "warning": "#A35A00",
+        "info": "#2C5C8A"
+      },
+      "series": ["#C42026", "#2C5C8A", "#555450", "#9E9B93"],
+      "seriesOther": "#D6D3CB",
+      "seriesFocal": "#C42026",
+      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;",
+      "flowchart": {
+        "nodeStyle": "crisis-ledger",
+        "edgeRouting": "orthogonal",
+        "arrowStyle": "chevron",
+        "laneStyle": "crisis-threshold",
+        "mappedFlowchartTheme": "editorial-print"
+      },
+      "metaphor": {
+        "studio": "light-paper-studio",
+        "lighting": "Stark documentary overhead light on cool newsprint grey; whole apparatus desaturated graphite except crimson breach points",
+        "materialLanguage": "Matte charcoal cast iron, frosted containment glass, muted grey mass units, single surgical crimson (#C42026) leakage fluid",
+        "calloutStyle": "crisis-spotlight-red",
+        "promptFlavor": "Documentary data-journalism cutaway photograph, cool grey neutral structure with ONLY active fault/contagion sites glowing crimson #C42026"
+      }
+    },
+    "scmp-cutaway": {
+      "id": "scmp-cutaway",
+      "group": "award",
+      "name": "视觉新闻解剖图 / SCMP × NatGeo Cutaway",
+      "lineage": "South China Morning Post (Malofiej 20 Medals) · National Geographic · Adolfo Arranz",
+      "bestFor": "复杂机制拆解、实体结构剖面、价值链/工程原理视觉论文、Route A3 一体化隐喻图主底座",
+      "mode": "light",
+      "layoutGrammar": "visual-essay-cutaway",
+      "cardStyle": "borderless-plate",
+      "axisGrammar": "radial-leader-callouts",
+      "trackBStudio": "warm-editorial-studio",
+      "radius": 0,
+      "shadow": "none",
+      "headerRule": "1px solid var(--ig-border)",
+      "fonts": {
+        "display": "\"Noto Serif SC\", Georgia, \"Songti SC\", serif",
+        "body": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Noto Sans SC\", sans-serif",
+        "mono": "ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"
+      },
+      "colors": {
+        "canvas": "#F4F1EA",
+        "surface": "#FAF8F3",
+        "subtle": "#EAE4D7",
+        "ink": "#1F2429",
+        "muted": "#585D63",
+        "border": "#CFC7B8",
+        "accent": "#1E4E68",
+        "onAccent": "#FAF8F3",
+        "positive": "#2E6B57",
+        "negative": "#B53B2A",
+        "warning": "#9C6214",
+        "info": "#1E4E68"
+      },
+      "series": ["#1E4E68", "#B53B2A", "#9C6214", "#5F7A6F"],
+      "seriesOther": "#D9D1C2",
+      "seriesFocal": "#B53B2A",
+      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;",
+      "flowchart": {
+        "nodeStyle": "cutaway-step",
+        "edgeRouting": "orthogonal",
+        "arrowStyle": "dot-anchor",
+        "laneStyle": "step-rail",
+        "mappedFlowchartTheme": "editorial-print"
+      },
+      "metaphor": {
+        "studio": "warm-editorial-studio",
+        "lighting": "Clean isometric museum-daylight illustration lighting on matte uncoated cream paper (#F4F1EA), crisp cross-section faces",
+        "materialLanguage": "Isometric architectural cutaway, exposed timber/steel/copper internal chambers, fine ink linework with soft mineral wash",
+        "calloutStyle": "scmp-radial-leader-dot",
+        "promptFlavor": "SCMP / National Geographic Malofiej Best-in-Show isometric cutaway illustration on warm cream matte paper, crisp 1px radial callout anchor clearance"
+      }
+    },
+    "data-humanism": {
+      "id": "data-humanism",
+      "group": "award",
+      "name": "数据人文与织锦诗学 / Lupi × Fragapane × Bremer",
+      "lineage": "Giorgia Lupi (Dear Data) · Federica Fragapane · Nadieh Bremer · IIB Awards",
+      "bestFor": "人物/组织/文化叙事、多维非线性关系、创意年度故事、带“如何阅读本图”解码图例的人文可视化",
+      "mode": "light",
+      "layoutGrammar": "poetic-glyph-legend",
+      "cardStyle": "soft-editorial-sheet",
+      "axisGrammar": "organic-arc-how-to-read",
+      "trackBStudio": "watercolor-cotton-studio",
+      "radius": 2,
+      "shadow": "none",
+      "headerRule": "1px solid var(--ig-border)",
+      "fonts": {
+        "display": "\"Noto Serif SC\", Georgia, \"Songti SC\", serif",
+        "body": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Noto Sans SC\", sans-serif",
+        "mono": "ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"
+      },
+      "colors": {
+        "canvas": "#FBF7F0",
+        "surface": "#FFFDF9",
+        "subtle": "#F2EADF",
+        "ink": "#242026",
+        "muted": "#5D5662",
+        "border": "#DDD3C5",
+        "accent": "#5C4B73",
+        "onAccent": "#FFFDF9",
+        "positive": "#3B6E5C",
+        "negative": "#B34B3E",
+        "warning": "#996515",
+        "info": "#466380"
+      },
+      "series": ["#5C4B73", "#B34B3E", "#3B6E5C", "#996515"],
+      "seriesOther": "#E5DDD0",
+      "seriesFocal": "#B34B3E",
+      "surfaceCss": "border: none; border-top: 1px solid var(--ig-border); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;",
+      "flowchart": {
+        "nodeStyle": "organic-pill",
+        "edgeRouting": "organic-bezier",
+        "arrowStyle": "dot-anchor",
+        "laneStyle": "soft-ribbon",
+        "mappedFlowchartTheme": "editorial-print"
+      },
+      "metaphor": {
+        "studio": "watercolor-cotton-studio",
+        "lighting": "Soft enveloping daylight on textured warm cotton watercolor paper (#FBF7F0), delicate translucent shadows",
+        "materialLanguage": "Hand-crafted matte ceramic, tinted blown glass, layered cotton paper art, botanical threads and mineral pigments",
+        "calloutStyle": "humanism-how-to-read",
+        "promptFlavor": "Giorgia Lupi / Federica Fragapane poetic tactile sculpture on warm cotton paper, delicate mineral tones, handmade warmth"
+      }
+    },
+    "beck-transit": {
+      "id": "beck-transit",
+      "group": "award",
+      "name": "地铁主干拓扑 / Henry Beck × Vignelli Transit",
+      "lineage": "Henry Beck London Underground (1931) · Massimo Vignelli NYC Subway (1972)",
+      "bestFor": "复杂业务流程、多线交汇架构、状态机与路线图、阶段里程碑与拓扑干线分析",
+      "mode": "light",
+      "layoutGrammar": "octilinear-transit-grid",
+      "cardStyle": "station-band",
+      "axisGrammar": "trunk-line-interchange",
+      "trackBStudio": "light-paper-studio",
+      "radius": 0,
+      "shadow": "none",
+      "headerRule": "3px solid var(--ig-ink)",
+      "fonts": {
+        "display": "\"Helvetica Neue\", Arial, \"PingFang SC\", \"Noto Sans SC\", sans-serif",
+        "body": "\"Helvetica Neue\", -apple-system, \"PingFang SC\", \"Noto Sans SC\", sans-serif",
+        "mono": "ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"
+      },
+      "colors": {
+        "canvas": "#FFFFFF",
+        "surface": "#F7F7F5",
+        "subtle": "#ECECE8",
+        "ink": "#111111",
+        "muted": "#52555A",
+        "border": "#D0D2D6",
+        "accent": "#0046A8",
+        "onAccent": "#FFFFFF",
+        "positive": "#007A4D",
+        "negative": "#C8102E",
+        "warning": "#A66300",
+        "info": "#0046A8"
+      },
+      "series": ["#0046A8", "#C8102E", "#007A4D", "#9A5800"],
+      "seriesOther": "#D5D7DB",
+      "seriesFocal": "#C8102E",
+      "surfaceCss": "border: none; border-top: 2px solid var(--ig-ink); background: transparent; box-shadow: none; padding-left: 0; padding-right: 0;",
+      "flowchart": {
+        "nodeStyle": "transit-station",
+        "edgeRouting": "octilinear-45",
+        "arrowStyle": "ring-station",
+        "laneStyle": "transit-trunk",
+        "mappedFlowchartTheme": "vignelli-transit"
+      },
+      "metaphor": {
+        "studio": "light-paper-studio",
+        "lighting": "Bright shadowless architectural studio lighting on pure white, bold primary functional color coding",
+        "materialLanguage": "Powder-coated tubular conduits in transit blue/red/green, crisp white enamel interchange rings, matte black junction housings",
+        "calloutStyle": "transit-station-badge",
+        "promptFlavor": "Vignelli / Henry Beck functionalist physical transit manifold on pure white background, strict 45/90-degree color-coded conduits and station rings"
+      }
+    },
+    "braun-instrument": {
+      "id": "braun-instrument",
+      "group": "award",
+      "name": "博朗精密实体仪表 / Dieter Rams × Braun",
+      "lineage": "Dieter Rams Braun SK4 / ET66 / T3 · Functionalist Hardware & Cleanroom Dial",
+      "bestFor": "交互式参数推演器、浅色工业仪表盘、硬件/工程控制面板、实体刻度与拨档体验",
+      "mode": "light",
+      "layoutGrammar": "tactile-instrument-panel",
+      "cardStyle": "recessed-instrument-bay",
+      "axisGrammar": "calibrated-bezel-dial",
+      "trackBStudio": "cleanroom-matte-studio",
+      "radius": 2,
+      "shadow": "none",
+      "headerRule": "1px solid var(--ig-border)",
+      "fonts": {
+        "display": "\"Helvetica Neue\", Arial, \"PingFang SC\", \"Noto Sans SC\", sans-serif",
+        "body": "\"Helvetica Neue\", -apple-system, \"PingFang SC\", \"Noto Sans SC\", sans-serif",
+        "mono": "ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"
+      },
+      "colors": {
+        "canvas": "#ECEAE4",
+        "surface": "#F6F5F0",
+        "subtle": "#E2DFD7",
+        "ink": "#1A1A18",
+        "muted": "#54534E",
+        "border": "#C4C0B6",
+        "accent": "#C74317",
+        "onAccent": "#FFFFFF",
+        "positive": "#266B47",
+        "negative": "#C74317",
+        "warning": "#946200",
+        "info": "#2D5A7B"
+      },
+      "series": ["#1A1A18", "#C74317", "#266B47", "#6B6962"],
+      "seriesOther": "#D3CFC5",
+      "seriesFocal": "#C74317",
+      "surfaceCss": "border: 1px solid var(--ig-border); background: var(--ig-surface); box-shadow: inset 0 1px 0 rgba(255,255,255,0.7); padding: 14px 16px;",
+      "flowchart": {
+        "nodeStyle": "braun-module",
+        "edgeRouting": "schematic-pins",
+        "arrowStyle": "pin-bar",
+        "laneStyle": "instrument-bay",
+        "mappedFlowchartTheme": "swiss-blueprint"
+      },
+      "metaphor": {
+        "studio": "cleanroom-matte-studio",
+        "lighting": "Even diffused German industrial design studio light over warm light-grey matte surface (#ECEAE4), subtle micro-bevel shadows",
+        "materialLanguage": "Bead-blasted light-grey anodized aluminum, matte ABS dial caps, precision printed dial graduations, single Braun signal-orange button",
+        "calloutStyle": "braun-engraved-tick",
+        "promptFlavor": "Dieter Rams Braun 1968 tactile studio apparatus on matte warm grey (#ECEAE4), honest utilitarian geometry, single #C74317 orange indicator"
+      }
     }
   }
 }

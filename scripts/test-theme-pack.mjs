@@ -1,19 +1,25 @@
 import assert from 'node:assert/strict';
-import { loadReportThemes, auditThemeContrast, renderThemeCSS, resolveThemeTokens, buildThemeGalleryHTML } from './theme-pack.mjs';
+import { loadReportThemePack, lookupTheme, auditThemeContrast, renderThemeCSS, resolveThemeTokens, buildThemeGalleryHTML } from './theme-pack.mjs';
 
-const themes = await loadReportThemes();
+const pack = await loadReportThemePack();
+const themes = pack.themes;
 const ids = Object.keys(themes);
-assert.equal(ids.length, 5, 'Expected 5 curated report themes');
+assert.deepEqual(ids, ['nature-plate', 'ft-editorial', 'tufte-unigrid', 'feltron-nocturne', 'imhof-atlas']);
+
+// Legacy alias resolution preserved
+assert.equal(lookupTheme(pack, 'editorial-print')?.id, 'ft-editorial');
+assert.equal(lookupTheme(pack, 'obsidian-instrument')?.id, 'feltron-nocturne');
 
 for (const theme of Object.values(themes)) {
   // 1. Every theme must pass all 10 WCAG AA / non-text contrast checks
   const audit = auditThemeContrast(theme);
   assert.equal(audit.pass, true, `Theme ${theme.id} failed contrast: ${JSON.stringify(audit.failures)}`);
 
-  // 2. Harmonious 4-step series palette present
+  // 2. Harmonious 4-step series palette & explicit structural grammar present
   assert.equal(theme.series.length, 4, `Theme ${theme.id} must define 4-step series`);
+  assert.ok(theme.layoutGrammar && theme.axisGrammar, `Theme ${theme.id} must declare layout & axis grammar`);
 
-  // 3. CSS emission includes tabular-nums, reduced-motion, and all core tokens
+  // 3. CSS emission includes tabular-nums, reduced-motion, structural grammar, and all core tokens
   const css = renderThemeCSS(theme, { wrapStyleTag: true });
   assert.ok(css.includes(`data-ig-theme="${theme.id}"`));
   assert.ok(css.includes('tabular-nums'));
@@ -28,8 +34,8 @@ for (const theme of Object.values(themes)) {
   assert.notEqual(cn.colors.risk, cn.colors.down);
 }
 
-// 5. Gallery HTML renders all 5 themes cleanly
+// 5. Gallery HTML renders all 5 bespoke visual worlds cleanly
 const html = buildThemeGalleryHTML(themes);
 for (const id of ids) assert.ok(html.includes(id), `Gallery missing ${id}`);
 
-console.log(`test-theme-pack: PASS (${ids.length} themes x 10 contrast pairs + CSS + polarity + gallery)`);
+console.log(`test-theme-pack: PASS (${ids.length} iconic themes x 10 contrast pairs + structural CSS + aliases + gallery)`);

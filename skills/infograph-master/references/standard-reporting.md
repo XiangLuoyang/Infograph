@@ -22,18 +22,19 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
    - **Hierarchical** — summary → category breakdown → drilldown table (portfolio/org reviews).
    - **Flow / Mechanism** — sequential pipeline, bridge, waterfall, or conditional scenario (diagnosis & ops reviews).
    - **Spatial** — geographic/topological focal map paired with exact comparison bars.
-2. **Visual Atmosphere & Design Theme Pack** (match domain tone, vary across projects — never invent muddy ad-hoc CSS palettes):
-   - Pull a WCAG-verified complete theme foundation (canvas/surface/ink tokens, CJK+Latin display/body/mono typography, `tabular-nums`, harmonious 4-step chart series palette, zero-collision polarity, and matching Track B studio background) directly via:
+2. **Iconic Visual World & Structural Theme Pack** (break out of generic SaaS rounded card boxes — switch real layout & axis grammar, not just hex colors):
+   - Pull one of five research-grounded visual worlds (Nature/Science open L-axis multi-panel `nature-plate`, FT/NYT borderless salmon newsprint `ft-editorial`, Tufte/Vignelli black-band & sidenote `tufte-unigrid`, Feltron/Bloomberg calibrated noir `feltron-nocturne`, or Imhof/USGS double-neatline atmospheric atlas `imhof-atlas`):
      ```sh
      node scripts/theme-pack.mjs --list
-     node scripts/theme-pack.mjs --theme <editorial-print|consulting-brief|obsidian-instrument|swiss-blueprint|alabaster-minimal> --style-tag [--polarity international|cn-market]
+     node scripts/theme-pack.mjs --theme <nature-plate|ft-editorial|tufte-unigrid|feltron-nocturne|imhof-atlas> --style-tag [--polarity international|cn-market]
      ```
-   - Strong models may customize or extend the emitted CSS variables freely while preserving contrast; weaker models should embed the emitted `<style data-ig-theme="...">` directly as their aesthetic floor.
-3. **Chart Craft & Optional Metaphor Selection (Anti-Slop Statistical Charts)**:
-   - **Honest Scales & Clean Multi-Metric Layout**: Avoid dual-axis overlays with hyper-zoomed secondary ranges (e.g., stretching a `1–2pp` margin band across the full height of a revenue chart). Prefer synchronized stacked sub-panels (`small multiples`) or clearly annotate the truncated scale band.
-   - **Extreme-Ratio Variance Split**: When positive and negative bars differ by `> 15×` (turning the negative tail into 1-pixel slivers), split into paired **Top Gainers / Top Decliners** panels instead of crushing one side onto a shared scale.
-   - **Attached Direct Labels**: Place bar value labels directly next to the bar endpoint (`barEnd + 6px`) — never stranded hundreds of pixels away across empty space (unless inside an explicit aligned data table). Use direct end-of-line series labels on multi-line charts when `<= 4` series.
-   - **Semantic Color Discipline (Zero Collision)**: Choose **ONE** polarity convention per report and never collide it with risk badges (e.g., if risk/loss badges are red, never paint negative decline bars green right underneath them). Keep stacked charts to `<= 4` harmonious tonal steps plus muted grey "Other" — no saturated rainbow stacks inside a calm editorial palette.
+   - Strong models may customize or extend the emitted structural CSS freely while preserving contrast; weaker models should embed the emitted `<style data-ig-theme="...">` directly so they escape generic boxed cards automatically.
+3. **Chart Craft Kit & Optional Metaphor Selection (Anti-Slop Statistical Charts)**:
+   - For the 5 highest-frequency executive charts (`direct-bar`, `variance-split`, `synced-trend`, `waterfall`, `heat-matrix`), prefer the repository's zero-dependency deterministic renderer `visual-intelligence/chart-craft.mjs` (or CLI `node scripts/render-chart.mjs <spec.json> --out <chart.svg>`) so weak models avoid raw SVG coordinate errors while staying theme-variable synchronized:
+   - **Honest Scales & Clean Multi-Metric Layout** (`synced-trend`): Avoid dual-axis overlays with hyper-zoomed secondary ranges (e.g., stretching a `1–2pp` margin band across the full height of a revenue chart). Prefer synchronized stacked sub-panels (`small multiples`) or clearly annotate the truncated scale band.
+   - **Extreme-Ratio Variance Split** (`variance-split`): When positive and negative bars differ by `> 6×–15×` (turning the negative tail into 1-pixel slivers), split into paired **Top Gainers / Top Decliners** panels with independent scales instead of crushing one side onto a shared scale.
+   - **Attached Direct Labels** (`direct-bar`, `waterfall`): Place bar value labels directly next to the bar endpoint (`barEnd + 8px`) — never stranded hundreds of pixels away across empty space (unless inside an explicit aligned data table). Use direct end-of-line series labels on multi-line charts when `<= 4` series.
+   - **Semantic Color Discipline (Zero Collision)** (`heat-matrix`, stacked bars): Choose **ONE** polarity convention per report and never collide it with risk badges (e.g., if risk/loss badges are red, never paint negative decline bars green right underneath them). Keep stacked charts to `<= 4` harmonious tonal steps plus muted grey "Other" — no saturated rainbow stacks inside a calm editorial palette.
    - **Scannable Insight Cards**: Lead each takeaway card with a bold headline conclusion + crisp scannable metric callout rather than dense 5-line paragraphs.
    - **Optional Visual Metaphor**: Only introduce a Visual Metaphor (`references/metaphor-craft.md`, Route A3) when explaining a non-obvious system mechanism adds genuine comprehension — and keep qualitative vs. formula-calibrated labels strictly accurate. Consult `repo:catalog/index.html` for domain-specific representations.
 

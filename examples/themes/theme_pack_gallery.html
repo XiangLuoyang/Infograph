@@ -3,241 +3,270 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Infograph 整页美学主题包 · 5 套高对比谱系总览</title>
+<title>Infograph 五大经典视觉流派总览（去卡片化骨架级主题）</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif; color: var(--foreground, #e5e9f0); }
-  .gal { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-  .gal-head h1 { margin: 0 0 4px; font-size: 19px; }
-  .gal-head p { margin: 0; font-size: 12.5px; color: var(--muted-foreground, #8b95a5); }
-  .preview { border: 1px solid; border-radius: var(--radius, 12px); padding: 13px 15px; display: flex; flex-direction: column; gap: 9px; }
-  .p-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding-bottom: 8px; flex-wrap: wrap; }
-  .p-kicker { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
-  .p-title { margin: 1px 0 2px; font-size: 16.5px; line-height: 1.2; }
-  .p-sub { font-size: 11.5px; line-height: 1.4; }
-  .p-pill { font-size: 10px; font-weight: 700; padding: 2px 8px; letter-spacing: 0.06em; }
-  .p-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .p-kpi { padding: 8px 10px; }
-  .p-num { font-size: 18px; font-weight: 700; margin: 1px 0; font-variant-numeric: tabular-nums; }
-  .p-chart { padding: 10px 12px; }
-  .p-chart svg { width: 100%; height: auto; display: block; }
-  .sw-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 10.5px; }
-  .sw { display: inline-flex; align-items: center; gap: 5px; }
-  .sw i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid; }
-  @media (max-width: 560px) { .p-kpis { grid-template-columns: 1fr; } }
+  .gal { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .gal-top h1 { margin: 0 0 4px; font-size: 20px; }
+  .gal-top p { margin: 0; font-size: 12.5px; color: var(--muted-foreground, #8b95a5); line-height: 1.5; }
+  .spread { border-radius: var(--radius, 10px); overflow: hidden; border: 1px solid rgba(148,163,184,0.22); }
+  svg { width: 100%; height: auto; display: block; }
+  .meta-strip { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* 1. NATURE PLATE */
+  .s-nature { background: #FFFFFF; color: #111111; padding: 18px 20px; font-family: "Helvetica Neue", Arial, "PingFang SC", sans-serif; }
+  .nat-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; margin-top: 12px; }
+  .nat-cap { margin-top: 12px; padding-top: 8px; border-top: 1px solid #111111; font-size: 11.5px; line-height: 1.5; color: #4A5058; }
+
+  /* 2. FT EDITORIAL */
+  .s-ft { background: #FFF1E5; color: #1D1B1A; padding: 20px 22px; font-family: -apple-system, "PingFang SC", sans-serif; }
+  .ft-bar { width: 48px; height: 4px; background: #1D1B1A; margin-bottom: 8px; }
+  .ft-h2 { margin: 0 0 6px; font-family: "Noto Serif SC", Georgia, serif; font-size: 20px; line-height: 1.25; font-weight: 700; }
+  .ft-kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-top: 1px solid #DEC9B7; border-bottom: 1px solid #DEC9B7; padding: 10px 0; margin: 12px 0 14px; }
+  .ft-kpi { padding-right: 14px; }
+  .ft-kpi + .ft-kpi { border-left: 1px solid #DEC9B7; padding-left: 14px; }
+
+  /* 3. TUFTE x VIGNELLI UNIGRID */
+  .s-tufte { background: #FAF8F2; color: #111111; font-family: "Noto Serif SC", Georgia, serif; }
+  .uni-band { background: #111111; color: #FAF8F2; padding: 14px 20px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; font-family: "Helvetica Neue", Arial, "PingFang SC", sans-serif; }
+  .uni-body { padding: 16px 20px 18px; display: grid; grid-template-columns: minmax(0, 1fr) 195px; gap: 22px; align-items: start; }
+  .sidenote { font-size: 11px; line-height: 1.55; color: #57554E; border-top: 1px solid #CBC6B8; padding-top: 7px; margin-bottom: 12px; }
+
+  /* 4. FELTRON NOCTURNE */
+  .s-feltron { background: #0D0F12; color: #F2F4F8; padding: 18px 20px; font-family: "Helvetica Neue", Inter, "PingFang SC", sans-serif; }
+  .fel-ruler { height: 7px; border-bottom: 1px solid #2A313D; background: repeating-linear-gradient(90deg, #2A313D 0 1px, transparent 1px 22px); margin: 10px 0 14px; }
+  .fel-nums { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+
+  /* 5. IMHOF x USGS ATLAS */
+  .s-imhof { background: #F4EFE4; color: #212A2E; padding: 18px 20px; font-family: "Noto Serif SC", Georgia, serif; }
+  .imhof-frame { border: 1.5px solid #212A2E; outline: 1px solid #B5AA94; outline-offset: 3px; background: #FAF6EE; padding: 14px 16px; }
+
+  @media (max-width: 600px) {
+    .nat-grid, .uni-body, .ft-kpis, .fel-nums { grid-template-columns: 1fr; }
+    .ft-kpi + .ft-kpi { border-left: none; padding-left: 0; border-top: 1px solid #DEC9B7; padding-top: 8px; margin-top: 8px; }
+  }
 </style>
 </head>
 <body>
 <div class="gal">
-  <header class="gal-head">
-    <h1>Infograph 整页美学主题包（Design Theme Pack · 5 套谱系）</h1>
-    <p>每套均通过 WCAG AA 对比度数学校验（正文 ≥ 4.5:1、图表主色 ≥ 3.0:1），并绑定 4 阶同系图表色板与 Track B 无影棚底色。</p>
+  <header class="gal-top">
+    <h1>五大经典视觉流派 · 骨架级主题总览（V2）</h1>
+    <p>彻底告别“圆角卡片盒换色”：每一套都切换了真实的版面骨架、轴线语法、标注方式与色板哲学（全部通过 WCAG AA 校验）。</p>
   </header>
-  <article class="preview" style="background:#F4F1EA;color:#1E2421;font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;border-color:#D6CFC0">
-      <div class="p-head" style="border-bottom:2px solid #1E2421">
-        <div>
-          <div class="p-kicker" style="color:#555E59;font-family:ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace">editorial-print · light-paper-studio</div>
-          <h2 class="p-title" style="font-family:"Noto Serif SC", "Songti SC", Georgia, "Times New Roman", serif">暖纸编辑部 / Editorial Print</h2>
-          <div class="p-sub" style="color:#555E59">Economist · Financial Times · Archival Monograph — 高管经营简报、季度复盘、战略洞察报告、叙事型商业看板</div>
-        </div>
-        <span class="p-pill" style="background:#28594F;color:#FFFFFF;border-radius:6px">LIGHT</span>
-      </div>
-      <div class="p-kpis">
-        <div class="p-kpi" style="background:#FFFDF8;border:1px solid #D6CFC0;border-radius:6px">
-          <div style="color:#555E59;font-size:11px">渠道净收入（6个月）</div>
-          <div class="p-num" style="font-family:"Noto Serif SC", "Songti SC", Georgia, "Times New Roman", serif">¥29.25亿</div>
-          <div style="color:#216655;font-size:11.5px;font-weight:600">▲ +18.4% YoY</div>
-        </div>
-        <div class="p-kpi" style="background:#FFFDF8;border:1px solid #D6CFC0;border-radius:6px">
-          <div style="color:#555E59;font-size:11px">预算覆盖率</div>
-          <div class="p-num" style="font-family:"Noto Serif SC", "Songti SC", Georgia, "Times New Roman", serif">88.5%</div>
-          <div style="color:#9A610C;font-size:11.5px;font-weight:600">● 差额 ¥2,082万</div>
-        </div>
-        <div class="p-kpi" style="background:#FFFDF8;border:1px solid #D6CFC0;border-radius:6px">
-          <div style="color:#555E59;font-size:11px">高费用率预警渠道</div>
-          <div class="p-num" style="font-family:"Noto Serif SC", "Songti SC", Georgia, "Times New Roman", serif">4 家</div>
-          <div style="color:#B53D2D;font-size:11.5px;font-weight:600">▼ 需 3 个月改善</div>
-        </div>
-      </div>
-      <div class="p-chart" style="background:#FFFDF8;border:1px solid #D6CFC0;border-radius:6px">
-        <div style="font-size:12px;font-weight:700;margin-bottom:8px">4 阶同系色板直标示意（零彩虹堆叠）</div>
-        <svg viewBox="0 0 560 92" role="img" aria-label="暖纸编辑部 / Editorial Print 4阶色板条形示意">
-          <text x="0" y="16" fill="#1E2421" font-size="11.5">授权经销商</text>
-          <rect x="92" y="5" width="350" height="14" rx="2" fill="#28594F"/><text x="448" y="16" fill="#1E2421" font-size="11.5" font-weight="700">¥20.15亿</text>
-          <text x="0" y="38" fill="#1E2421" font-size="11.5">电商店铺</text>
-          <rect x="92" y="27" width="168" height="14" rx="2" fill="#4D7C72"/><text x="266" y="38" fill="#1E2421" font-size="11.5" font-weight="700">¥4.34亿</text>
-          <text x="0" y="60" fill="#1E2421" font-size="11.5">行业集成商</text>
-          <rect x="92" y="49" width="112" height="14" rx="2" fill="#7E9E96"/><text x="210" y="60" fill="#1E2421" font-size="11.5" font-weight="700">¥2.32亿</text>
-          <text x="0" y="82" fill="#555E59" font-size="11.5">低效待改善</text>
-          <rect x="92" y="71" width="76" height="14" rx="2" fill="#B53D2D"/><text x="174" y="82" fill="#B53D2D" font-size="11.5" font-weight="700">−¥1,238万</text>
+
+  <!-- 1. NATURE / SCIENCE PLATE -->
+  <section class="spread s-nature">
+    <div class="meta-strip" style="color:#525860">
+      <span>01 · nature-plate · 科学顶刊图版 / Nature & Science Plate</span>
+      <span>OPEN L-AXIS · OKABE-ITO · ZERO CARD BORDERS</span>
+    </div>
+    <div class="nat-grid">
+      <div>
+        <div style="margin-bottom:4px"><strong style="font-size:15px">a</strong> <span style="font-size:12px;color:#525860">预算覆盖率与渠道增速响应曲线（含 95% 置信区间带）</span></div>
+        <svg viewBox="0 0 360 155" role="img" aria-label="Nature风格开放L轴曲线与置信带">
+          <!-- Open L-axis with outward ticks -->
+          <line x1="42" y1="16" x2="42" y2="128" stroke="#111111" stroke-width="0.9"/>
+          <line x1="42" y1="128" x2="346" y2="128" stroke="#111111" stroke-width="0.9"/>
+          <g stroke="#111111" stroke-width="0.8">
+            <line x1="38" y1="22" x2="42" y2="22"/><line x1="38" y1="75" x2="42" y2="75"/><line x1="38" y1="128" x2="42" y2="128"/>
+            <line x1="42" y1="128" x2="42" y2="132"/><line x1="143" y1="128" x2="143" y2="132"/><line x1="244" y1="128" x2="244" y2="132"/><line x1="346" y1="128" x2="346" y2="132"/>
+          </g>
+          <g fill="#525860" font-size="9.5" font-family="ui-monospace, monospace">
+            <text x="34" y="25" text-anchor="end">30%</text><text x="34" y="78" text-anchor="end">15%</text><text x="34" y="131" text-anchor="end">0%</text>
+            <text x="42" y="145" text-anchor="middle">0%</text><text x="143" y="145" text-anchor="middle">33%</text><text x="244" y="145" text-anchor="middle">67%</text><text x="346" y="145" text-anchor="middle">100%</text>
+          </g>
+          <!-- Confidence band (Okabe-Ito Cobalt) -->
+          <path d="M42 100 L143 76 L244 48 L346 24 L346 38 L244 64 L143 92 L42 110 Z" fill="#0072B2" opacity="0.14"/>
+          <path d="M42 105 L143 84 L244 56 L346 31" fill="none" stroke="#0072B2" stroke-width="1.8"/>
+          <!-- Second series: Okabe-Ito Vermillion dashed + triangle markers -->
+          <path d="M42 116 L143 108 L244 96 L346 86" fill="none" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <g fill="#FFFFFF" stroke="#0072B2" stroke-width="1.5">
+            <circle cx="42" cy="105" r="3"/><circle cx="143" cy="84" r="3"/><circle cx="244" cy="56" r="3"/><circle cx="346" cy="31" r="3"/>
+          </g>
+          <g fill="#D55E00">
+            <polygon points="42,112 46,119 38,119"/><polygon points="143,104 147,111 139,111"/><polygon points="244,92 248,99 240,99"/><polygon points="346,82 350,89 342,89"/>
+          </g>
+          <!-- Direct labels (no legend box, safely inside 360px viewBox) -->
+          <text x="346" y="21" text-anchor="end" fill="#0072B2" font-size="10.5" font-weight="700">重点发展 (+27.5%)</text>
+          <text x="346" y="77" text-anchor="end" fill="#D55E00" font-size="10.5" font-weight="700">维持组 (+7.7%)</text>
         </svg>
       </div>
-      <div class="sw-row" style="color:#555E59"><span class="sw"><i style="background:#F4F1EA;border-color:#D6CFC0"></i><small>Canvas</small></span><span class="sw"><i style="background:#FFFDF8;border-color:#D6CFC0"></i><small>Surface</small></span><span class="sw"><i style="background:#1E2421;border-color:#D6CFC0"></i><small>Ink</small></span><span class="sw"><i style="background:#28594F;border-color:#D6CFC0"></i><small>Accent</small></span><span class="sw"><i style="background:#28594F;border-color:#D6CFC0"></i><small>S1</small></span><span class="sw"><i style="background:#4D7C72;border-color:#D6CFC0"></i><small>S2</small></span><span class="sw"><i style="background:#7E9E96;border-color:#D6CFC0"></i><small>S3</small></span><span class="sw"><i style="background:#B53D2D;border-color:#D6CFC0"></i><small>Focal</small></span></div>
-    </article>
-<article class="preview" style="background:#F4F6F9;color:#111827;font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;border-color:#D5DCE5">
-      <div class="p-head" style="border-bottom:2px solid #1B4B82">
-        <div>
-          <div class="p-kicker" style="color:#4B5563;font-family:ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace">consulting-brief · light-paper-studio</div>
-          <h2 class="p-title" style="font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", system-ui, sans-serif">克制咨询简报 / Consulting Brief</h2>
-          <div class="p-sub" style="color:#4B5563">IBCS · Structured Variance · Executive Deck — 财务差异分析、预算规划模拟、区域/渠道绩效对标、管理层决策会</div>
-        </div>
-        <span class="p-pill" style="background:#1B4B82;color:#FFFFFF;border-radius:4px">LIGHT</span>
-      </div>
-      <div class="p-kpis">
-        <div class="p-kpi" style="background:#FFFFFF;border:1px solid #D5DCE5;border-radius:4px">
-          <div style="color:#4B5563;font-size:11px">渠道净收入（6个月）</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", system-ui, sans-serif">¥29.25亿</div>
-          <div style="color:#1D6F4E;font-size:11.5px;font-weight:600">▲ +18.4% YoY</div>
-        </div>
-        <div class="p-kpi" style="background:#FFFFFF;border:1px solid #D5DCE5;border-radius:4px">
-          <div style="color:#4B5563;font-size:11px">预算覆盖率</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", system-ui, sans-serif">88.5%</div>
-          <div style="color:#9E5C08;font-size:11.5px;font-weight:600">● 差额 ¥2,082万</div>
-        </div>
-        <div class="p-kpi" style="background:#FFFFFF;border:1px solid #D5DCE5;border-radius:4px">
-          <div style="color:#4B5563;font-size:11px">高费用率预警渠道</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", system-ui, sans-serif">4 家</div>
-          <div style="color:#BC3326;font-size:11.5px;font-weight:600">▼ 需 3 个月改善</div>
-        </div>
-      </div>
-      <div class="p-chart" style="background:#FFFFFF;border:1px solid #D5DCE5;border-radius:4px">
-        <div style="font-size:12px;font-weight:700;margin-bottom:8px">4 阶同系色板直标示意（零彩虹堆叠）</div>
-        <svg viewBox="0 0 560 92" role="img" aria-label="克制咨询简报 / Consulting Brief 4阶色板条形示意">
-          <text x="0" y="16" fill="#111827" font-size="11.5">授权经销商</text>
-          <rect x="92" y="5" width="350" height="14" rx="2" fill="#1B4B82"/><text x="448" y="16" fill="#111827" font-size="11.5" font-weight="700">¥20.15亿</text>
-          <text x="0" y="38" fill="#111827" font-size="11.5">电商店铺</text>
-          <rect x="92" y="27" width="168" height="14" rx="2" fill="#4773A6"/><text x="266" y="38" fill="#111827" font-size="11.5" font-weight="700">¥4.34亿</text>
-          <text x="0" y="60" fill="#111827" font-size="11.5">行业集成商</text>
-          <rect x="92" y="49" width="112" height="14" rx="2" fill="#7C9EC5"/><text x="210" y="60" fill="#111827" font-size="11.5" font-weight="700">¥2.32亿</text>
-          <text x="0" y="82" fill="#4B5563" font-size="11.5">低效待改善</text>
-          <rect x="92" y="71" width="76" height="14" rx="2" fill="#BC3326"/><text x="174" y="82" fill="#BC3326" font-size="11.5" font-weight="700">−¥1,238万</text>
+      <div>
+        <div style="margin-bottom:4px"><strong style="font-size:15px">b</strong> <span style="font-size:12px;color:#525860">组间费率分布与中位线</span></div>
+        <svg viewBox="0 0 250 155" role="img" aria-label="Nature风格点图与中位横线">
+          <line x1="36" y1="16" x2="36" y2="128" stroke="#111111" stroke-width="0.9"/>
+          <line x1="36" y1="128" x2="240" y2="128" stroke="#111111" stroke-width="0.9"/>
+          <line x1="36" y1="74" x2="240" y2="74" stroke="#525860" stroke-width="0.8" stroke-dasharray="3 3"/>
+          <text x="238" y="69" text-anchor="end" fill="#525860" font-size="9.5">中位 25.5%</text>
+          <g fill="#525860" font-size="9.5" font-family="ui-monospace, monospace">
+            <text x="30" y="24" text-anchor="end">45%</text><text x="30" y="77" text-anchor="end">25%</text><text x="30" y="131" text-anchor="end">5%</text>
+          </g>
+          <!-- Jittered scientific dot-bars -->
+          <rect x="64" y="88" width="28" height="40" fill="#007F5C" opacity="0.22"/><line x1="60" y1="88" x2="96" y2="88" stroke="#007F5C" stroke-width="2"/>
+          <rect x="124" y="54" width="28" height="74" fill="#0072B2" opacity="0.22"/><line x1="120" y1="54" x2="156" y2="54" stroke="#0072B2" stroke-width="2"/>
+          <rect x="184" y="26" width="28" height="102" fill="#D55E00" opacity="0.22"/><line x1="180" y1="26" x2="216" y2="26" stroke="#D55E00" stroke-width="2"/>
+          <g font-size="10" fill="#111111" text-anchor="middle">
+            <text x="78" y="144">经销</text><text x="138" y="144">电商</text><text x="198" y="144">直营</text>
+          </g>
         </svg>
       </div>
-      <div class="sw-row" style="color:#4B5563"><span class="sw"><i style="background:#F4F6F9;border-color:#D5DCE5"></i><small>Canvas</small></span><span class="sw"><i style="background:#FFFFFF;border-color:#D5DCE5"></i><small>Surface</small></span><span class="sw"><i style="background:#111827;border-color:#D5DCE5"></i><small>Ink</small></span><span class="sw"><i style="background:#1B4B82;border-color:#D5DCE5"></i><small>Accent</small></span><span class="sw"><i style="background:#1B4B82;border-color:#D5DCE5"></i><small>S1</small></span><span class="sw"><i style="background:#4773A6;border-color:#D5DCE5"></i><small>S2</small></span><span class="sw"><i style="background:#7C9EC5;border-color:#D5DCE5"></i><small>S3</small></span><span class="sw"><i style="background:#BC3326;border-color:#D5DCE5"></i><small>Focal</small></span></div>
-    </article>
-<article class="preview" style="background:#0A0E14;color:#E8EEF5;font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", system-ui, sans-serif;border-color:#263244">
-      <div class="p-head" style="border-bottom:1px solid #263244">
-        <div>
-          <div class="p-kicker" style="color:#95A4B8;font-family:ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace">obsidian-instrument · dark-obsidian-studio</div>
-          <h2 class="p-title" style="font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", system-ui, sans-serif">暗色精密仪器 / Obsidian Instrument</h2>
-          <div class="p-sub" style="color:#95A4B8">Linear · Aerospace Console · High-Contrast Dark Stage — 核心战略演示、技术架构与系统监控、高质感写实隐喻主视觉大屏</div>
-        </div>
-        <span class="p-pill" style="background:#2DD4BF;color:#071316;border-radius:10px">DARK</span>
+    </div>
+    <div class="nat-cap"><strong>Fig. 1 | 多面板无框学术图版。</strong>采用 Nature 规范的纯白开放 L 型坐标轴、朝外短刻度、粗体小写面板标号与 Okabe-Ito 色盲安全色板；形状与虚线提供冗余编码，零卡片边框。</div>
+  </section>
+
+  <!-- 2. FT / NYT BORDERLESS EDITORIAL -->
+  <section class="spread s-ft">
+    <div class="meta-strip" style="color:#5E554F;margin-bottom:8px">
+      <span>02 · ft-editorial · 无框数据新闻 / FT & NYT Editorial</span>
+      <span>#FFF1E5 NEWSPRINT · NO CARD BOXES · DIRECT LABELS</span>
+    </div>
+    <div class="ft-bar"></div>
+    <h2 class="ft-h2">头部三家渠道贡献过半收入，但直营门店费用率已突破 40% 警戒线</h2>
+    <div style="font-size:12px;color:#5E554F">星澜影像科技 · 2025年12月–2026年11月（模拟经营简报 · 单位：人民币）</div>
+    <div class="ft-kpis">
+      <div class="ft-kpi">
+        <div style="font-size:11px;color:#5E554F">本期净收入</div>
+        <div style="font-family:Georgia,serif;font-size:26px;font-weight:700;line-height:1.15;margin:2px 0">¥29.25亿</div>
+        <div style="font-size:11.5px;color:#0D7680;font-weight:700">▲ 较上期 +62.6%</div>
       </div>
-      <div class="p-kpis">
-        <div class="p-kpi" style="background:#121822;border:1px solid #263244;border-radius:10px">
-          <div style="color:#95A4B8;font-size:11px">渠道净收入（6个月）</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", system-ui, sans-serif">¥29.25亿</div>
-          <div style="color:#2DD4BF;font-size:11.5px;font-weight:600">▲ +18.4% YoY</div>
-        </div>
-        <div class="p-kpi" style="background:#121822;border:1px solid #263244;border-radius:10px">
-          <div style="color:#95A4B8;font-size:11px">预算覆盖率</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", system-ui, sans-serif">88.5%</div>
-          <div style="color:#FBBF24;font-size:11.5px;font-weight:600">● 差额 ¥2,082万</div>
-        </div>
-        <div class="p-kpi" style="background:#121822;border:1px solid #263244;border-radius:10px">
-          <div style="color:#95A4B8;font-size:11px">高费用率预警渠道</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", system-ui, sans-serif">4 家</div>
-          <div style="color:#F87171;font-size:11.5px;font-weight:600">▼ 需 3 个月改善</div>
-        </div>
+      <div class="ft-kpi">
+        <div style="font-size:11px;color:#5E554F">经营利润（毛利−费用）</div>
+        <div style="font-family:Georgia,serif;font-size:26px;font-weight:700;line-height:1.15;margin:2px 0">¥8.08亿</div>
+        <div style="font-size:11.5px;color:#990F3D;font-weight:700">▼ 利润率 −2.3pp</div>
       </div>
-      <div class="p-chart" style="background:#121822;border:1px solid #263244;border-radius:10px">
-        <div style="font-size:12px;font-weight:700;margin-bottom:8px">4 阶同系色板直标示意（零彩虹堆叠）</div>
-        <svg viewBox="0 0 560 92" role="img" aria-label="暗色精密仪器 / Obsidian Instrument 4阶色板条形示意">
-          <text x="0" y="16" fill="#E8EEF5" font-size="11.5">授权经销商</text>
-          <rect x="92" y="5" width="350" height="14" rx="2" fill="#2DD4BF"/><text x="448" y="16" fill="#E8EEF5" font-size="11.5" font-weight="700">¥20.15亿</text>
-          <text x="0" y="38" fill="#E8EEF5" font-size="11.5">电商店铺</text>
-          <rect x="92" y="27" width="168" height="14" rx="2" fill="#38BDF8"/><text x="266" y="38" fill="#E8EEF5" font-size="11.5" font-weight="700">¥4.34亿</text>
-          <text x="0" y="60" fill="#E8EEF5" font-size="11.5">行业集成商</text>
-          <rect x="92" y="49" width="112" height="14" rx="2" fill="#60A5FA"/><text x="210" y="60" fill="#E8EEF5" font-size="11.5" font-weight="700">¥2.32亿</text>
-          <text x="0" y="82" fill="#95A4B8" font-size="11.5">低效待改善</text>
-          <rect x="92" y="71" width="76" height="14" rx="2" fill="#F87171"/><text x="174" y="82" fill="#F87171" font-size="11.5" font-weight="700">−¥1,238万</text>
+      <div class="ft-kpi">
+        <div style="font-size:11px;color:#5E554F">前三渠道集中度 CR3</div>
+        <div style="font-family:Georgia,serif;font-size:26px;font-weight:700;line-height:1.15;margin:2px 0">52.3%</div>
+        <div style="font-size:11.5px;color:#5E554F">上期 47.4% · 依赖度上升</div>
+      </div>
+    </div>
+    <!-- Borderless FT direct-labeled bar graphic directly on salmon paper -->
+    <svg viewBox="0 0 680 96" role="img" aria-label="FT无框鲑鱼纸直标条形图">
+      <line x1="110" y1="6" x2="110" y2="90" stroke="#1D1B1A" stroke-width="1"/>
+      <text x="102" y="21" text-anchor="end" fill="#1D1B1A" font-size="12" font-weight="600">授权经销商</text>
+      <rect x="110" y="10" width="440" height="15" fill="#0F5499"/><text x="558" y="22" fill="#0F5499" font-size="12" font-weight="700">¥20.15亿 · 68.9%</text>
+      <text x="102" y="45" text-anchor="end" fill="#1D1B1A" font-size="12">电商店铺</text>
+      <rect x="110" y="34" width="142" height="15" fill="#5C8AB8"/><text x="260" y="46" fill="#1D1B1A" font-size="12" font-weight="600">¥4.34亿 · 14.8%</text>
+      <text x="102" y="69" text-anchor="end" fill="#1D1B1A" font-size="12">行业集成商</text>
+      <rect x="110" y="58" width="84" height="15" fill="#8EAAC6"/><text x="202" y="70" fill="#1D1B1A" font-size="12">¥2.32亿 · 7.9%</text>
+      <text x="102" y="89" text-anchor="end" fill="#990F3D" font-size="12" font-weight="700">直营高费率警告</text>
+      <rect x="110" y="79" width="42" height="12" fill="#990F3D"/><text x="160" y="89" fill="#990F3D" font-size="11.5" font-weight="700">¥0.94亿（费率 41.1%）</text>
+    </svg>
+  </section>
+
+  <!-- 3. TUFTE x VIGNELLI UNIGRID -->
+  <section class="spread s-tufte">
+    <div class="uni-band">
+      <div>
+        <div style="font-family:ui-monospace,monospace;font-size:11px;letter-spacing:0.10em;opacity:0.74">03 · tufte-unigrid · VIGNELLI UNIGRID × TUFTE SIDENOTES</div>
+        <div style="font-size:18px;font-weight:700;margin-top:2px">渠道策略分档与区间短轴对照手册</div>
+      </div>
+      <div style="font-family:ui-monospace,monospace;font-size:11px;opacity:0.78">0PX RADIUS · RANGE-FRAME</div>
+    </div>
+    <div class="uni-body">
+      <div>
+        <div style="font-family:'Helvetica Neue',sans-serif;font-size:12px;font-weight:700;margin-bottom:8px;letter-spacing:0.02em">四类策略 6 个月增速坡度对比（保底 → 进取）<sup style="color:#B83424">1</sup></div>
+        <!-- Tufte Slopegraph + Range-Frame -->
+        <svg viewBox="0 0 430 142" role="img" aria-label="Tufte坡度图与区间短轴">
+          <!-- Range-frame vertical segments ONLY over observed data span -->
+          <line x1="118" y1="22" x2="118" y2="122" stroke="#111111" stroke-width="1"/>
+          <line x1="312" y1="16" x2="312" y2="122" stroke="#111111" stroke-width="1"/>
+          <text x="118" y="12" text-anchor="middle" fill="#57554E" font-size="10" font-family="Helvetica,sans-serif">预算为 0（保底）</text>
+          <text x="312" y="12" text-anchor="middle" fill="#57554E" font-size="10" font-family="Helvetica,sans-serif">覆盖 100%（进取）</text>
+          <!-- Slope lines -->
+          <line x1="118" y1="68" x2="312" y2="20" stroke="#B83424" stroke-width="2.2"/>
+          <circle cx="118" cy="68" r="3" fill="#B83424"/><circle cx="312" cy="20" r="3" fill="#B83424"/>
+          <text x="110" y="72" text-anchor="end" fill="#B83424" font-size="11" font-weight="700">重点发展 +8%</text>
+          <text x="320" y="24" fill="#B83424" font-size="11" font-weight="700">+30%（敏感度最高）</text>
+
+          <line x1="118" y1="84" x2="312" y2="58" stroke="#111111" stroke-width="1.3"/>
+          <text x="110" y="88" text-anchor="end" fill="#111111" font-size="10.5">重点改善 +3%</text>
+          <text x="320" y="62" fill="#111111" font-size="10.5">+12%</text>
+
+          <line x1="118" y1="76" x2="312" y2="70" stroke="#7A7870" stroke-width="1.1"/>
+          <text x="320" y="74" fill="#57554E" font-size="10.5">维持 +5% → +8%</text>
+
+          <line x1="118" y1="120" x2="312" y2="120" stroke="#57554E" stroke-width="1.1" stroke-dasharray="3 3"/>
+          <text x="110" y="124" text-anchor="end" fill="#57554E" font-size="10.5">调整退出 −20%</text>
+          <text x="320" y="124" fill="#57554E" font-size="10.5">−20%（不随预算变）</text>
         </svg>
       </div>
-      <div class="sw-row" style="color:#95A4B8"><span class="sw"><i style="background:#0A0E14;border-color:#263244"></i><small>Canvas</small></span><span class="sw"><i style="background:#121822;border-color:#263244"></i><small>Surface</small></span><span class="sw"><i style="background:#E8EEF5;border-color:#263244"></i><small>Ink</small></span><span class="sw"><i style="background:#2DD4BF;border-color:#263244"></i><small>Accent</small></span><span class="sw"><i style="background:#2DD4BF;border-color:#263244"></i><small>S1</small></span><span class="sw"><i style="background:#38BDF8;border-color:#263244"></i><small>S2</small></span><span class="sw"><i style="background:#60A5FA;border-color:#263244"></i><small>S3</small></span><span class="sw"><i style="background:#F87171;border-color:#263244"></i><small>Focal</small></span></div>
-    </article>
-<article class="preview" style="background:#ECEFF2;color:#141A21;font-family:"Helvetica Neue", Arial, "PingFang SC", "Noto Sans SC", sans-serif;border-color:#C4CED8">
-      <div class="p-head" style="border-bottom:3px solid #141A21">
-        <div>
-          <div class="p-kicker" style="color:#4E5966;font-family:ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace">swiss-blueprint · light-paper-studio</div>
-          <h2 class="p-title" style="font-family:"Helvetica Neue", Arial, "PingFang SC", "Noto Sans SC", sans-serif">瑞士建筑蓝图 / Swiss Blueprint</h2>
-          <div class="p-sub" style="color:#4E5966">International Typographic Style · Dieter Rams · Engineering Sheet — 工程治理、供应链/产能/SOP 诊断、严谨技术评审与结构化流程看板</div>
-        </div>
-        <span class="p-pill" style="background:#1E3A5F;color:#FFFFFF;border-radius:2px">LIGHT</span>
+      <aside>
+        <div class="sidenote"><sup>1</sup> <strong>边注（Tufte Sidenote）</strong>：坡度越陡代表预算弹性越大。仅「重点发展」9 家渠道受覆盖率拉动最显著（+22pp 弹性区间）。</div>
+        <div class="sidenote"><sup>2</sup> <strong>Unigrid 纪律</strong>：顶部纯黑通栏锁死信息入口，0px 绝对直角，消除一切多余装饰框线。</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4. FELTRON x BLOOMBERG NOCTURNE -->
+  <section class="spread s-feltron">
+    <div class="meta-strip" style="color:#8F99A8">
+      <span>04 · feltron-nocturne · FELTRON × BLOOMBERG NOCTURNE</span>
+      <span style="color:#FF5A1F">MATTE CARBON · SINGLE SIGNAL #FF5A1F</span>
+    </div>
+    <div class="fel-ruler"></div>
+    <div class="fel-nums">
+      <div>
+        <div style="font-size:11px;letter-spacing:0.12em;color:#8F99A8;text-transform:uppercase">TOTAL CHANNEL VOLUME</div>
+        <div style="font-size:36px;font-weight:700;letter-spacing:-0.03em;line-height:1.08;margin-top:4px;font-variant-numeric:tabular-nums">¥29.25<span style="font-size:16px;color:#8F99A8;margin-left:3px">亿</span></div>
       </div>
-      <div class="p-kpis">
-        <div class="p-kpi" style="background:#FAFBFD;border:1px solid #C4CED8;border-radius:2px">
-          <div style="color:#4E5966;font-size:11px">渠道净收入（6个月）</div>
-          <div class="p-num" style="font-family:"Helvetica Neue", Arial, "PingFang SC", "Noto Sans SC", sans-serif">¥29.25亿</div>
-          <div style="color:#1C6B55;font-size:11.5px;font-weight:600">▲ +18.4% YoY</div>
-        </div>
-        <div class="p-kpi" style="background:#FAFBFD;border:1px solid #C4CED8;border-radius:2px">
-          <div style="color:#4E5966;font-size:11px">预算覆盖率</div>
-          <div class="p-num" style="font-family:"Helvetica Neue", Arial, "PingFang SC", "Noto Sans SC", sans-serif">88.5%</div>
-          <div style="color:#985E0B;font-size:11.5px;font-weight:600">● 差额 ¥2,082万</div>
-        </div>
-        <div class="p-kpi" style="background:#FAFBFD;border:1px solid #C4CED8;border-radius:2px">
-          <div style="color:#4E5966;font-size:11px">高费用率预警渠道</div>
-          <div class="p-num" style="font-family:"Helvetica Neue", Arial, "PingFang SC", "Noto Sans SC", sans-serif">4 家</div>
-          <div style="color:#B8362B;font-size:11.5px;font-weight:600">▼ 需 3 个月改善</div>
-        </div>
+      <div>
+        <div style="font-size:11px;letter-spacing:0.12em;color:#8F99A8;text-transform:uppercase">VALUE LEAK POINTS</div>
+        <div style="font-size:36px;font-weight:700;letter-spacing:-0.03em;line-height:1.08;margin-top:4px;color:#FF5A1F;font-variant-numeric:tabular-nums">06<span style="font-size:14px;color:#8F99A8;margin-left:4px">/ ACTIVE</span></div>
       </div>
-      <div class="p-chart" style="background:#FAFBFD;border:1px solid #C4CED8;border-radius:2px">
-        <div style="font-size:12px;font-weight:700;margin-bottom:8px">4 阶同系色板直标示意（零彩虹堆叠）</div>
-        <svg viewBox="0 0 560 92" role="img" aria-label="瑞士建筑蓝图 / Swiss Blueprint 4阶色板条形示意">
-          <text x="0" y="16" fill="#141A21" font-size="11.5">授权经销商</text>
-          <rect x="92" y="5" width="350" height="14" rx="2" fill="#1E3A5F"/><text x="448" y="16" fill="#141A21" font-size="11.5" font-weight="700">¥20.15亿</text>
-          <text x="0" y="38" fill="#141A21" font-size="11.5">电商店铺</text>
-          <rect x="92" y="27" width="168" height="14" rx="2" fill="#476387"/><text x="266" y="38" fill="#141A21" font-size="11.5" font-weight="700">¥4.34亿</text>
-          <text x="0" y="60" fill="#141A21" font-size="11.5">行业集成商</text>
-          <rect x="92" y="49" width="112" height="14" rx="2" fill="#7A92AF"/><text x="210" y="60" fill="#141A21" font-size="11.5" font-weight="700">¥2.32亿</text>
-          <text x="0" y="82" fill="#4E5966" font-size="11.5">低效待改善</text>
-          <rect x="92" y="71" width="76" height="14" rx="2" fill="#B8362B"/><text x="174" y="82" fill="#B8362B" font-size="11.5" font-weight="700">−¥1,238万</text>
-        </svg>
+      <div>
+        <div style="font-size:11px;letter-spacing:0.12em;color:#8F99A8;text-transform:uppercase">COVERAGE RATIO</div>
+        <div style="font-size:36px;font-weight:700;letter-spacing:-0.03em;line-height:1.08;margin-top:4px;color:#00D6A3;font-variant-numeric:tabular-nums">88.5<span style="font-size:15px">%</span></div>
       </div>
-      <div class="sw-row" style="color:#4E5966"><span class="sw"><i style="background:#ECEFF2;border-color:#C4CED8"></i><small>Canvas</small></span><span class="sw"><i style="background:#FAFBFD;border-color:#C4CED8"></i><small>Surface</small></span><span class="sw"><i style="background:#141A21;border-color:#C4CED8"></i><small>Ink</small></span><span class="sw"><i style="background:#1E3A5F;border-color:#C4CED8"></i><small>Accent</small></span><span class="sw"><i style="background:#1E3A5F;border-color:#C4CED8"></i><small>S1</small></span><span class="sw"><i style="background:#476387;border-color:#C4CED8"></i><small>S2</small></span><span class="sw"><i style="background:#7A92AF;border-color:#C4CED8"></i><small>S3</small></span><span class="sw"><i style="background:#B8362B;border-color:#C4CED8"></i><small>Focal</small></span></div>
-    </article>
-<article class="preview" style="background:#FAFAFB;color:#0F172A;font-family:-apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;border-color:#E2E8F0">
-      <div class="p-head" style="border-bottom:1px solid #E2E8F0">
-        <div>
-          <div class="p-kicker" style="color:#525D6E;font-family:ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace">alabaster-minimal · light-paper-studio</div>
-          <h2 class="p-title" style="font-family:-apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", system-ui, sans-serif">纯净极简白 / Alabaster Minimal</h2>
-          <div class="p-sub" style="color:#525D6E">Vercel · Stripe · Modern Product Analytics — 产品增长指标、SaaS/AI 运营分析、轻盈高密度的现代数据界面</div>
-        </div>
-        <span class="p-pill" style="background:#0F766E;color:#FFFFFF;border-radius:8px">LIGHT</span>
+    </div>
+    <!-- Feltron high-density calibrated strip barcode -->
+    <div style="font-size:11px;letter-spacing:0.10em;color:#8F99A8;margin-bottom:6px">39 ACTIVE CHANNELS · EXPENSE RATIO TELEMETRY STRIP (ORANGE = ANOMALY &gt; 1.5× MEDIAN)</div>
+    <svg viewBox="0 0 680 42" role="img" aria-label="Feltron精密高密度条带图">
+      <rect x="0.0" y="30.0" width="11" height="8" fill="#353C49"/><rect x="17.4" y="23.0" width="11" height="15" fill="#353C49"/><rect x="34.8" y="16.0" width="11" height="22" fill="#353C49"/><rect x="52.2" y="25.0" width="11" height="13" fill="#353C49"/><rect x="69.6" y="18.0" width="11" height="20" fill="#353C49"/><rect x="87.0" y="27.0" width="11" height="11" fill="#353C49"/><rect x="104.4" y="20.0" width="11" height="18" fill="#353C49"/><rect x="121.8" y="29.0" width="11" height="9" fill="#353C49"/><rect x="139.2" y="22.0" width="11" height="16" fill="#353C49"/><rect x="156.6" y="15.0" width="11" height="23" fill="#353C49"/><rect x="174.0" y="24.0" width="11" height="14" fill="#353C49"/><rect x="191.4" y="17.0" width="11" height="21" fill="#353C49"/><rect x="208.8" y="26.0" width="11" height="12" fill="#353C49"/><rect x="226.2" y="19.0" width="11" height="19" fill="#353C49"/><rect x="243.6" y="28.0" width="11" height="10" fill="#353C49"/><rect x="261.0" y="21.0" width="11" height="17" fill="#353C49"/><rect x="278.4" y="30.0" width="11" height="8" fill="#353C49"/><rect x="295.8" y="23.0" width="11" height="15" fill="#353C49"/><rect x="313.2" y="16.0" width="11" height="22" fill="#353C49"/><rect x="330.6" y="25.0" width="11" height="13" fill="#353C49"/><rect x="348.0" y="18.0" width="11" height="20" fill="#353C49"/><rect x="365.4" y="27.0" width="11" height="11" fill="#353C49"/><rect x="382.8" y="20.0" width="11" height="18" fill="#353C49"/><rect x="400.2" y="29.0" width="11" height="9" fill="#353C49"/><rect x="417.6" y="22.0" width="11" height="16" fill="#353C49"/><rect x="435.0" y="15.0" width="11" height="23" fill="#353C49"/><rect x="452.4" y="24.0" width="11" height="14" fill="#8A94A6"/><rect x="469.8" y="17.0" width="11" height="21" fill="#8A94A6"/><rect x="487.2" y="26.0" width="11" height="12" fill="#8A94A6"/><rect x="504.6" y="19.0" width="11" height="19" fill="#8A94A6"/><rect x="522.0" y="28.0" width="11" height="10" fill="#8A94A6"/><rect x="539.4" y="21.0" width="11" height="17" fill="#8A94A6"/><rect x="556.8" y="30.0" width="11" height="8" fill="#8A94A6"/><rect x="574.2" y="23.0" width="11" height="15" fill="#8A94A6"/><rect x="591.6" y="16.0" width="11" height="22" fill="#8A94A6"/><rect x="609.0" y="10.0" width="11" height="28" fill="#FF5A1F"/><rect x="626.4" y="7.0" width="11" height="31" fill="#FF5A1F"/><rect x="643.8" y="4.0" width="11" height="34" fill="#FF5A1F"/><rect x="661.2" y="1.0" width="11" height="37" fill="#FF5A1F"/>
+      <line x1="0" y1="39.5" x2="680" y2="39.5" stroke="#2A313D" stroke-width="1"/>
+    </svg>
+  </section>
+
+  <!-- 5. IMHOF x USGS SCIENTIFIC ATLAS -->
+  <section class="spread s-imhof">
+    <div class="imhof-frame">
+      <div class="meta-strip" style="color:#565E5C;border-bottom:1px solid #C7BDA8;padding-bottom:7px;margin-bottom:10px">
+        <span>05 · imhof-atlas · EDUARD IMHOF × USGS CARTOGRAPHIC PLATE</span>
+        <span>SOLID = OBSERVED · HATCH = FORECAST</span>
       </div>
-      <div class="p-kpis">
-        <div class="p-kpi" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px">
-          <div style="color:#525D6E;font-size:11px">渠道净收入（6个月）</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", system-ui, sans-serif">¥29.25亿</div>
-          <div style="color:#0F766E;font-size:11.5px;font-weight:600">▲ +18.4% YoY</div>
-        </div>
-        <div class="p-kpi" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px">
-          <div style="color:#525D6E;font-size:11px">预算覆盖率</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", system-ui, sans-serif">88.5%</div>
-          <div style="color:#A35208;font-size:11.5px;font-weight:600">● 差额 ¥2,082万</div>
-        </div>
-        <div class="p-kpi" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px">
-          <div style="color:#525D6E;font-size:11px">高费用率预警渠道</div>
-          <div class="p-num" style="font-family:-apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", system-ui, sans-serif">4 家</div>
-          <div style="color:#C23232;font-size:11.5px;font-weight:600">▼ 需 3 个月改善</div>
-        </div>
-      </div>
-      <div class="p-chart" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px">
-        <div style="font-size:12px;font-weight:700;margin-bottom:8px">4 阶同系色板直标示意（零彩虹堆叠）</div>
-        <svg viewBox="0 0 560 92" role="img" aria-label="纯净极简白 / Alabaster Minimal 4阶色板条形示意">
-          <text x="0" y="16" fill="#0F172A" font-size="11.5">授权经销商</text>
-          <rect x="92" y="5" width="350" height="14" rx="2" fill="#0F172A"/><text x="448" y="16" fill="#0F172A" font-size="11.5" font-weight="700">¥20.15亿</text>
-          <text x="0" y="38" fill="#0F172A" font-size="11.5">电商店铺</text>
-          <rect x="92" y="27" width="168" height="14" rx="2" fill="#475569"/><text x="266" y="38" fill="#0F172A" font-size="11.5" font-weight="700">¥4.34亿</text>
-          <text x="0" y="60" fill="#0F172A" font-size="11.5">行业集成商</text>
-          <rect x="92" y="49" width="112" height="14" rx="2" fill="#7B8A9E"/><text x="210" y="60" fill="#0F172A" font-size="11.5" font-weight="700">¥2.32亿</text>
-          <text x="0" y="82" fill="#525D6E" font-size="11.5">低效待改善</text>
-          <rect x="92" y="71" width="76" height="14" rx="2" fill="#C23232"/><text x="174" y="82" fill="#C23232" font-size="11.5" font-weight="700">−¥1,238万</text>
-        </svg>
-      </div>
-      <div class="sw-row" style="color:#525D6E"><span class="sw"><i style="background:#FAFAFB;border-color:#E2E8F0"></i><small>Canvas</small></span><span class="sw"><i style="background:#FFFFFF;border-color:#E2E8F0"></i><small>Surface</small></span><span class="sw"><i style="background:#0F172A;border-color:#E2E8F0"></i><small>Ink</small></span><span class="sw"><i style="background:#0F766E;border-color:#E2E8F0"></i><small>Accent</small></span><span class="sw"><i style="background:#0F172A;border-color:#E2E8F0"></i><small>S1</small></span><span class="sw"><i style="background:#475569;border-color:#E2E8F0"></i><small>S2</small></span><span class="sw"><i style="background:#7B8A9E;border-color:#E2E8F0"></i><small>S3</small></span><span class="sw"><i style="background:#0F766E;border-color:#E2E8F0"></i><small>Focal</small></span></div>
-    </article>
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px">区域渠道规模演进：实测基数（实色）与 6 个月规划增量（USGS 斜线肌理）</div>
+      <div style="font-size:11.5px;color:#565E5C;margin-bottom:10px">采用 Imhof 自然大气色阶（青灰蓝 → 橄榄灰绿 → 暖赭石），用地质图斜线纹理天然隔离“已发生事实”与“规划假设”。</div>
+      <svg viewBox="0 0 660 118" role="img" aria-label="Imhof与USGS斜线纹理对比图">
+        <defs>
+          <pattern id="usgs-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill="#EFE7D6"/>
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#2B5166" stroke-width="1.3"/>
+          </pattern>
+          <pattern id="usgs-hatch-warn" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+            <rect width="6" height="6" fill="#F5E5DF"/>
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#A64431" stroke-width="1.3"/>
+          </pattern>
+        </defs>
+        <!-- Observed solid + Forecast USGS hatch bars -->
+        <text x="64" y="21" text-anchor="end" fill="#212A2E" font-size="12" font-weight="600">华东大区</text>
+        <rect x="74" y="8" width="290" height="17" fill="#2B5166"/><rect x="364" y="8" width="106" height="17" fill="url(#usgs-hatch)" stroke="#2B5166" stroke-width="0.9"/>
+        <text x="478" y="21" fill="#212A2E" font-size="11.5" font-weight="700">实测 ¥12.5亿 <tspan fill="#565E5C" font-weight="400">+ 规划 ¥3.4亿</tspan></text>
+
+        <text x="64" y="48" text-anchor="end" fill="#212A2E" font-size="12" font-weight="600">华南大区</text>
+        <rect x="74" y="35" width="228" height="17" fill="#4D7362"/><rect x="302" y="35" width="84" height="17" fill="url(#usgs-hatch)" stroke="#4D7362" stroke-width="0.9"/>
+        <text x="394" y="48" fill="#212A2E" font-size="11.5" font-weight="700">实测 ¥8.7亿 <tspan fill="#565E5C" font-weight="400">+ 规划 ¥2.1亿</tspan></text>
+
+        <text x="64" y="75" text-anchor="end" fill="#212A2E" font-size="12" font-weight="600">华北大区</text>
+        <rect x="74" y="62" width="96" height="17" fill="#9E7843"/><rect x="170" y="62" width="42" height="17" fill="url(#usgs-hatch)" stroke="#9E7843" stroke-width="0.9"/>
+        <text x="220" y="75" fill="#212A2E" font-size="11.5" font-weight="700">实测 ¥3.2亿 <tspan fill="#565E5C" font-weight="400">+ 规划 ¥0.9亿</tspan></text>
+
+        <text x="64" y="102" text-anchor="end" fill="#A64431" font-size="12" font-weight="700">东北大区</text>
+        <rect x="74" y="89" width="54" height="17" fill="url(#usgs-hatch-warn)" stroke="#A64431" stroke-width="1"/>
+        <text x="136" y="102" fill="#A64431" font-size="11.5" font-weight="700">收缩风险区（−11.0% · 需核验口径）</text>
+      </svg>
+    </div>
+  </section>
 </div>
 </body>
 </html>

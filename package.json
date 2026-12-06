@@ -20,6 +20,7 @@
     "generate:plate": "node scripts/generate-metaphor-plate.mjs",
     "calibrate:plates": "node scripts/calibrate-metaphor-plates.mjs",
     "check:report": "node scripts/check-report.mjs",
+    "render:chart": "node scripts/render-chart.mjs",
     "theme:pack": "node scripts/theme-pack.mjs",
     "test:check-report": "node scripts/test-check-report.mjs",
     "test:browser": "node scripts/test-infograph-artifact.mjs && node scripts/test-check-report.mjs",

@@ -155,4 +155,21 @@ assert.ok(htmlOut.includes('id="step-flow"'), 'HTML shell missing mobile step-fl
 assert.equal(embeddedSvgMatch[0].includes('class="fc-legend"'), false, 'HTML shell embedded SVG must not duplicate legend');
 assert.ok(htmlOut.includes('4 / 2'), 'HTML shell should auto-compute exact roles/gates (4 roles / 2 decisions)');
 
-console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + DOWN/AUTO/embed/shell + edge cases).`);
+// 9. Strict XML safety (no broken double-quote font-family attributes) & no duplicate jump arcs on shared stems
+for (const wid of worldIds) {
+  const res = compileFlowchart(presets['channel-governance'], { theme: wid, themes: unifiedThemes, direction: 'DOWN' });
+  assert.equal(/font-family="[^"]*"[^>\s]/.test(res.svg), false, `${wid} SVG has malformed double-quoted font-family attribute`);
+  assert.equal(/font-family=""/.test(res.svg), false, `${wid} SVG has empty double-quote font-family`);
+}
+const jumpCheckRes = compileFlowchart(longFlowIR, { theme: 'beck-transit', themes: unifiedThemes, direction: 'DOWN' });
+for (const m of jumpCheckRes.svg.matchAll(/d="([^"]+)"/g)) {
+  const arcs = [...m[1].matchAll(/L\s+([\d.]+)\s+([\d.]+)\s+A\s+[\d.]+\s+[\d.]+\s+0\s+0\s+[01]\s+([\d.]+)\s+([\d.]+)/g)];
+  const seen = new Set();
+  for (const a of arcs) {
+    const k = `${a[1]},${a[2]}->${a[3]},${a[4]}`;
+    assert.equal(seen.has(k), false, `duplicate jump arc detected in path: ${k}`);
+    seen.add(k);
+  }
+}
+
+console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + DOWN/AUTO/embed/shell/XML-safety + edge cases).`);

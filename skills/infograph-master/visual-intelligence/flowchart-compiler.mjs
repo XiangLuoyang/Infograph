@@ -87,9 +87,9 @@ export function synthesizeFlowchartThemeFromWorld(world, baseTheme = DEFAULT_THE
     bestFor: world.bestFor,
     nodeStyle,
     fonts: {
-      display: world.fonts.display,
-      sans: world.fonts.body,
-      mono: world.fonts.mono
+      display: String(world.fonts.display || '').replace(/"/g, "'"),
+      sans: String(world.fonts.body || '').replace(/"/g, "'"),
+      mono: String(world.fonts.mono || '').replace(/"/g, "'")
     },
     canvas: {
       ...baseTheme.canvas,
@@ -191,6 +191,10 @@ export function escXml(s) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function svgFont(s) {
+  return escXml(String(s ?? '').replace(/"/g, "'"));
 }
 
 export function estimateTextWidth(str, fontSize = 13) {
@@ -1359,6 +1363,7 @@ export function compileFlowchart(ir, options = {}) {
   }
 
   const crossings = [];
+  const seenCrossingKeys = new Set();
   const jumpsByEdgeSeg = new Map(); // `${edgeId}:${segIdx}` -> [x1, x2, ...]
   for (const h of hSegs) {
     for (const v of vSegs) {
@@ -1366,8 +1371,11 @@ export function compileFlowchart(ir, options = {}) {
       if (h.edge.bundledStemKey && h.edge.bundledStemKey === v.edge.bundledStemKey) continue;
       if (h.edge.source === v.edge.source && Math.abs(v.x - h.x1) < 2) continue;
       if (v.x > h.x1 + 8 && v.x < h.x2 - 8 && h.y > v.y1 + 8 && h.y < v.y2 - 8) {
-        crossings.push({ x: v.x, y: h.y, hEdge: h.edge.id, vEdge: v.edge.id });
         const key = `${h.edge.id}:${h.segIdx}`;
+        const dedupeKey = `${key}:${Math.round(v.x * 2)}:${Math.round(h.y * 2)}`;
+        if (seenCrossingKeys.has(dedupeKey)) continue;
+        seenCrossingKeys.add(dedupeKey);
+        crossings.push({ x: v.x, y: h.y, hEdge: h.edge.id, vEdge: v.edge.id });
         if (!jumpsByEdgeSeg.has(key)) jumpsByEdgeSeg.set(key, []);
         jumpsByEdgeSeg.get(key).push(v.x);
       }
@@ -1776,14 +1784,17 @@ function buildOrthogonalPathD(edge, theme, jumpsByEdgeSeg) {
     const endX = b.x - dirX * endTrim;
     const endY = b.y - dirY * endTrim;
 
-    // Insert jump arcs on horizontal segments if crossings exist
+    // Insert jump arcs on horizontal segments if crossings exist (deduplicated & non-overlapping)
     const jumps = doJump && isHoriz ? (jumpsByEdgeSeg.get(`${edge.id}:${i}`) || []) : [];
     if (jumps.length > 0) {
       const forward = b.x > a.x;
       const sorted = [...jumps]
         .filter(jx => jx > Math.min(a.x, endX) + jumpR + 2 && jx < Math.max(a.x, endX) - jumpR - 2)
         .sort((x, y) => forward ? x - y : y - x);
+      let lastJx = null;
       for (const jx of sorted) {
+        if (lastJx !== null && Math.abs(jx - lastJx) < jumpR * 2 + 1) continue;
+        lastJx = jx;
         const preX = forward ? jx - jumpR : jx + jumpR;
         const postX = forward ? jx + jumpR : jx - jumpR;
         const sweep = forward ? 1 : 0;
@@ -1893,14 +1904,14 @@ function renderNodeSvg(n, theme, uid) {
     if (hasMetric && type !== 'start' && type !== 'end') {
       const mw = estimateTextWidth(n.metric, 10) + 14;
       parts.push(`<rect x="${n.x + n.w - mw - 12}" y="${n.y + 8}" width="${mw}" height="16" rx="8" fill="${st.bg}"/>`);
-      parts.push(`<text x="${n.x + n.w - mw / 2 - 12}" y="${n.y + 19.5}" text-anchor="middle" font-family="${t.fonts.mono}" font-size="10" font-weight="600" fill="${st.text}">${escXml(n.metric)}</text>`);
+      parts.push(`<text x="${n.x + n.w - mw / 2 - 12}" y="${n.y + 19.5}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="600" fill="${st.text}">${escXml(n.metric)}</text>`);
     }
     if (n.code && type !== 'start' && type !== 'end') {
-      parts.push(`<text x="${textX}" y="${n.y + 19}" text-anchor="start" font-family="${t.fonts.mono}" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="${type === 'milestone' ? '#99F6E4' : t.node.codeColor}">${escXml(n.code)}</text>`);
+      parts.push(`<text x="${textX}" y="${n.y + 19}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="${type === 'milestone' ? '#99F6E4' : t.node.codeColor}">${escXml(n.code)}</text>`);
     }
-    parts.push(`<text x="${textX}" y="${labelY}" text-anchor="${anchor}" font-family="${t.fonts.sans}" font-size="${type === 'start' || type === 'end' ? 12.5 : 13.5}" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
+    parts.push(`<text x="${textX}" y="${labelY}" text-anchor="${anchor}" font-family="${svgFont(t.fonts.sans)}" font-size="${type === 'start' || type === 'end' ? 12.5 : 13.5}" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
     if (hasSub) {
-      parts.push(`<text x="${textX}" y="${labelY + (type === 'start' || type === 'end' ? 16 : 17)}" text-anchor="${anchor}" font-family="${t.fonts.sans}" font-size="10.8" fill="${subColor}" opacity="${type === 'milestone' || type === 'start' || type === 'end' ? '0.82' : '1'}">${escXml(n.sublabel)}</text>`);
+      parts.push(`<text x="${textX}" y="${labelY + (type === 'start' || type === 'end' ? 16 : 17)}" text-anchor="${anchor}" font-family="${svgFont(t.fonts.sans)}" font-size="10.8" fill="${subColor}" opacity="${type === 'milestone' || type === 'start' || type === 'end' ? '0.82' : '1'}">${escXml(n.sublabel)}</text>`);
     }
     parts.push('</g>');
     return parts.join('');
@@ -1930,9 +1941,9 @@ function renderNodeSvg(n, theme, uid) {
   const padX = t.nodeStyle === 'swiss' ? 16 : 14;
   if (type === 'start' || type === 'end') {
     const ly = n.sublabel ? n.y + 23 : n.cy + 4.5;
-    parts.push(`<text x="${n.cx}" y="${ly}" text-anchor="middle" font-family="${t.fonts.sans}" font-size="12.5" font-weight="650" letter-spacing="0.02em" fill="${titleColor}">${escXml(n.label)}</text>`);
+    parts.push(`<text x="${n.cx}" y="${ly}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="650" letter-spacing="0.02em" fill="${titleColor}">${escXml(n.label)}</text>`);
     if (n.sublabel) {
-      parts.push(`<text x="${n.cx}" y="${ly + 16}" text-anchor="middle" font-family="${t.fonts.sans}" font-size="10.2" fill="${subColor}" opacity="0.78">${escXml(n.sublabel)}</text>`);
+      parts.push(`<text x="${n.cx}" y="${ly + 16}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" fill="${subColor}" opacity="0.78">${escXml(n.sublabel)}</text>`);
     }
   } else {
     const hasTopRow = Boolean(n.code || n.metric);
@@ -1941,7 +1952,7 @@ function renderNodeSvg(n, theme, uid) {
     const titleY = hasTopRow ? (hasSub ? n.y + 42 : n.y + 44) : (hasSub ? n.y + 27 : n.cy + 4.5);
 
     if (n.code) {
-      parts.push(`<text x="${n.x + padX}" y="${topY}" text-anchor="start" font-family="${t.fonts.mono}" font-size="9.5" font-weight="650" letter-spacing="0.07em" fill="${type === 'milestone' ? 'rgba(255,255,255,0.68)' : t.node.codeColor}">${escXml(n.code)}</text>`);
+      parts.push(`<text x="${n.x + padX}" y="${topY}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="650" letter-spacing="0.07em" fill="${type === 'milestone' ? 'rgba(255,255,255,0.68)' : t.node.codeColor}">${escXml(n.code)}</text>`);
     }
     if (n.metric) {
       const mw = estimateTextWidth(n.metric, 10) + 18;
@@ -1950,11 +1961,11 @@ function renderNodeSvg(n, theme, uid) {
       const my = n.y + 8;
       parts.push(`<rect x="${mx}" y="${my}" width="${mw}" height="17" rx="${t.nodeStyle === 'swiss' ? 2 : 8.5}" fill="${st.bg}"/>`);
       parts.push(`<circle cx="${mx + 7}" cy="${my + 8.5}" r="2.6" fill="${st.dot}"/>`);
-      parts.push(`<text x="${mx + 13}" y="${my + 12}" text-anchor="start" font-family="${t.fonts.mono}" font-size="10" font-weight="600" fill="${st.text}">${escXml(n.metric)}</text>`);
+      parts.push(`<text x="${mx + 13}" y="${my + 12}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="600" fill="${st.text}">${escXml(n.metric)}</text>`);
     }
-    parts.push(`<text x="${n.x + padX}" y="${titleY}" text-anchor="start" font-family="${t.fonts.sans}" font-size="13.5" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
+    parts.push(`<text x="${n.x + padX}" y="${titleY}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="13.5" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
     if (hasSub) {
-      parts.push(`<text x="${n.x + padX}" y="${titleY + 18}" text-anchor="start" font-family="${t.fonts.sans}" font-size="11" fill="${subColor}" opacity="${type === 'milestone' ? '0.80' : '1'}">${escXml(n.sublabel)}</text>`);
+      parts.push(`<text x="${n.x + padX}" y="${titleY + 18}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="11" fill="${subColor}" opacity="${type === 'milestone' ? '0.80' : '1'}">${escXml(n.sublabel)}</text>`);
     }
   }
 
@@ -2005,11 +2016,11 @@ export function renderFlowchartSvg(compiled) {
     const hx = canvas.pad;
     svg.push(`<g class="fc-header">`);
     if (meta.eyebrow) {
-      svg.push(`<text x="${hx}" y="${canvas.pad + 10}" font-family="${t.fonts.mono}" font-size="10.5" font-weight="650" letter-spacing="0.12em" fill="${t.text.eyebrow}">${escXml(meta.eyebrow)}</text>`);
+      svg.push(`<text x="${hx}" y="${canvas.pad + 10}" font-family="${svgFont(t.fonts.mono)}" font-size="10.5" font-weight="650" letter-spacing="0.12em" fill="${t.text.eyebrow}">${escXml(meta.eyebrow)}</text>`);
     }
-    svg.push(`<text x="${hx}" y="${canvas.pad + 38}" font-family="${t.fonts.display}" font-size="24" font-weight="700" fill="${t.text.title}">${escXml(meta.title)}</text>`);
+    svg.push(`<text x="${hx}" y="${canvas.pad + 38}" font-family="${svgFont(t.fonts.display)}" font-size="24" font-weight="700" fill="${t.text.title}">${escXml(meta.title)}</text>`);
     if (meta.subtitle) {
-      svg.push(`<text x="${hx}" y="${canvas.pad + 59}" font-family="${t.fonts.sans}" font-size="12.5" fill="${t.text.subtitle}">${escXml(meta.subtitle)}</text>`);
+      svg.push(`<text x="${hx}" y="${canvas.pad + 59}" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" fill="${t.text.subtitle}">${escXml(meta.subtitle)}</text>`);
     }
     svg.push(`<line x1="${hx}" y1="${canvas.pad + 72}" x2="${canvas.width - canvas.pad}" y2="${canvas.pad + 72}" stroke="${t.lane.divider}" stroke-width="1"/>`);
     svg.push('</g>');
@@ -2029,14 +2040,14 @@ export function renderFlowchartSvg(compiled) {
         svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x}" y2="${l.y + l.h}" stroke="${t.lane.divider}" stroke-width="1"/>`);
         svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${t.lane.divider}" stroke-width="1"/>`);
         svg.push(`<line x1="${l.x}" y1="${l.y + hh}" x2="${l.x + l.w}" y2="${l.y + hh}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-        svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 20}" text-anchor="middle" font-family="${t.fonts.mono}" font-size="10" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
-        svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 39}" text-anchor="middle" font-family="${t.fonts.sans}" font-size="13.5" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 20}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+        svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 39}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="13.5" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
       } else {
         svg.push(`<rect x="${l.x}" y="${l.y}" width="${t.lane.headerWidth}" height="${l.h}" fill="${t.lane.headerBg}"/>`);
         svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${t.lane.divider}" stroke-width="1"/>`);
         svg.push(`<line x1="${l.x + t.lane.headerWidth}" y1="${l.y}" x2="${l.x + t.lane.headerWidth}" y2="${l.y + l.h}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-        svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 - 5}" font-family="${t.fonts.mono}" font-size="10" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
-        svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 + 13}" font-family="${t.fonts.sans}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 - 5}" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+        svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 + 13}" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
       }
       svg.push('</g>');
     }
@@ -2058,7 +2069,7 @@ export function renderFlowchartSvg(compiled) {
       svg.push(`<g data-zone-id="${escXml(z.id)}">`);
       svg.push(`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="${t.zone.radius}" fill="${t.zone.fill}" stroke="${t.zone.stroke}" stroke-width="1" stroke-dasharray="${t.zone.dash}"/>`);
       svg.push(`<rect x="${z.x + 12}" y="${z.y - 9}" width="${zlw}" height="18" rx="3" fill="${t.zone.labelBg}"/>`);
-      svg.push(`<text x="${z.x + 20}" y="${z.y + 3.5}" font-family="${t.fonts.mono}" font-size="10" font-weight="650" letter-spacing="0.06em" fill="${t.zone.labelColor}">${escXml(z.label)}</text>`);
+      svg.push(`<text x="${z.x + 20}" y="${z.y + 3.5}" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="650" letter-spacing="0.06em" fill="${t.zone.labelColor}">${escXml(z.label)}</text>`);
       svg.push('</g>');
     }
     svg.push('</g>');
@@ -2103,7 +2114,7 @@ export function renderFlowchartSvg(compiled) {
     const labelColor = e.role === 'return' ? spec.stroke : t.edge.labelText;
     svg.push(`<g class="fc-edge-label" data-edge-id="${escXml(e.id)}">`);
     svg.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${t.nodeStyle === 'swiss' ? 2 : 10}" fill="${t.edge.labelBg}" stroke="${e.role === 'return' ? spec.stroke : t.edge.labelBorder}" stroke-width="0.9" stroke-opacity="${e.role === 'return' ? 0.55 : 0.95}"/>`);
-    svg.push(`<text x="${b.cx}" y="${b.cy + 3.6}" text-anchor="middle" font-family="${t.fonts.sans}" font-size="10.2" font-weight="550" fill="${labelColor}">${escXml(e.label)}</text>`);
+    svg.push(`<text x="${b.cx}" y="${b.cy + 3.6}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" font-weight="550" fill="${labelColor}">${escXml(e.label)}</text>`);
     svg.push('</g>');
   }
   svg.push('</g>');
@@ -2121,10 +2132,10 @@ export function renderFlowchartSvg(compiled) {
       const dashAttr = spec.dash ? ` stroke-dasharray="${spec.dash}"` : '';
       svg.push(`<line x1="${lx}" y1="${fy - 3.5}" x2="${lx + 22}" y2="${fy - 3.5}" stroke="${spec.stroke}" stroke-width="${Math.min(3, spec.width)}" stroke-linecap="round"${dashAttr}/>`);
       const text = roleLabels[r] || r;
-      svg.push(`<text x="${lx + 28}" y="${fy}" font-family="${t.fonts.sans}" font-size="10.5" fill="${t.text.muted}">${escXml(text)}</text>`);
+      svg.push(`<text x="${lx + 28}" y="${fy}" font-family="${svgFont(t.fonts.sans)}" font-size="10.5" fill="${t.text.muted}">${escXml(text)}</text>`);
       lx += 28 + estimateTextWidth(text, 10.5) + 22;
     }
-    svg.push(`<text x="${canvas.width - canvas.pad}" y="${fy}" text-anchor="end" font-family="${t.fonts.mono}" font-size="10" fill="${t.text.muted}">STYLE · ${escXml(t.name.toUpperCase())}</text>`);
+    svg.push(`<text x="${canvas.width - canvas.pad}" y="${fy}" text-anchor="end" font-family="${svgFont(t.fonts.mono)}" font-size="10" fill="${t.text.muted}">STYLE · ${escXml(t.name.toUpperCase())}</text>`);
     svg.push('</g>');
   }
 

@@ -24,9 +24,13 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
    - **Spatial** — geographic/topological focal map paired with exact comparison bars.
 2. **Visual Atmosphere & Design DNA** (match domain tone, vary across projects):
    - e.g. *Restrained Print Editorial* (warm paper + crisp serif display + muted ink + single semantic accent), *Consulting Brief* (structured IBCS-style variance semantics + tight tabular hierarchy), *Precision Instrument* (matte slate/metal + hairline technical rules), *Dark Spatial Narrative* (deep slate canvas + focused luminous highlights), or *Archival Dossier*.
-3. **Chart & Optional Metaphor Selection**:
-   - Use conventional precision charts wherever exact magnitude comparison matters. Consult `repo:catalog/index.html` for domain-specific representations.
-   - Only introduce a Visual Metaphor (`visual-metaphor-intelligence/GUIDE.md`) when explaining a non-obvious system mechanism adds genuine comprehension — and always label qualitative analogies separately from measured data.
+3. **Chart Craft & Optional Metaphor Selection (Anti-Slop Statistical Charts)**:
+   - **Honest Scales & Clean Multi-Metric Layout**: Avoid dual-axis overlays with hyper-zoomed secondary ranges (e.g., stretching a `1–2pp` margin band across the full height of a revenue chart). Prefer synchronized stacked sub-panels (`small multiples`) or clearly annotate the truncated scale band.
+   - **Extreme-Ratio Variance Split**: When positive and negative bars differ by `> 15×` (turning the negative tail into 1-pixel slivers), split into paired **Top Gainers / Top Decliners** panels instead of crushing one side onto a shared scale.
+   - **Attached Direct Labels**: Place bar value labels directly next to the bar endpoint (`barEnd + 6px`) — never stranded hundreds of pixels away across empty space (unless inside an explicit aligned data table). Use direct end-of-line series labels on multi-line charts when `<= 4` series.
+   - **Semantic Color Discipline (Zero Collision)**: Choose **ONE** polarity convention per report and never collide it with risk badges (e.g., if risk/loss badges are red, never paint negative decline bars green right underneath them). Keep stacked charts to `<= 4` harmonious tonal steps plus muted grey "Other" — no saturated rainbow stacks inside a calm editorial palette.
+   - **Scannable Insight Cards**: Lead each takeaway card with a bold headline conclusion + crisp scannable metric callout rather than dense 5-line paragraphs.
+   - **Optional Visual Metaphor**: Only introduce a Visual Metaphor (`references/metaphor-craft.md`, Route A3) when explaining a non-obvious system mechanism adds genuine comprehension — and keep qualitative vs. formula-calibrated labels strictly accurate. Consult `repo:catalog/index.html` for domain-specific representations.
 
 ## 3. Four-Step Standard Reporting Loop
 
@@ -39,8 +43,8 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
    node scripts/check-report.mjs <report.html> --out <tmp-qa-dir>
    ```
    (Add `--strict-contrast` for high-stakes executive presentations.)
-   - Fix **every blocking defect** (`document-overflow-x`, `svg-viewbox-overflow`, `page-errors`, `console-errors`, `blocked-external-resources`).
-   - Review warnings (`low-contrast`, `tiny-text`, `non-tabular-numerals`, `heading-below-fold`) and **open the saved `desktop-fold.png`, `desktop-full.png`, `mobile-fold.png` screenshots** to inspect hierarchy, spacing, and visual coherence. Repair and re-run before handoff.
+   - Fix **every blocking defect** (`document-overflow-x`, `svg-viewbox-overflow`, `svg-text-overlap`, `page-errors`, `console-errors`, `blocked-external-resources`).
+   - Review warnings (`low-contrast`, `tiny-text`, `svg-tiny-text`, `non-tabular-numerals`, `heading-below-fold`) and **open the saved `desktop-fold.png`, `desktop-full.png`, `mobile-fold.png` screenshots** to inspect hierarchy, spacing, and visual coherence. Repair and re-run before handoff.
    - If Playwright/Chromium is unavailable in the host, explicitly report browser QA as untested rather than claiming visual pass.
 
 ## 4. When to Escalate to Full P1–P4 Enterprise Workflow

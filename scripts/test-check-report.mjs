@@ -40,11 +40,11 @@ try{
  assert.ok(existsSync(good.viewports[0].screenshots.full.path));
  assert.ok(existsSync(join(goodOut,'report.json')));
 
- // 2. Broken report: horizontal overflow, SVG viewBox overflow, external image, page error
+ // 2. Broken report: horizontal overflow, SVG viewBox overflow, SVG text overlap, external image, page error
  const badHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
   <h1>Broken fixture</h1>
   <div style="width:2200px">overflow</div>
-  <svg width="200" height="100" viewBox="0 0 200 100"><rect x="240" y="10" width="80" height="50" fill="#000"/></svg>
+  <svg width="200" height="100" viewBox="0 0 200 100"><rect x="240" y="10" width="80" height="50" fill="#000"/><text x="20" y="40" font-size="14">Label A</text><text x="24" y="42" font-size="14">Label B</text></svg>
   <img alt="remote" src="https://example.com/blocked.png">
   <script>throw new Error('intentional synthetic page error')</script>
  </body></html>`;
@@ -53,7 +53,7 @@ try{
  const bad=run([badFile,'--out',badOut],false);
  assert.equal(bad.status,'fail');
  const kinds=new Set(bad.viewports.flatMap(v=>v.blocking.map(b=>b.kind)));
- for(const k of ['document-overflow-x','svg-viewbox-overflow','page-errors','blocked-external-resources']){
+ for(const k of ['document-overflow-x','svg-viewbox-overflow','svg-text-overlap','page-errors','blocked-external-resources']){
   assert.ok(kinds.has(k),'missing expected blocking defect: '+k);
  }
 

@@ -49,22 +49,48 @@ function domAudit(){
   else if(r.top>innerHeight)warnings.push({kind:'heading-below-fold',top:Math.round(r.top),viewportHeight:innerHeight});
  }
 
- // Check SVG viewBox overflow
+ // Check SVG viewBox overflow, pairwise SVG text collisions, and tiny scaled SVG labels
  const svgs=[...document.querySelectorAll('svg')].filter(e=>{
   const cs=getComputedStyle(e),r=e.getBoundingClientRect();
   return e.getClientRects().length&&cs.visibility==='visible'&&r.width>0&&r.height>0;
  });
+ let svgTinyTextCount=0;
  for(const [index,svg] of svgs.entries()){
+  const svgId=svg.id||'svg-'+index;
   const vb=svg.viewBox?.baseVal;
-  if(!vb||vb.width<=0||vb.height<=0)continue;
-  if(getComputedStyle(svg).overflow==='visible')continue;
-  try{
-   const b=svg.getBBox(),tol=2;
-   if(b.x<vb.x-tol||b.y<vb.y-tol||b.x+b.width>vb.x+vb.width+tol||b.y+b.height>vb.y+vb.height+tol){
-    blocking.push({kind:'svg-viewbox-overflow',id:svg.id||'svg-'+index,bbox:[Math.round(b.x),Math.round(b.y),Math.round(b.width),Math.round(b.height)],viewBox:[vb.x,vb.y,vb.width,vb.height]});
+  if(vb&&vb.width>0&&vb.height>0&&getComputedStyle(svg).overflow!=='visible'){
+   try{
+    const b=svg.getBBox(),tol=2;
+    if(b.x<vb.x-tol||b.y<vb.y-tol||b.x+b.width>vb.x+vb.width+tol||b.y+b.height>vb.y+vb.height+tol){
+     blocking.push({kind:'svg-viewbox-overflow',id:svgId,bbox:[Math.round(b.x),Math.round(b.y),Math.round(b.width),Math.round(b.height)],viewBox:[vb.x,vb.y,vb.width,vb.height]});
+    }
+   }catch{warnings.push({kind:'svg-bounds-unavailable',id:svgId})}
+  }
+  // Pairwise visible SVG <text> label collision check + tiny rendered SVG text warning
+  const boxes=[];
+  for(const tn of svg.querySelectorAll('text')){
+   const txt=(tn.textContent||'').trim();
+   if(!txt)continue;
+   const cs=getComputedStyle(tn);
+   if(cs.visibility!=='visible'||cs.display==='none'||Number(cs.opacity)===0)continue;
+   const r=tn.getBoundingClientRect();
+   if(r.width<=1||r.height<=1)continue;
+   if(r.height<9)svgTinyTextCount++;
+   boxes.push({txt:txt.slice(0,40),r});
+  }
+  const collisions=[];
+  for(let i=0;i<boxes.length&&collisions.length<6;i++){
+   const a=boxes[i].r;
+   for(let j=i+1;j<boxes.length&&collisions.length<6;j++){
+    const b=boxes[j].r;
+    const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left);
+    const oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+    if(ox>=4&&oy>=4)collisions.push([boxes[i].txt,boxes[j].txt]);
    }
-  }catch{warnings.push({kind:'svg-bounds-unavailable',id:svg.id||'svg-'+index})}
+  }
+  if(collisions.length)blocking.push({kind:'svg-text-overlap',id:svgId,count:collisions.length,samples:collisions});
  }
+ if(svgTinyTextCount>0)warnings.push({kind:'svg-tiny-text',count:svgTinyTextCount,message:'Rendered SVG text smaller than 9px CSS height after responsive scaling'});
 
  // Check tiny body text & numeric tabular-nums advisory
  let tinyTextCount=0,nonTabularNumeric=0;

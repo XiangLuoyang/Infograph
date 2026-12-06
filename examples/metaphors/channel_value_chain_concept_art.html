@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>渠道价值链承压管网（写实概念底图 + 动态交互叠层版）</title>
+<style>
+  :root {
+    --font-display: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    --radius-box: var(--radius, 12px);
+    --fg-main: var(--foreground, #e5e9f0);
+    --fg-muted: var(--muted-foreground, #8b95a5);
+    --surface-card: var(--card, rgba(20, 25, 34, 0.72));
+    --surface-subtle: var(--secondary, rgba(30, 38, 50, 0.55));
+    --line-border: var(--border, rgba(148, 163, 184, 0.18));
+    --accent-teal: #2dd4bf;
+    --accent-amber: #f59e0b;
+    --accent-crimson: #ef4444;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-display);
+    color: var(--fg-main);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-crimson);
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+    transition: background 240ms ease, box-shadow 240ms ease;
+  }
+
+  .eyebrow-dot.healthy {
+    background: var(--accent-teal);
+    box-shadow: 0 0 8px rgba(45, 212, 191, 0.65);
+  }
+
+  .eyebrow-dot.healing {
+    background: var(--accent-amber);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+  }
+
+  .qual-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--fg-muted);
+    border: 1px solid var(--line-border);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(19px, 2.6vw, 24px);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .subtitle {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--fg-muted);
+  }
+
+  /* Narrative Controls */
+  .mode-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mode-btn {
+    appearance: none;
+    border: 1px solid var(--line-border);
+    background: var(--surface-card);
+    color: var(--fg-main);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 180ms ease, background 180ms ease;
+  }
+
+  .mode-btn:hover {
+    border-color: rgba(148, 163, 184, 0.45);
+  }
+
+  .mode-btn .step-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    opacity: 0.7;
+  }
+
+  .mode-btn.active[data-mode="bleeding"] {
+    border-color: var(--destructive, #ef4444);
+    background: var(--destructive-surface, rgba(239, 68, 68, 0.14));
+    color: var(--destructive, #ef4444);
+    font-weight: 600;
+  }
+
+  .mode-btn.active[data-mode="sealing"] {
+    border-color: var(--warning, #d97706);
+    background: var(--warning-surface, rgba(245, 158, 11, 0.14));
+    color: var(--warning, #d97706);
+    font-weight: 600;
+  }
+
+  .mode-btn.active[data-mode="harvest"] {
+    border-color: var(--success, #0d9488);
+    background: rgba(45, 212, 191, 0.14);
+    color: var(--success, #0d9488);
+    font-weight: 600;
+  }
+
+  .harvest-toggle {
+    appearance: none;
+    border: 1px solid var(--warning, #d97706);
+    background: var(--warning-surface, rgba(245, 158, 11, 0.12));
+    color: var(--warning, #d97706);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 180ms ease;
+  }
+
+  .harvest-toggle.is-off {
+    border-color: var(--line-border);
+    background: var(--surface-card);
+    color: var(--fg-muted);
+  }
+
+  .harvest-toggle.is-safe {
+    border-color: var(--success, #0d9488);
+    background: rgba(45, 212, 191, 0.14);
+    color: var(--success, #0d9488);
+  }
+
+  .harvest-toggle.is-danger {
+    border-color: var(--destructive, #dc2626);
+    background: var(--destructive-surface, rgba(239, 68, 68, 0.16));
+    color: var(--destructive, #dc2626);
+  }
+
+  .toggle-pill {
+    width: 24px;
+    height: 13px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.3);
+    position: relative;
+    transition: background 180ms ease;
+  }
+
+  .toggle-pill::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 180ms ease;
+  }
+
+  .harvest-toggle:not(.is-off) .toggle-pill {
+    background: currentColor;
+  }
+
+  .harvest-toggle:not(.is-off) .toggle-pill::after {
+    transform: translateX(11px);
+    background: #0b0f14;
+  }
+
+  /* Cinematic Concept-Art Stage Box */
+  .stage-box {
+    background: #070a0f;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: var(--radius-box);
+    padding: 16px;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+  }
+
+  .stage-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+
+  .stage-title-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #94a3b8;
+  }
+
+  .stage-hint {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1376 / 768;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #070a0f;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+  }
+
+  /* Source plates hidden in DOM so local paths inline cleanly and paint onto composite canvas */
+  .plate-src {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .stage-canvas,
+  .stage-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .stage-canvas {
+    pointer-events: none;
+  }
+
+  .valve-hit {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .valve-hit:hover .valve-hover-ring,
+  .valve-hit:focus-visible .valve-hover-ring {
+    opacity: 1;
+  }
+
+  .valve-hover-ring {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .stage-caption-strip {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(13, 19, 28, 0.9);
+    border-left: 3px solid var(--accent-crimson);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: border-color 240ms ease;
+  }
+
+  .stage-caption-strip.is-healing {
+    border-left-color: var(--accent-amber);
+  }
+
+  .stage-caption-strip.is-healthy {
+    border-left-color: var(--accent-teal);
+  }
+
+  .caption-head {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .caption-body {
+    font-size: 12px;
+    line-height: 1.55;
+    color: #94a3b8;
+  }
+
+  /* Telemetry Strip */
+  .telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tele-card {
+    background: var(--surface-card);
+    border: 1px solid var(--line-border);
+    border-radius: var(--radius-box);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tele-label {
+    font-size: 11px;
+    color: var(--fg-muted);
+    font-family: var(--font-mono);
+  }
+
+  .tele-val {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .tele-val.danger { color: var(--destructive, #ef4444); }
+  .tele-val.warn { color: var(--warning, #d97706); }
+  .tele-val.safe { color: var(--success, #0d9488); }
+
+  .tele-sub {
+    font-size: 11px;
+    color: var(--fg-muted);
+    line-height: 1.35;
+  }
+
+  /* 6-Point Bleed Console */
+  .console-box {
+    background: var(--surface-card);
+    border: 1px solid var(--line-border);
+    border-radius: var(--radius-box);
+    padding: 16px;
+  }
+
+  .console-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .console-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .console-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .mini-btn {
+    appearance: none;
+    border: 1px solid var(--line-border);
+    background: transparent;
+    color: var(--fg-muted);
+    font-family: var(--font-display);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 150ms ease;
+  }
+
+  .mini-btn:hover {
+    color: var(--fg-main);
+    border-color: rgba(148, 163, 184, 0.45);
+  }
+
+  .leak-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .leak-card {
+    appearance: none;
+    text-align: left;
+    background: var(--surface-subtle);
+    border: 1px solid var(--line-border);
+    border-radius: 9px;
+    padding: 10px 11px;
+    color: var(--fg-main);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: border-color 180ms ease, transform 120ms ease;
+  }
+
+  .leak-card:hover { transform: translateY(-1px); }
+  .leak-card.is-open { border-color: rgba(239, 68, 68, 0.42); }
+  .leak-card.is-sealed { border-color: rgba(45, 212, 191, 0.42); }
+  .leak-card.is-focused { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55); }
+
+  .leak-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .leak-idx {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--fg-muted);
+  }
+
+  .leak-status {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .leak-card.is-open .leak-status {
+    background: var(--destructive-surface, rgba(239, 68, 68, 0.16));
+    color: var(--destructive, #ef4444);
+  }
+
+  .leak-card.is-sealed .leak-status {
+    background: rgba(45, 212, 191, 0.16);
+    color: var(--success, #0d9488);
+  }
+
+  .leak-name {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .leak-desc {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--fg-muted);
+  }
+
+  .leak-mech {
+    font-size: 11px;
+    color: var(--fg-main);
+    opacity: 0.85;
+    padding-top: 4px;
+    border-top: 1px dashed var(--line-border);
+  }
+
+  .boundary-note {
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--fg-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 2px 0;
+  }
+
+  @media (max-width: 680px) {
+    .telemetry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .leak-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 460px) {
+    .leak-grid { grid-template-columns: 1fr; }
+    .stage-box { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Executive Thesis Header -->
+  <header class="head">
+    <div class="eyebrow-row">
+      <div class="eyebrow">
+        <span class="eyebrow-dot" id="eyebrow-dot"></span>
+        <span>ROUTE B · CONCEPT-ART CLEAN-PLATE COMPOSITE // 渠道价值链承压管网</span>
+      </div>
+      <span class="qual-badge">定性机制示意 · 无字写实底图 + 实时叠层</span>
+    </div>
+    <h1>先止血，再收割：为什么在 6 处失血时强推 Q4 收割会动作变形</h1>
+    <p class="subtitle">
+      双机位锁死写实概念底图（失血过载态 × 止血稳态）+ 逐阀独立遮罩合成 + 独立可编辑工程细引线标注。点击任意阀门即可<strong>在真实摄影级装置上逐一封堵失血点</strong>，直观观察管压、公司隐性兜底槽与底层信任基座的物理演变。
+    </p>
+  </header>
+
+  <!-- Narrative Stage Controls -->
+  <div class="mode-bar">
+    <div class="seg-group" role="tablist" aria-label="机制阶段切换">
+      <button class="mode-btn active" data-mode="bleeding" role="tab" aria-selected="true">
+        <span class="step-num">01</span>现状：未止血先收割（Q4 动作变形）
+      </button>
+      <button class="mode-btn" data-mode="sealing" role="tab" aria-selected="false">
+        <span class="step-num">02</span>第一步：逐项止血修管
+      </button>
+      <button class="mode-btn" data-mode="harvest" role="tab" aria-selected="false">
+        <span class="step-num">03</span>最后一步：稳态后再收割
+      </button>
+    </div>
+
+    <button class="harvest-toggle is-danger" id="harvest-toggle" type="button" aria-pressed="true">
+      <span class="toggle-pill"></span>
+      <span id="harvest-toggle-label">Q4 末端收割泵：带伤强压运行</span>
+    </button>
+  </div>
+
+  <!-- Photorealistic Clean-Plate + Live Overlay Stage -->
+  <section class="stage-box" aria-label="渠道价值链写实概念合成交互舞台">
+    <div class="stage-topbar">
+      <div class="stage-title-meta">
+        <span>CLEAN-PLATE COMPOSITE // 1376×768</span>
+        <span id="stage-pressure-readout">管网状态：失压气蚀 / 尚有 6 处失血</span>
+      </div>
+      <div class="stage-hint">点击上方标注或照片上的 6 处实体阀门，可逐一封堵 / 放开</div>
+    </div>
+
+    <div class="stage-viewport">
+      <!-- Pixel-locked photographic clean plates (inlined cleanly by host & readable locally) -->
+      <img id="plate-bleeding" class="plate-src" src="./assets/manifold_bleeding.jpg" alt="" />
+      <img id="plate-healthy" class="plate-src" src="./assets/manifold_healthy.jpg" alt="" />
+
+      <!-- Real-time VFX Regional Plate Compositor + Live Fluid Particle Layer -->
+      <canvas class="stage-canvas" id="composite-canvas"></canvas>
+
+      <!-- Ultra-Crisp Live Vector Annotation & Interactive Hotspot Layer (1376x768 exact pixel space) -->
+      <svg class="stage-svg" id="overlay-svg" viewBox="0 0 1376 768" role="img" aria-label="写实工业液压装置交互标注层，包含左侧品牌供给端、主干管网6处失血阀、中间下方公司隐性兜底槽、右侧Q4价值收割泵及底部客情舆情渠道长期信任基座">
+        <!-- Subtle studio drafting corner ticks -->
+        <g stroke="rgba(148,163,184,0.28)" stroke-width="1.2">
+          <path d="M 18 26 H 34 M 26 18 V 34" />
+          <path d="M 1342 26 H 1358 M 1350 18 V 34" />
+          <path d="M 18 742 H 34 M 26 734 V 750" />
+          <path d="M 1342 742 H 1358 M 1350 734 V 750" />
+        </g>
+
+        <!-- LEFT: Brand Supply Callout in clean top studio space -->
+        <g id="supply-callout">
+          <path d="M 156 168 V 222" fill="none" stroke="rgba(56,189,248,0.6)" stroke-width="1.3" stroke-dasharray="3 3" />
+          <circle cx="156" cy="224" r="3.5" fill="#38bdf8" />
+          <rect x="64" y="114" width="184" height="54" rx="8" fill="rgba(9, 13, 20, 0.86)" stroke="rgba(56,189,248,0.48)" stroke-width="1.2" />
+          <text x="156" y="136" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-family="ui-monospace, monospace" letter-spacing="0.06em">VALUE INPUT</text>
+          <text x="156" y="156" text-anchor="middle" fill="#f1f5f9" font-size="15.5" font-weight="700">品牌价值供给端</text>
+        </g>
+
+        <!-- RIGHT: Q4 Harvest Turbine Callout in clean top studio space -->
+        <g id="turbine-callout">
+          <path id="turbine-leader" d="M 1165 184 V 274" fill="none" stroke="rgba(239,68,68,0.68)" stroke-width="1.4" stroke-dasharray="3 3" />
+          <circle id="turbine-leader-dot" cx="1165" cy="276" r="4" fill="#ef4444" />
+          <rect id="turbine-card-bg" x="1038" y="114" width="254" height="70" rx="8" fill="rgba(9, 13, 20, 0.88)" stroke="rgba(239,68,68,0.65)" stroke-width="1.3" />
+          <text id="turbine-card-status" x="1165" y="136" text-anchor="middle" fill="#fca5a5" font-size="12" font-family="ui-monospace, monospace" font-weight="600">Q4 强压抽吸 · 动作变形</text>
+          <text x="1165" y="157" text-anchor="middle" fill="#f1f5f9" font-size="16" font-weight="700">末端价值收割泵</text>
+          <text x="1165" y="175" text-anchor="middle" fill="#94a3b8" font-size="12">RRP 涨价 · 压缩代理商利润</text>
+        </g>
+
+        <!-- 6 Interactive Photographed Valve Hotspots + Staggered Top Callouts -->
+        <g id="valves-overlay"></g>
+
+        <!-- LOWER CENTER: Company Backstop Sump Subtle Label -->
+        <g id="sump-label-grp">
+          <rect x="466" y="551" width="398" height="48" rx="7" fill="rgba(7, 10, 16, 0.72)" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+          <text x="665" y="572" text-anchor="middle" fill="#f8fafc" font-size="15.5" font-weight="700" letter-spacing="0.06em">公司隐性兜底回流槽</text>
+          <text id="sump-subtext" x="665" y="591" text-anchor="middle" fill="#fca5a5" font-size="12.5">6 处失血点位正持续汇入 · 不止血终究由公司买单</text>
+        </g>
+
+        <!-- BOTTOM BASALT PLINTH: Architectural Title & Live Trust Status Badge -->
+        <g id="plinth-labels">
+          <rect x="34" y="676" width="388" height="60" rx="8" fill="rgba(7, 10, 16, 0.76)" stroke="rgba(148,163,184,0.2)" stroke-width="1" />
+          <text x="52" y="703" fill="#f1f5f9" font-size="17" font-weight="700" letter-spacing="0.04em">渠道生态长期信任基座</text>
+          <text x="52" y="724" fill="#94a3b8" font-size="12.5" font-family="ui-monospace, monospace">FOUNDATION // 客情 · 舆情 · 长期合作基础</text>
+
+          <g id="trust-badge-grp" transform="translate(972, 686)">
+            <rect id="trust-badge-bg" x="0" y="0" width="366" height="42" rx="8" fill="rgba(12, 16, 24, 0.86)" stroke="rgba(239,68,68,0.78)" stroke-width="1.4" />
+            <circle id="trust-badge-dot" cx="20" cy="21" r="5.5" fill="#ef4444" />
+            <text id="trust-badge-text" x="38" y="26.5" fill="#fca5a5" font-size="15" font-weight="700">基座龟裂：客情紧张 · 舆情透支</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Live Narrative Caption Strip -->
+    <div class="stage-caption-strip" id="caption-strip" aria-live="polite">
+      <div class="caption-head">
+        <span id="caption-title">现状警示：6 处漏点全开时强推 Q4 收割 → 失血加剧、动作变形、信任基座龟裂</span>
+        <span id="caption-tag" style="font-family: var(--font-mono); font-size: 11px; color: #f87171;">LEAKS 6/6 · HARVEST FORCED</span>
+      </div>
+      <div class="caption-body" id="caption-body">
+        在未堵住日常价值链 6 处点位浪费前，直接上调 RRP 与压缩代理商利润，相当于在千疮百孔的承压管网末端强行加压抽吸——管内气蚀剧烈，漏出的损耗持续汇入公司隐性兜底槽，同时把系统张力直接传导至底部的客情、舆情与渠道长期信任基座。
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 Qualitative Telemetry Readouts -->
+  <section class="telemetry-grid" aria-label="系统定性状态">
+    <div class="tele-card">
+      <span class="tele-label">止血修复进度</span>
+      <span class="tele-val danger" id="tele-sealed">0 / 6 已封堵</span>
+      <span class="tele-sub" id="tele-sealed-sub">6 处价值链点位仍在失血</span>
+    </div>
+    <div class="tele-card">
+      <span class="tele-label">公司隐性兜底压力</span>
+      <span class="tele-val danger" id="tele-sump">高负荷积压</span>
+      <span class="tele-sub" id="tele-sump-sub">漏出点位终究由公司买单</span>
+    </div>
+    <div class="tele-card">
+      <span class="tele-label">末端收割动作形态</span>
+      <span class="tele-val danger" id="tele-harvest">动作变形 / 反噬</span>
+      <span class="tele-sub" id="tele-harvest-sub">顺序倒置：把最后一步当第一步</span>
+    </div>
+    <div class="tele-card">
+      <span class="tele-label">渠道生态信任基座</span>
+      <span class="tele-val danger" id="tele-trust">结构龟裂风险</span>
+      <span class="tele-sub" id="tele-trust-sub">客情、舆情与长期信任承压</span>
+    </div>
+  </section>
+
+  <!-- 6-Point Bleed Interactive Console -->
+  <section class="console-box" aria-label="渠道价值链 6 大失血点位管理面板">
+    <div class="console-head">
+      <h2 class="console-title">渠道价值链 6 大失血管理项（点击任意卡片或画面实体阀门，实时逐项封堵 / 放开）</h2>
+      <div class="console-actions">
+        <button class="mini-btn" id="btn-open-all" type="button">全部放开（复现现状）</button>
+        <button class="mini-btn" id="btn-seal-all" type="button">全部封堵（完成止血）</button>
+      </div>
+    </div>
+    <div class="leak-grid" id="leak-grid"></div>
+  </section>
+
+  <!-- Mechanism Boundary Footer -->
+  <footer class="boundary-note">
+    <span><strong>类比边界与资产声明：</strong>底图为无字写实概念合成双底板（失血过载态 / 止血稳态），文字与交互层完全独立渲染。本图仅用于定性表达“先止血、再收割”的机制顺序，不代表精确财务测算。</span>
+    <span>普通证据对照：6 项点位浪费及收益测算需与财务/渠道台账联动验证。</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  // Exact pixel-measured valve X coordinates on the 1376x768 orthographic plates
+  const LEAKS = [
+    {
+      id: "capital",
+      idx: "01",
+      x: 393,
+      tier: 0,
+      short: "资金盘扩张",
+      title: "代理商资金盘扩张",
+      symptom: "带来额外资金成本与财务杠杆压力",
+      fix: "优化账期与资金占用结构，压缩无效资金沉淀",
+      part: "1号高压泄压阀"
+    },
+    {
+      id: "inventory",
+      idx: "02",
+      x: 502,
+      tier: 1,
+      short: "货盘扩张",
+      title: "货盘过度扩张",
+      symptom: "库存周转放缓，吞噬渠道真实收益",
+      fix: "精简低效 SKU 与压货节奏，恢复健康周转",
+      part: "2号滞压排污阀"
+    },
+    {
+      id: "friction",
+      idx: "03",
+      x: 610,
+      tier: 0,
+      short: "对接摩擦",
+      title: "公司间对接摩擦",
+      symptom: "协同内耗推高双方人效与执行成本",
+      fix: "理顺权责界面与流程标准，消除重复沟通损耗",
+      part: "3号法兰渗漏阀"
+    },
+    {
+      id: "stores",
+      idx: "04",
+      x: 722,
+      tier: 1,
+      short: "专卖店强扩",
+      title: "专卖店扩张目标过高",
+      symptom: "单店产出不足，触发渠道盈利风险",
+      fix: "以单店盈利健康度替代单纯开店数量考核",
+      part: "4号超载支管阀"
+    },
+    {
+      id: "tactical",
+      idx: "05",
+      x: 829,
+      tier: 0,
+      short: "短期专项下压",
+      title: "短期专项任务下压",
+      symptom: "倒逼对二代不合理让利，破坏价格体系",
+      fix: "减少临时拍脑袋专项，守住合理分层利润秩序",
+      part: "5号旁路溢流阀"
+    },
+    {
+      id: "mkt",
+      idx: "06",
+      x: 937,
+      tier: 1,
+      short: "强压 MKT 投放",
+      title: "强压代理商投放 MKT",
+      symptom: "营销点位低效空耗，投入产出失衡",
+      fix: "建立共投共评机制，杜绝指标式摊派浪费",
+      part: "6号雾化空耗阀"
+    }
+  ];
+
+  const state = {
+    openLeaks: new Set(LEAKS.map(l => l.id)),
+    harvestOn: true,
+    focusedId: null,
+    // Smoothly interpolated visual mix factors (0 = healthy, 1 = bleeding)
+    valveMix: Object.fromEntries(LEAKS.map(l => [l.id, 1])),
+    pipeMix: 1,
+    sumpMix: 1,
+    plinthMix: 1,
+    turbineMix: 1,
+    turbinePauseDim: 0
+  };
+
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}) => {
+    const n = document.createElementNS(svgNS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    return n;
+  };
+
+  const valvesOverlay = document.getElementById("valves-overlay");
+  const leakGrid = document.getElementById("leak-grid");
+  const valveNodes = new Map();
+  const cardNodes = new Map();
+
+  function buildOverlay() {
+    LEAKS.forEach(leak => {
+      const g = el("g", { class: "valve-hit", tabindex: "0", role: "button", "aria-label": `${leak.idx} ${leak.title}：点击切换止血封堵` });
+
+      const pillY = leak.tier === 0 ? 22 : 98;
+      const pillW = 148;
+      const pillH = 54;
+      const pillX = leak.x - pillW / 2;
+
+      // Crisp hairline architectural leader line straight down to the exact photographed T-handle top (y=266)
+      const leader = el("path", {
+        d: `M ${leak.x} ${pillY + pillH} V 264`,
+        fill: "none",
+        stroke: "rgba(239,68,68,0.68)",
+        "stroke-width": "1.3",
+        "stroke-dasharray": "3 3"
+      });
+      const tipDot = el("circle", { cx: leak.x, cy: 266, r: 3.6, fill: "#ef4444" });
+
+      // Callout Pill in clean dark studio sky
+      const rect = el("rect", {
+        x: pillX, y: pillY, width: pillW, height: pillH, rx: 7,
+        fill: "rgba(9, 13, 20, 0.88)",
+        stroke: "rgba(239,68,68,0.65)",
+        "stroke-width": "1.25"
+      });
+      const dot = el("circle", { cx: pillX + 16, cy: pillY + 18, r: 4, fill: "#ef4444" });
+      const idxText = el("text", { x: pillX + 27, y: pillY + 22, fill: "#fca5a5", "font-size": "12", "font-family": "ui-monospace, monospace", "font-weight": "600" });
+      idxText.textContent = `${leak.idx} · 失血`;
+      const nameText = el("text", { x: pillX + 14, y: pillY + 42, fill: "#f8fafc", "font-size": "15", "font-weight": "700" });
+      nameText.textContent = leak.short;
+
+      // Invisible generous click target over the actual photographed valve & leak stream + subtle hover ring
+      const hoverRing = el("rect", {
+        class: "valve-hover-ring",
+        x: leak.x - 36, y: 262, width: 72, height: 210, rx: 10,
+        fill: "rgba(56,189,248,0.08)",
+        stroke: "#38bdf8",
+        "stroke-width": "1.6",
+        "stroke-dasharray": "4 4"
+      });
+      const clickBox = el("rect", {
+        x: leak.x - 42, y: 258, width: 84, height: 255, fill: "transparent"
+      });
+
+      g.append(leader, tipDot, rect, dot, idxText, nameText, hoverRing, clickBox);
+
+      const onToggle = () => toggleLeak(leak.id);
+      g.addEventListener("click", onToggle);
+      g.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); }
+      });
+      g.addEventListener("mouseenter", () => setFocus(leak.id));
+      g.addEventListener("mouseleave", () => setFocus(null));
+
+      valvesOverlay.appendChild(g);
+      valveNodes.set(leak.id, { g, leader, tipDot, rect, dot, idxText, hoverRing });
+    });
+  }
+
+  function buildCards() {
+    LEAKS.forEach(leak => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "leak-card is-open";
+      btn.innerHTML = `
+        <div class="leak-card-top">
+          <span class="leak-idx">${leak.idx} · ${leak.part}</span>
+          <span class="leak-status">失血中</span>
+        </div>
+        <div class="leak-name">${leak.title}</div>
+        <div class="leak-desc">${leak.symptom}</div>
+        <div class="leak-mech">止血抓手：${leak.fix}</div>
+      `;
+      btn.addEventListener("click", () => toggleLeak(leak.id));
+      btn.addEventListener("mouseenter", () => setFocus(leak.id));
+      btn.addEventListener("mouseleave", () => setFocus(null));
+      leakGrid.appendChild(btn);
+      cardNodes.set(leak.id, btn);
+    });
+  }
+
+  function setFocus(id) {
+    state.focusedId = id;
+    for (const [lid, card] of cardNodes.entries()) card.classList.toggle("is-focused", lid === id);
+    for (const [lid, vn] of valveNodes.entries()) vn.hoverRing.style.opacity = lid === id ? "1" : "";
+  }
+
+  function toggleLeak(id) {
+    if (state.openLeaks.has(id)) state.openLeaks.delete(id);
+    else state.openLeaks.add(id);
+    syncUI();
+  }
+
+  function applyPreset(mode) {
+    if (mode === "bleeding") {
+      state.openLeaks = new Set(LEAKS.map(l => l.id));
+      state.harvestOn = true;
+    } else if (mode === "sealing") {
+      state.openLeaks = new Set(["stores", "tactical", "mkt"]);
+      state.harvestOn = false;
+    } else if (mode === "harvest") {
+      state.openLeaks = new Set();
+      state.harvestOn = true;
+    }
+    syncUI();
+  }
+
+  function syncUI() {
+    const openCount = state.openLeaks.size;
+    const sealedCount = LEAKS.length - openCount;
+    const isDistorted = state.harvestOn && openCount > 0;
+    const isHealthyHarvest = state.harvestOn && openCount === 0;
+    const isHealing = !state.harvestOn && openCount > 0;
+    const isReady = !state.harvestOn && openCount === 0;
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      const m = btn.dataset.mode;
+      const active =
+        (m === "bleeding" && isDistorted && openCount === 6) ||
+        (m === "sealing" && !state.harvestOn) ||
+        (m === "harvest" && isHealthyHarvest);
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    const hBtn = document.getElementById("harvest-toggle");
+    const hLabel = document.getElementById("harvest-toggle-label");
+    hBtn.setAttribute("aria-pressed", String(state.harvestOn));
+    hBtn.classList.remove("is-off", "is-safe", "is-danger");
+    if (!state.harvestOn) {
+      hBtn.classList.add("is-off");
+      hLabel.textContent = "Q4 末端收割泵：暂缓待命";
+    } else if (openCount > 0) {
+      hBtn.classList.add("is-danger");
+      hLabel.textContent = "Q4 末端收割泵：带伤强压运行";
+    } else {
+      hBtn.classList.add("is-safe");
+      hLabel.textContent = "Q4 末端收割泵：稳态健康开启";
+    }
+
+    const eDot = document.getElementById("eyebrow-dot");
+    eDot.classList.remove("healthy", "healing");
+    if (isHealthyHarvest || isReady) eDot.classList.add("healthy");
+    else if (isHealing) eDot.classList.add("healing");
+
+    // Update 6 callouts & cards
+    LEAKS.forEach(leak => {
+      const isOpen = state.openLeaks.has(leak.id);
+      const vn = valveNodes.get(leak.id);
+      const card = cardNodes.get(leak.id);
+
+      vn.leader.setAttribute("stroke", isOpen ? "rgba(239,68,68,0.68)" : "rgba(45,212,191,0.55)");
+      vn.tipDot.setAttribute("fill", isOpen ? "#ef4444" : "#2dd4bf");
+      vn.rect.setAttribute("stroke", isOpen ? "rgba(239,68,68,0.68)" : "rgba(45,212,191,0.62)");
+      vn.dot.setAttribute("fill", isOpen ? "#ef4444" : "#2dd4bf");
+      vn.idxText.textContent = isOpen ? `${leak.idx} · 失血` : `${leak.idx} · 已止血`;
+      vn.idxText.setAttribute("fill", isOpen ? "#fca5a5" : "#5eead4");
+
+      card.classList.toggle("is-open", isOpen);
+      card.classList.toggle("is-sealed", !isOpen);
+      card.querySelector(".leak-status").textContent = isOpen ? "失血中" : "已止血";
+    });
+
+    // Update Turbine Callout
+    const tLead = document.getElementById("turbine-leader");
+    const tDot = document.getElementById("turbine-leader-dot");
+    const tBg = document.getElementById("turbine-card-bg");
+    const tStat = document.getElementById("turbine-card-status");
+    if (isDistorted) {
+      tLead.setAttribute("stroke", "rgba(239,68,68,0.72)");
+      tDot.setAttribute("fill", "#ef4444");
+      tBg.setAttribute("stroke", "rgba(239,68,68,0.68)");
+      tStat.setAttribute("fill", "#fca5a5");
+      tStat.textContent = "Q4 强压抽吸 · 动作变形";
+    } else if (isHealthyHarvest) {
+      tLead.setAttribute("stroke", "rgba(45,212,191,0.72)");
+      tDot.setAttribute("fill", "#2dd4bf");
+      tBg.setAttribute("stroke", "rgba(45,212,191,0.68)");
+      tStat.setAttribute("fill", "#5eead4");
+      tStat.textContent = "稳态健康收割 · 价值双赢";
+    } else {
+      tLead.setAttribute("stroke", "rgba(148,163,184,0.5)");
+      tDot.setAttribute("fill", "#94a3b8");
+      tBg.setAttribute("stroke", "rgba(148,163,184,0.42)");
+      tStat.setAttribute("fill", "#cbd5e1");
+      tStat.textContent = "暂缓收割 · 优先止血";
+    }
+
+    // Update Sump Text
+    const sumpSub = document.getElementById("sump-subtext");
+    if (openCount > 0) {
+      sumpSub.textContent = `${openCount} 处失血点位正持续汇入 · 不止血终究由公司买单`;
+      sumpSub.setAttribute("fill", "#fca5a5");
+    } else {
+      sumpSub.textContent = "6 处漏点已全部封堵 · 公司不再为点位浪费隐性兜底";
+      sumpSub.setAttribute("fill", "#5eead4");
+    }
+
+    // Update Trust Plinth Badge
+    const pBg = document.getElementById("trust-badge-bg");
+    const pDot = document.getElementById("trust-badge-dot");
+    const pTxt = document.getElementById("trust-badge-text");
+    if (isDistorted) {
+      pBg.setAttribute("stroke", "rgba(239,68,68,0.78)");
+      pDot.setAttribute("fill", "#ef4444");
+      pTxt.setAttribute("fill", "#fca5a5");
+      pTxt.textContent = "基座龟裂：客情紧张 · 舆情透支";
+    } else if (isHealing) {
+      pBg.setAttribute("stroke", "rgba(245,158,11,0.68)");
+      pDot.setAttribute("fill", "#f59e0b");
+      pTxt.setAttribute("fill", "#fcd34d");
+      pTxt.textContent = "基座减压：暂停强抽 · 止血修复中";
+    } else {
+      pBg.setAttribute("stroke", "rgba(45,212,191,0.72)");
+      pDot.setAttribute("fill", "#2dd4bf");
+      pTxt.setAttribute("fill", "#5eead4");
+      pTxt.textContent = "基座稳固：生态互信 · 价值共生";
+    }
+
+    // Narrative Strip
+    const readout = document.getElementById("stage-pressure-readout");
+    const strip = document.getElementById("caption-strip");
+    const cTitle = document.getElementById("caption-title");
+    const cTag = document.getElementById("caption-tag");
+    const cBody = document.getElementById("caption-body");
+    strip.classList.remove("is-healing", "is-healthy");
+
+    if (isDistorted) {
+      readout.textContent = `管网状态：失压气蚀 / 尚有 ${openCount} 处失血`;
+      cTitle.textContent = `现状警示：尚有 ${openCount} 处失血未堵，强推 Q4 收割 → 动作变形、基座龟裂`;
+      cTag.textContent = `LEAKS ${openCount}/6 · HARVEST FORCED`;
+      cTag.style.color = "#f87171";
+      cBody.textContent = "在未堵住日常价值链点位浪费前，直接上调 RRP 与压缩代理商利润，相当于在漏水管道末端强行加压抽吸：管内气蚀剧烈，漏出的成本终究流回公司隐性兜底槽，同时把全部压力转嫁给底层的客情、舆情与渠道长期信任基座。";
+    } else if (isHealing) {
+      strip.classList.add("is-healing");
+      readout.textContent = `管网状态：暂缓收割 / 已止血 ${sealedCount} 处，剩余 ${openCount} 处`;
+      cTitle.textContent = `第一步正在进行：暂停强行收割，逐项封堵 6 处失血点（已封堵 ${sealedCount}/6）`;
+      cTag.textContent = `SEALING ${sealedCount}/6 · HARVEST PAUSED`;
+      cTag.style.color = "#fbbf24";
+      cBody.textContent = "先停下末端强压动作，让客情与舆情底座停止继续受损；再把资金盘、货盘、对接摩擦、开店目标、短期专项与 MKT 摊派逐项止血。点击上方任意红灯阀门，直接看到对应实体管口止血封堵、漏流消失。";
+    } else if (isReady) {
+      strip.classList.add("is-healthy");
+      readout.textContent = "管网状态：6 处全部止血 / 满压稳态待收割";
+      cTitle.textContent = "止血完成！管网已恢复满压稳态，此时才具备开启末端价值收割的条件";
+      cTag.textContent = "SEALED 6/6 · READY TO HARVEST";
+      cTag.style.color = "#2dd4bf";
+      cBody.textContent = "所有点位浪费均已封堵，底部兜底槽清零。点击右上角「Q4 末端收割泵」或切换到「最后一步」，查看稳态后如何无损收获价值。";
+    } else {
+      strip.classList.add("is-healthy");
+      readout.textContent = "管网状态：全段止血稳压 / 末端健康收获";
+      cTitle.textContent = "正确顺序：先止血修管，再开启价值回收 → 无气蚀反噬、生态基座完好";
+      cTag.textContent = "SEALED 6/6 · HEALTHY HARVEST";
+      cTag.style.color = "#2dd4bf";
+      cBody.textContent = "当 6 项日常管理全部止血、隐性兜底归零后，价值链本身已具备饱满余量。此时再推进价格与利润结构优化，无需强行压榨即可稳定收获，同时牢牢守住客情、舆情与渠道长期信任基座。";
+    }
+
+    // Telemetry
+    const setTele = (id, subId, val, sub, cls) => {
+      const n = document.getElementById(id);
+      n.textContent = val;
+      n.className = "tele-val " + cls;
+      document.getElementById(subId).textContent = sub;
+    };
+
+    setTele("tele-sealed", "tele-sealed-sub",
+      `${sealedCount} / 6 已封堵`,
+      openCount === 0 ? "6 项日常管理均已完成止血" : `仍有 ${openCount} 处点位持续失血`,
+      openCount === 0 ? "safe" : openCount <= 3 ? "warn" : "danger"
+    );
+    setTele("tele-sump", "tele-sump-sub",
+      openCount === 0 ? "兜底归零" : openCount <= 3 ? "中度兜底承压" : "高负荷积压",
+      openCount === 0 ? "点位浪费消除，公司无需隐性买单" : "未止血损耗终究回流至公司兜底",
+      openCount === 0 ? "safe" : openCount <= 3 ? "warn" : "danger"
+    );
+    setTele("tele-harvest", "tele-harvest-sub",
+      isDistorted ? "动作变形 / 反噬" : isHealthyHarvest ? "稳态健康收割" : "暂缓待命",
+      isDistorted ? "把最后一步当第一步，强抽失压" : isHealthyHarvest ? "止血后再收割，渠道与品牌双赢" : "优先完成管网止血再启动",
+      isDistorted ? "danger" : isHealthyHarvest ? "safe" : "warn"
+    );
+    setTele("tele-trust", "tele-trust-sub",
+      isDistorted ? "结构龟裂风险" : isHealing ? "停止恶化 / 修复中" : "稳固完好",
+      isDistorted ? "客情、舆情与长期信任基础受损" : isHealing ? "解除强压，稳住渠道预期" : "客情融洽、舆情平稳、互信增强",
+      isDistorted ? "danger" : isHealing ? "warn" : "safe"
+    );
+  }
+
+  // Real-time Pixel-Locked Clean-Plate Regional VFX Compositor
+  const canvas = document.getElementById("composite-canvas");
+  const ctx = canvas.getContext("2d");
+  const imgBleeding = document.getElementById("plate-bleeding");
+  const imgHealthy = document.getElementById("plate-healthy");
+
+  // Offscreen buffer for feathered regional masking
+  const W = 1376, H = 768;
+  canvas.width = W;
+  canvas.height = H;
+
+  const pipeShimmers = Array.from({ length: 64 }, (_, i) => ({
+    x: 284 + (i / 64) * 740,
+    y: 354 + Math.random() * 54,
+    len: 10 + Math.random() * 20,
+    speed: 1.1 + Math.random() * 1.4,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const dropGlints = [];
+  LEAKS.forEach(leak => {
+    for (let i = 0; i < 6; i++) {
+      dropGlints.push({
+        leakId: leak.id,
+        x: leak.x + (Math.random() - 0.5) * 4,
+        y: 454 + Math.random() * 96,
+        vy: 1.9 + Math.random() * 1.3,
+        r: 1.6 + Math.random() * 1.6
+      });
+    }
+  });
+
+  function drawRegionFromPlate(img, rx, ry, rw, rh, alpha) {
+    if (alpha <= 0.005) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
+    ctx.drawImage(img, rx, ry, rw, rh, rx, ry, rw, rh);
+    ctx.restore();
+  }
+
+  let tick = 0;
+  function renderComposite() {
+    if (!imgBleeding.complete || !imgHealthy.complete || imgBleeding.naturalWidth === 0) {
+      requestAnimationFrame(renderComposite);
+      return;
+    }
+
+    const openCount = state.openLeaks.size;
+    const isDistorted = state.harvestOn && openCount > 0;
+    const ease = reducedMotion ? 1 : 0.10;
+    tick += reducedMotion ? 0 : 0.04;
+
+    // Smooth targets
+    const targetPipe = openCount / 6;
+    const targetSump = openCount === 0 ? 0 : 0.25 + (openCount / 6) * 0.75;
+    const targetPlinth = isDistorted ? (0.45 + (openCount / 6) * 0.55) : 0;
+    const targetTurbine = isDistorted ? 1 : 0;
+    const targetPauseDim = state.harvestOn ? 0 : 1;
+
+    state.pipeMix += (targetPipe - state.pipeMix) * ease;
+    state.sumpMix += (targetSump - state.sumpMix) * ease;
+    state.plinthMix += (targetPlinth - state.plinthMix) * ease;
+    state.turbineMix += (targetTurbine - state.turbineMix) * ease;
+    state.turbinePauseDim += (targetPauseDim - state.turbinePauseDim) * ease;
+
+    LEAKS.forEach(leak => {
+      const target = state.openLeaks.has(leak.id) ? 1 : 0;
+      state.valveMix[leak.id] += (target - state.valveMix[leak.id]) * ease;
+    });
+
+    // 1. Base Layer: Full Healthy Clean Plate
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(imgHealthy, 0, 0, W, H);
+
+    // 2. Main Glass Pipe Fluid Blend (x: 274..1034, y: 340..424)
+    drawRegionFromPlate(imgBleeding, 274, 340, 760, 84, state.pipeMix);
+
+    // 3. Individual Photographed Valve + Leak Stream Clean-Plate Switching!
+    // Each valve owns a crisp strip covering its T-handle, glowing collar, lower nozzle, and stream down into sump surface
+    LEAKS.forEach(leak => {
+      const m = state.valveMix[leak.id];
+      if (m > 0.01) {
+        // Upper valve & glowing crimson collar (y: 264..344)
+        drawRegionFromPlate(imgBleeding, leak.x - 42, 264, 84, 80, m);
+        // Lower nozzle + real photographed falling stream + splash down to y: 545
+        drawRegionFromPlate(imgBleeding, leak.x - 42, 422, 84, 126, m);
+      }
+    });
+
+    // 4. Lower Catch Basin / Company Backstop Sump (x: 150..1040, y: 534..628)
+    drawRegionFromPlate(imgBleeding, 150, 534, 890, 94, state.sumpMix);
+
+    // 5. Right Harvest Turbine & Exhaust (x: 1034..1376, y: 260..628)
+    drawRegionFromPlate(imgBleeding, 1034, 260, 342, 368, state.turbineMix);
+
+    // If harvest is PAUSED (sealing mode), calmly veil the far-right exhaust spray so the pump looks resting
+    if (state.turbinePauseDim > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = state.turbinePauseDim * 0.86;
+      const veil = ctx.createLinearGradient(1258, 0, 1376, 0);
+      veil.addColorStop(0, "rgba(7,10,15,0.25)");
+      veil.addColorStop(0.25, "rgba(7,10,15,0.94)");
+      veil.addColorStop(1, "rgba(7,10,15,0.98)");
+      ctx.fillStyle = veil;
+      ctx.fillRect(1258, 320, 118, 125);
+      // Calm dark veil over turbine impeller center
+      ctx.globalAlpha = state.turbinePauseDim * 0.48;
+      ctx.fillStyle = "#080c12";
+      ctx.beginPath();
+      ctx.arc(1165, 383, 62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6. Bottom Basalt Trust Plinth Stress Cracks (x: 0..1376, y: 626..768)
+    const emberPulse = isDistorted && !reducedMotion ? (0.88 + Math.sin(tick * 2.2) * 0.12) : 1;
+    drawRegionFromPlate(imgBleeding, 0, 626, W, H - 626, state.plinthMix * emberPulse);
+
+    // 7. Subtle Living Optical Highlights inside Glass Pipe & Active Leak Streams (makes photo breathe!)
+    if (!reducedMotion) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const vel = state.harvestOn ? (openCount === 0 ? 2.6 : 1.7) : 0.75;
+      pipeShimmers.forEach(p => {
+        p.x += p.speed * vel;
+        if (p.x > 1018) {
+          p.x = 286;
+          p.y = 354 + Math.random() * 54;
+        }
+        const prog = (p.x - 284) / 734;
+        const py = p.y + (isDistorted ? Math.sin(tick * 5 + p.phase) * 3.5 : Math.sin(tick * 1.4 + p.phase) * 0.8);
+        const stressed = prog * state.pipeMix > 0.34;
+        ctx.fillStyle = stressed ? "rgba(255, 160, 90, 0.28)" : "rgba(120, 240, 255, 0.24)";
+        ctx.beginPath();
+        ctx.ellipse(p.x, py, p.len * 0.55, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Live falling specular glints along currently open leak streams
+      dropGlints.forEach(d => {
+        const m = state.valveMix[d.leakId];
+        if (m < 0.2) return;
+        d.y += d.vy * (isDistorted ? 1.45 : 1.0);
+        if (d.y > 548) d.y = 452 + Math.random() * 10;
+        ctx.fillStyle = `rgba(255, 200, 120, ${(0.55 * m).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(d.x, d.y, d.r * 0.55, d.r * 2.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    if (!reducedMotion) requestAnimationFrame(renderComposite);
+  }
+
+  // Controls
+  document.querySelectorAll(".mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => applyPreset(btn.dataset.mode));
+  });
+  document.getElementById("harvest-toggle").addEventListener("click", () => {
+    state.harvestOn = !state.harvestOn;
+    syncUI();
+  });
+  document.getElementById("btn-open-all").addEventListener("click", () => {
+    state.openLeaks = new Set(LEAKS.map(l => l.id));
+    syncUI();
+  });
+  document.getElementById("btn-seal-all").addEventListener("click", () => {
+    state.openLeaks = new Set();
+    syncUI();
+  });
+
+  // Start once images load
+  let started = false;
+  function maybeStart() {
+    if (started) return;
+    if (imgBleeding.complete && imgHealthy.complete && imgBleeding.naturalWidth > 0 && imgHealthy.naturalWidth > 0) {
+      started = true;
+      renderComposite();
+    }
+  }
+  imgBleeding.addEventListener("load", maybeStart);
+  imgHealthy.addEventListener("load", maybeStart);
+
+  buildOverlay();
+  buildCards();
+  syncUI();
+  maybeStart();
+  if (!started) setTimeout(() => { if (!started) { started = true; renderComposite(); } }, 250);
+})();
+</script>
+</body>
+</html>

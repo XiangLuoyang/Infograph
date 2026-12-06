@@ -7,6 +7,7 @@
 - [Editorial dashboard layout evolution](foundations/dashboard-layout-evolution.md) — how report layouts communicate findings.
 - [Flowcharts and swimlanes](foundations/flowchart-swimlane-grammar.md) — topology before decoration.
 - [Flowchart aesthetic grammar](foundations/flowchart-aesthetic-grammar.md) — anti-mediocrity visual lineages, micro-craft connector/node grammar, and five compilable flowchart themes.
+- [Visual metaphor craft grammar](foundations/metaphor-visual-craft.md) — anti-cartoon, anti-flowchart-skin physical stage architecture, camera-locked clean-plate compositing (Track B) and unified procedural engineering cutaways (Track A).
 
 ## Research case studies
 

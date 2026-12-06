@@ -234,7 +234,8 @@ export async function generateWithGemini({ apiKey, model, prompt, editPath, aspe
   }
   return {
     buffer: Buffer.from(imgPart.inlineData.data, 'base64'),
-    mimeType: imgPart.inlineData.mimeType || 'image/png'
+    mimeType: imgPart.inlineData.mimeType || 'image/png',
+    usage: data?.usageMetadata ?? null
   };
 }
 
@@ -273,7 +274,8 @@ export async function generateWithOpenAI({ apiKey, model, prompt, editPath, aspe
   if (!b64) throw new Error('OpenAI Image API returned no b64_json payload');
   return {
     buffer: Buffer.from(b64, 'base64'),
-    mimeType: 'image/png'
+    mimeType: 'image/png',
+    usage: data?.usage ?? null
   };
 }
 
@@ -326,7 +328,8 @@ export async function generateMetaphorPlate(opts, env = process.env, fetchImpl =
     out: outAbs,
     mimeType: result.mimeType,
     bytes: result.buffer.length,
-    sha256
+    sha256,
+    usage: result.usage ?? null
   };
 }
 

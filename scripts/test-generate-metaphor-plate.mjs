@@ -35,7 +35,8 @@ try {
           content: {
             parts: [{ inlineData: { mimeType: 'image/png', data: fakePng.toString('base64') } }]
           }
-        }]
+        }],
+        usageMetadata: { promptTokenCount: 420, candidatesTokenCount: 1290, totalTokenCount: 1710 }
       })
     };
   };
@@ -49,6 +50,7 @@ try {
   assert.equal(r1.ok, true);
   assert.equal(r1.mode, 'generate');
   assert.equal(r1.bytes, fakePng.length);
+  assert.equal(r1.usage?.totalTokenCount, 1710);
   assert.equal(calls[0].body.contents[0].parts.length, 1);
 
   const out2 = join(dir, 'plate2.png');

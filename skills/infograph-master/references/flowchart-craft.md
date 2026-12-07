@@ -21,15 +21,16 @@ Separate **topology semantics** from **visual rendering**:
 
 Do **not** default every flowchart to light gray + corporate blue! Match the domain's temperament to one of the **10 unified Iconic Visual Worlds** (`report-themes.json`) or 5 legacy themes AND pair it with a fitting **Layout Spine** (`--layout auto` picks the native spine per theme, or override explicitly):
 
-| Domain Temperament | Recommended Visual World | Native Layout Spine (`--layout`) | Visual Signature |
+| Domain Temperament | Recommended Visual World | Native Layout (`--layout`) | Native SVG Diagram Grammar (Nodes · Connectors · Lanes) |
 | --- | --- | --- | --- |
-| Executive / Finance / Strategy | **`ft-editorial`** or **`editorial-print`** | **`editorial-scroll`** | FT salmon `#FFF1E5` / archival paper, double ink rules, serif headline, plate framing |
-| Compliance / Procurement / Governance SOP | **`swiss-blueprint`** or **`tufte-unigrid`** | **`dossier-grid`** | Cold blueprint grid `#E1E9F2`, razor-sharp `0px` engineering title block & spec table |
-| AI Agent / Event Pipeline / Platform Arch | **`feltron-nocturne`** or **`linear-obsidian`** | **`cockpit-stage`** | Dark obsidian `#0D0F12`, signal orange `#FF5A1F` / ice blue, compact top telemetry + right inspector |
-| Operations / Supply Chain / Hardware SLA | **`braun-instrument`** or **`beck-transit`** | **`sidebar-inspector`** | Warm Braun stone `#ECEAE4` + signal orange (or transit rail), sticky left inspector + full-height stage |
-| Risk / Incident / Policy Audit | **`pandemic-ledger`** or **`imhof-atlas`** | **`editorial-scroll`** | Bold crimson `#C42026` ledger bar or alpine parchment `#F4EFE4` cartographic frame |
+| Executive / Finance / Strategy | **`ft-editorial`** / **`editorial-print`** / **`imhof-atlas`** | **`editorial-scroll`** | Frameless double-rule editorial plates + diamond crest gates · **Curved S-Beziers** · Open hairline columns + halo labels |
+| Compliance / Procurement / Governance SOP | **`swiss-blueprint`** / **`tufte-unigrid`** | **`dossier-grid`** | CAD crop-tick modules + **45° hexagonal logic gates** · Precision orthogonal lines + hollow drafting arrows · Stage-ruled blueprint grid |
+| AI Agent / Event Pipeline / Platform Arch | **`feltron-nocturne`** / **`linear-obsidian`** | **`cockpit-stage`** | Dark silicon chips + luminous primary glow · **45° chamfered PCB turns** · LED channel rack + micro-chip labels |
+| Service Journey / SLA Operations | **`beck-transit`** / **`vignelli-transit`** | **`sidebar-inspector`** | Rounded stations + double-ring interchange hubs · **45° double-sheen metro rails** · Open track guides + pill line badges |
+| Industrial / Supply Chain / Hardware | **`braun-instrument`** | **`sidebar-inspector`** | Machined recessed faceplates + **physical toggle-switch gates** + LED dots · Precision orthogonal lines · Instrument channel rack |
+| Human-Centered / Research / Workshop | **`data-humanism`** | **`sidebar-inspector`** | Offset risograph cards + highlighter title bars + stitched lozenge gates · **Curved S-Beziers** · Stitched pastel washes |
 
-Legacy standalone IDs remain supported (`editorial-print`, `linear-obsidian`, `vercel-alabaster`, `swiss-blueprint`, `vignelli-transit`).
+Override connector geometry explicitly with `--connector <auto|orthogonal|chamfer|curved|rail>`, and group macro stages with optional `ir.phases` (`[{ label, fromStage, toStage }]`). Legacy standalone IDs remain supported (`editorial-print`, `linear-obsidian`, `vercel-alabaster`, `swiss-blueprint`, `vignelli-transit`).
 
 ## 3. Anti-Flowchart-Slop Hard Rules
 

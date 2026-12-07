@@ -299,11 +299,20 @@ function buildLegendData(compiled) {
   if (hasAlertEnd) {
     nodeItems.push({ key: 'end-alert', label: '驳回 / 终止', kind: 'pill', fill: t.status.alert.dot, stroke: t.status.alert.dot });
   }
+  const g = compiled.grammar || { nodeStyle: t.nodeStyle || 'editorial' };
+  const decisionKindMap = {
+    transit: 'chamfer',
+    obsidian: 'chamfer',
+    swiss: 'hex',
+    editorial: 'editorial-decision',
+    instrument: 'instrument-decision',
+    sketch: 'sketch-decision'
+  };
   if (hasType('decision') || hasType('gateway')) {
     nodeItems.push({
       key: 'decision',
       label: '判断关口',
-      kind: t.nodeStyle === 'transit' ? 'chamfer' : 'decision',
+      kind: decisionKindMap[g.nodeStyle] || 'decision',
       fill: t.node.decisionFill,
       stroke: t.node.decisionStroke
     });
@@ -348,6 +357,18 @@ function renderLegendSwatchSvg(item) {
   }
   if (item.kind === 'chamfer') {
     return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><polygon points="4.5,1.5 23.5,1.5 26.5,4.5 26.5,10.5 23.5,13.5 4.5,13.5 1.5,10.5 1.5,4.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.5"/><polygon points="8.5,4.5 11.5,7.5 8.5,10.5 5.5,7.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.3"/></svg>`;
+  }
+  if (item.kind === 'hex') {
+    return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><polygon points="6,1.5 22,1.5 27,7.5 22,13.5 6,13.5 1,7.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.5"/></svg>`;
+  }
+  if (item.kind === 'editorial-decision') {
+    return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><rect x="1" y="2.5" width="26" height="11" fill="${escXml(item.fill)}"/><line x1="1" y1="2.5" x2="27" y2="2.5" stroke="${escXml(item.stroke)}" stroke-width="1.8"/><line x1="1" y1="13.5" x2="27" y2="13.5" stroke="${escXml(item.stroke)}" stroke-width="1.1"/><polygon points="14,0.5 17,3.5 14,6.5 11,3.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.2"/></svg>`;
+  }
+  if (item.kind === 'instrument-decision') {
+    return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><polygon points="4,1.5 24,1.5 26.5,4 26.5,11 24,13.5 4,13.5 1.5,11 1.5,4" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.4"/><rect x="5" y="3.5" width="5" height="8" rx="2.5" fill="none" stroke="${escXml(item.stroke)}" stroke-width="1"/><circle cx="7.5" cy="5.8" r="1.6" fill="${escXml(item.stroke)}"/></svg>`;
+  }
+  if (item.kind === 'sketch-decision') {
+    return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><rect x="2" y="2" width="24" height="11" rx="5.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.4"/><rect x="4" y="4" width="20" height="7" rx="3.5" fill="none" stroke="${escXml(item.stroke)}" stroke-width="0.8" stroke-dasharray="2.5 2"/></svg>`;
   }
   if (item.kind === 'decision') {
     return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><rect x="1.5" y="1.5" width="25" height="12" rx="2" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.4"/><polygon points="20.5,4.2 23.8,7.5 20.5,10.8 17.2,7.5" fill="none" stroke="${escXml(item.stroke)}" stroke-width="1.3"/></svg>`;
@@ -416,11 +437,13 @@ export function renderFlowchartHtml(ir, options = {}) {
     ? Boolean(options.compact)
     : Boolean(ir.meta?.compact ?? (resolvedLayout === 'sidebar-inspector' || resolvedLayout === 'cockpit-stage'));
 
+  const connector = options.connector ?? ir.meta?.connector ?? 'auto';
   // Compile embedded SVG (no redundant header/legend) AND standalone SVG (for Download SVG export)
   const embedded = compileFlowchart(ir, {
     theme: themeId,
     themes,
     direction,
+    connector,
     compact,
     header: false,
     legend: false
@@ -429,6 +452,7 @@ export function renderFlowchartHtml(ir, options = {}) {
     theme: themeId,
     themes,
     direction,
+    connector,
     compact,
     header: true,
     legend: true

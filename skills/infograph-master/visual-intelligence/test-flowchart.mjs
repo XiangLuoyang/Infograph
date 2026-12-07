@@ -205,4 +205,26 @@ for (const sc of spineChecks) {
   assert.ok(pageHtml.includes('驳回 / 终止'), `${sc.theme} legend should show alert end swatch when alert end exists`);
 }
 
-console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + 4 layout spines + DOWN/AUTO/embed/shell/XML-safety + edge cases).`);
+// 11. Multi-grammar SVG engine: 6 distinct node grammars, 4 connectors, 5 swimlane styles, and strict XML validity
+const grammarExpectations = [
+  { theme: 'ft-editorial', grammar: 'editorial', conn: 'curved', lane: 'hairline', svgHas: 'C ' },
+  { theme: 'beck-transit', grammar: 'transit', conn: 'rail', lane: 'track', svgHas: 'fc-lane-track' },
+  { theme: 'swiss-blueprint', grammar: 'swiss', conn: 'orthogonal', lane: 'blueprint', svgHas: 'fc-stage-ruler' },
+  { theme: 'braun-instrument', grammar: 'instrument', conn: 'orthogonal', lane: 'channel', svgHas: 'fc-style-instrument' },
+  { theme: 'feltron-nocturne', grammar: 'obsidian', conn: 'chamfer', lane: 'channel', svgHas: '-glow' },
+  { theme: 'data-humanism', grammar: 'sketch', conn: 'curved', lane: 'organic', svgHas: 'fc-style-sketch' }
+];
+for (const ge of grammarExpectations) {
+  const res = compileFlowchart(alertEndIR, { theme: ge.theme, themes: unifiedThemes, direction: 'DOWN' });
+  assert.equal(res.audit.hardPass, true, `${ge.theme} grammar failed hard gates: ${res.audit.hardFailures.join(', ')}`);
+  assert.equal(res.grammar.nodeStyle, ge.grammar, `${ge.theme} expected nodeStyle ${ge.grammar}`);
+  assert.equal(res.grammar.connectorStyle, ge.conn, `${ge.theme} expected connectorStyle ${ge.conn}`);
+  assert.equal(res.grammar.laneStyle, ge.lane, `${ge.theme} expected laneStyle ${ge.lane}`);
+  assert.ok(res.svg.includes(ge.svgHas), `${ge.theme} SVG missing expected signature ${ge.svgHas}`);
+}
+// Explicit connector override works cleanly
+const curvedOverride = compileFlowchart(presets['channel-governance'], { theme: 'swiss-blueprint', themes: unifiedThemes, connector: 'curved' });
+assert.equal(curvedOverride.grammar.connectorStyle, 'curved');
+assert.ok(curvedOverride.svg.includes('fc-conn-curved'));
+
+console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + 6 SVG grammars + 4 connectors + 4 layout spines + XML-safety + edge cases).`);

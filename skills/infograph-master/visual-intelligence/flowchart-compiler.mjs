@@ -45,16 +45,16 @@ export function synthesizeFlowchartThemeFromWorld(world, baseTheme = DEFAULT_THE
   const c = world.colors;
   const isDark = world.mode === 'dark';
   const nodeStyleMap = {
-    'nature-plate': 'minimal',
+    'nature-plate': 'swiss',
     'ft-editorial': 'editorial',
     'tufte-unigrid': 'swiss',
     'feltron-nocturne': 'obsidian',
     'imhof-atlas': 'editorial',
     'pandemic-ledger': 'editorial',
     'scmp-cutaway': 'editorial',
-    'data-humanism': 'editorial',
+    'data-humanism': 'sketch',
     'beck-transit': 'transit',
-    'braun-instrument': 'swiss'
+    'braun-instrument': 'instrument'
   };
   const patternMap = {
     'nature-plate': 'none',
@@ -289,34 +289,89 @@ function normalizeLanes(lanes = []) {
   );
 }
 
+export const VALID_CONNECTORS = new Set(['auto', 'orthogonal', 'chamfer', 'curved', 'rail']);
+
+function resolveVisualGrammar(theme, connectorOpt = 'auto') {
+  const id = theme.id || '';
+  const ns = theme.nodeStyle || 'editorial';
+  let nodeStyle = ns;
+  if (id === 'braun-instrument') nodeStyle = 'instrument';
+  else if (id === 'data-humanism') nodeStyle = 'sketch';
+  else if (id === 'nature-plate') nodeStyle = 'swiss';
+
+  let connectorStyle = 'orthogonal';
+  let laneStyle = 'blueprint';
+  let labelStyle = 'pill';
+
+  if (nodeStyle === 'editorial') {
+    connectorStyle = id === 'pandemic-ledger' ? 'orthogonal' : 'curved';
+    laneStyle = 'hairline';
+    labelStyle = 'halo';
+  } else if (nodeStyle === 'sketch') {
+    connectorStyle = 'curved';
+    laneStyle = 'organic';
+    labelStyle = 'halo';
+  } else if (nodeStyle === 'transit') {
+    connectorStyle = 'rail';
+    laneStyle = 'track';
+    labelStyle = 'pill';
+  } else if (nodeStyle === 'obsidian') {
+    connectorStyle = 'chamfer';
+    laneStyle = 'channel';
+    labelStyle = 'chip';
+  } else if (nodeStyle === 'instrument') {
+    connectorStyle = 'orthogonal';
+    laneStyle = 'channel';
+    labelStyle = 'spec';
+  } else if (nodeStyle === 'swiss') {
+    connectorStyle = 'orthogonal';
+    laneStyle = id === 'tufte-unigrid' ? 'hairline' : 'blueprint';
+    labelStyle = 'spec';
+  } else {
+    connectorStyle = 'curved';
+    laneStyle = 'hairline';
+    labelStyle = 'pill';
+  }
+
+  const reqConn = String(connectorOpt || 'auto').trim().toLowerCase();
+  if (reqConn !== 'auto' && VALID_CONNECTORS.has(reqConn)) {
+    connectorStyle = reqConn;
+  }
+
+  return { nodeStyle, connectorStyle, laneStyle, labelStyle };
+}
+
 function measureNode(node, theme) {
   const type = node.type || 'step';
-  const isTransit = theme.nodeStyle === 'transit';
+  const grammar = resolveVisualGrammar(theme);
+  const isTransit = grammar.nodeStyle === 'transit';
+  const isInstrument = grammar.nodeStyle === 'instrument';
+  const isSwiss = grammar.nodeStyle === 'swiss';
   const labelW = estimateTextWidth(node.label, type === 'start' || type === 'end' ? 12.5 : 13.5);
   const subW = node.sublabel ? estimateTextWidth(node.sublabel, 11) : 0;
   const metricW = node.metric ? estimateTextWidth(node.metric, 10.5) + 22 : 0;
   const codeW = node.code ? estimateTextWidth(node.code, 10) + 12 : 0;
 
-  if (isTransit) {
-    // Transit style renders compact pill/station capsule on rail + clear label space
+  if (isTransit || isInstrument) {
     if (type === 'start' || type === 'end') {
-      const w = Math.max(128, labelW + 44, subW + 40);
+      const w = Math.max(128, labelW + 46, subW + 42);
       const h = node.sublabel ? 54 : 44;
       return { w: Math.ceil(w / 4) * 4, h };
     }
-    const w = Math.max(168, labelW + 56, subW + 54, codeW + metricW + 58);
+    const w = Math.max(172, labelW + 58, subW + 56, codeW + metricW + 60);
     const h = node.sublabel || node.metric ? 70 : 54;
     return { w: Math.ceil(w / 4) * 4, h };
   }
 
   if (type === 'start' || type === 'end') {
-    const w = Math.max(118, labelW + 44, subW + 36);
+    const w = Math.max(120, labelW + 46, subW + 38);
     const h = node.sublabel ? 54 : 42;
     return { w: Math.ceil(w / 4) * 4, h };
   }
 
   if (type === 'decision' || type === 'gateway') {
-    const w = Math.max(164, labelW + 50, subW + 42, metricW + codeW + 58);
+    const extraW = isSwiss ? 58 : 50;
+    const w = Math.max(168, labelW + extraW, subW + extraW - 4, metricW + codeW + 62);
     const h = node.sublabel || node.metric ? 70 : 54;
     return { w: Math.ceil(w / 4) * 4, h };
   }
@@ -584,6 +639,7 @@ export function compileFlowchart(ir, options = {}) {
 
   const { rank, stageCount, isFeedbackEdge, undeclaredCycles, forwardEdges } = classifyEdgesAndRank(nodesRaw, edgesRaw);
   const direction = resolveDirection(options.direction ?? ir.meta?.direction ?? 'RIGHT', stageCount, lanes.length);
+  const grammar = resolveVisualGrammar(theme, options.connector ?? ir.meta?.connector ?? 'auto');
 
   const meta = {
     id: ir.meta?.id || 'flowchart',
@@ -593,7 +649,9 @@ export function compileFlowchart(ir, options = {}) {
     showHeader: showHeader && Boolean(ir.meta?.title || 'Process Flow'),
     legend: showLegend,
     direction,
-    compact
+    compact,
+    connector: grammar.connectorStyle,
+    grammar
   };
 
   // Measure every node
@@ -1557,6 +1615,8 @@ export function compileFlowchart(ir, options = {}) {
   const compiled = {
     meta,
     theme,
+    grammar,
+    phases: Array.isArray(ir.phases) ? ir.phases : [],
     canvas: { width: canvasWidth, height: canvasHeight, pad, headerH, footerH, direction },
     lanes: layoutLanes,
     zones: layoutZones,
@@ -1756,13 +1816,34 @@ export function auditFlowchart(compiled) {
   };
 }
 
-// Build smooth filleted orthogonal SVG path with optional semicircular jump arcs over crossings
-function buildOrthogonalPathD(edge, theme, jumpsByEdgeSeg) {
+// Build SVG path supporting 4 distinct connector geometries:
+// - orthogonal: crisp architectural rounded orthogonal bends
+// - chamfer: 45-degree octilinear PCB / transit bevel turns
+// - rail: bold 45-degree metro trunk rail
+// - curved: fluid cubic Bezier S-curves on clean 4-point transitions & generous organic bends
+function buildEdgePathD(edge, theme, jumpsByEdgeSeg, connectorStyle = 'orthogonal') {
   const pts = edge.points;
   if (pts.length < 2) return '';
-  const cornerR = theme.edge.cornerRadius ?? 8;
   const doJump = Boolean(theme.edge.lineJump);
   const jumpR = theme.edge.jumpRadius ?? 5.5;
+
+  // Fluid S-curve Bezier for clean crossing-free 4-point S-bends in curved mode
+  if (connectorStyle === 'curved' && pts.length === 4 && !edge.feedback) {
+    const hasAnyJump = [0, 1, 2].some(idx => (jumpsByEdgeSeg.get(`${edge.id}:${idx}`) || []).length > 0);
+    if (!hasAnyJump) {
+      const [p0, p1, p2, p3] = pts;
+      const firstVert = Math.abs(p0.x - p1.x) < 0.5 && Math.abs(p2.x - p3.x) < 0.5 && Math.abs(p1.y - p2.y) < 0.5;
+      const firstHoriz = Math.abs(p0.y - p1.y) < 0.5 && Math.abs(p2.y - p3.y) < 0.5 && Math.abs(p1.x - p2.x) < 0.5;
+      if (firstVert || firstHoriz) {
+        return `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`;
+      }
+    }
+  }
+
+  const isChamfer = connectorStyle === 'chamfer' || connectorStyle === 'rail';
+  const cornerR = connectorStyle === 'curved'
+    ? 22
+    : (isChamfer ? (connectorStyle === 'rail' ? 14 : 11) : (theme.edge.cornerRadius ?? 8));
 
   const d = [`M ${pts[0].x} ${pts[0].y}`];
 
@@ -1772,7 +1853,6 @@ function buildOrthogonalPathD(edge, theme, jumpsByEdgeSeg) {
     const isHoriz = Math.abs(a.y - b.y) < 0.5;
     const segLen = Math.hypot(b.x - a.x, b.y - a.y);
 
-    // Determine end trim for rounded corner into next segment
     let endTrim = 0;
     if (hasNext) {
       const nextLen = Math.hypot(pts[i + 2].x - b.x, pts[i + 2].y - b.y);
@@ -1812,20 +1892,27 @@ function buildOrthogonalPathD(edge, theme, jumpsByEdgeSeg) {
       const nDirY = (c.y - b.y) / nextLen;
       const afterX = b.x + nDirX * endTrim;
       const afterY = b.y + nDirY * endTrim;
-      d.push(`Q ${b.x} ${b.y} ${afterX.toFixed(1)} ${afterY.toFixed(1)}`);
+      if (isChamfer) {
+        // Crisp 45-degree octilinear bevel turn (metro map / PCB circuit aesthetic)
+        d.push(`L ${afterX.toFixed(1)} ${afterY.toFixed(1)}`);
+      } else {
+        d.push(`Q ${b.x} ${b.y} ${afterX.toFixed(1)} ${afterY.toFixed(1)}`);
+      }
     }
   }
 
   return d.join(' ');
 }
 
-function renderNodeSvg(n, theme, uid) {
+function renderNodeSvg(n, theme, uid, grammar) {
   const t = theme;
+  const g = grammar || resolveVisualGrammar(t);
+  const style = g.nodeStyle;
   const type = n.type || 'step';
   const st = t.status[n.status || 'normal'] || t.status.normal;
-  const isTransit = t.nodeStyle === 'transit';
+  const isDarkTheme = t.mode === 'dark' || t.id === 'linear-obsidian' || t.id === 'feltron-nocturne';
   const parts = [];
-  parts.push(`<g class="fc-node fc-node-${type}" data-node-id="${escXml(n.id)}" data-node-type="${escXml(type)}" data-lane="${escXml(n.lane || '')}" data-status="${escXml(n.status || 'normal')}" data-x="${n.x}" data-y="${n.y}" data-w="${n.w}" data-h="${n.h}" tabindex="0" role="group" aria-label="${escXml(n.label)}">`);
+  parts.push(`<g class="fc-node fc-node-${type} fc-style-${escXml(style)}" data-node-id="${escXml(n.id)}" data-node-type="${escXml(type)}" data-lane="${escXml(n.lane || '')}" data-status="${escXml(n.status || 'normal')}" data-x="${n.x}" data-y="${n.y}" data-w="${n.w}" data-h="${n.h}" tabindex="0" role="group" aria-label="${escXml(n.label)}">`);
 
   // Determine fill, stroke & text colors by semantic role
   let fill = t.node.fill;
@@ -1840,11 +1927,7 @@ function renderNodeSvg(n, theme, uid) {
     rx = Math.min(22, n.h / 2);
   } else if (type === 'end') {
     if (n.status === 'alert') {
-      const isDarkTheme = t.mode === 'dark' || t.id === 'linear-obsidian' || t.id === 'feltron-nocturne';
-      fill = st.dot;
-      stroke = st.dot;
-      titleColor = isDarkTheme ? t.canvas.bg : '#FFFFFF';
-      subColor = titleColor;
+      fill = st.dot; stroke = st.dot; titleColor = isDarkTheme ? t.canvas.bg : '#FFFFFF'; subColor = titleColor;
     } else {
       fill = t.node.endFill; stroke = t.node.endStroke; titleColor = t.node.endText; subColor = t.node.endText;
     }
@@ -1866,92 +1949,300 @@ function renderNodeSvg(n, theme, uid) {
   }
 
   const filterAttr = t.node.shadow && t.node.shadow !== 'none' ? ` filter="url(#${uid}-shadow)"` : '';
+  const isDecision = type === 'decision' || type === 'gateway';
+  const isTerminal = type === 'start' || type === 'end';
 
-  if (isTransit) {
-    // Vignelli / Beck Transit: distinct silhouettes per semantic role
-    const isDecision = type === 'decision' || type === 'gateway';
-    const ringX = n.x + 18, ringY = n.cy;
+  // -------------------------------------------------------------------------
+  // GRAMMAR 1: TRANSIT (Henry Beck / Vignelli Metro Stations & Interchange Hubs)
+  // -------------------------------------------------------------------------
+  if (style === 'transit') {
+    const ringX = n.x + 19, ringY = n.cy;
     const ringStroke = n.status === 'alert'
       ? st.dot
       : (n.status === 'done' && type === 'step' ? st.dot : (isDecision ? t.node.decisionStroke : t.edge.roles.primary.stroke));
 
     if (isDecision) {
-      // Chamfered octagonal interchange frame + diamond gate indicator (breaks uniform-box syndrome)
-      const c = 11;
+      const c = 12;
       const pts = [
-        `${n.x + c},${n.y}`,
-        `${n.x + n.w - c},${n.y}`,
-        `${n.x + n.w},${n.y + c}`,
-        `${n.x + n.w},${n.y + n.h - c}`,
-        `${n.x + n.w - c},${n.y + n.h}`,
-        `${n.x + c},${n.y + n.h}`,
-        `${n.x},${n.y + n.h - c}`,
-        `${n.x},${n.y + c}`
+        `${n.x + c},${n.y}`, `${n.x + n.w - c},${n.y}`, `${n.x + n.w},${n.y + c}`, `${n.x + n.w},${n.y + n.h - c}`,
+        `${n.x + n.w - c},${n.y + n.h}`, `${n.x + c},${n.y + n.h}`, `${n.x},${n.y + n.h - c}`, `${n.x},${n.y + c}`
       ].join(' ');
       parts.push(`<polygon class="fc-shape" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${filterAttr}/>`);
-      parts.push(`<polygon points="${ringX},${ringY - 7} ${ringX + 7},${ringY} ${ringX},${ringY + 7} ${ringX - 7},${ringY}" fill="${fill}" stroke="${ringStroke}" stroke-width="2.2"/>`);
-      parts.push(`<circle cx="${ringX}" cy="${ringY}" r="2.2" fill="${ringStroke}"/>`);
+      parts.push(`<polygon points="${ringX},${ringY - 8} ${ringX + 8},${ringY} ${ringX},${ringY + 8} ${ringX - 8},${ringY}" fill="${t.canvas.bg}" stroke="${ringStroke}" stroke-width="2.2"/>`);
+      parts.push(`<circle cx="${ringX}" cy="${ringY}" r="2.4" fill="${ringStroke}"/>`);
+    } else if (isTerminal) {
+      const pillRx = n.h / 2;
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${pillRx}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"${filterAttr}/>`);
+      parts.push(`<circle cx="${n.x + 18}" cy="${n.cy}" r="5.2" fill="none" stroke="${titleColor}" stroke-width="2" opacity="0.82"/>`);
     } else {
-      const pillRx = type === 'start' || type === 'end' ? n.h / 2 : 14;
-      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${pillRx}" fill="${fill}" stroke="${stroke}" stroke-width="${type === 'step' || type === 'metric' ? 2.2 : strokeW}"${filterAttr}/>`);
-      if (type !== 'start' && type !== 'end') {
-        parts.push(`<circle cx="${ringX}" cy="${ringY}" r="6.5" fill="${fill}" stroke="${ringStroke}" stroke-width="2.6"/>`);
-        if (type === 'milestone' || n.status === 'alert' || n.status === 'done') {
-          parts.push(`<circle cx="${ringX}" cy="${ringY}" r="2.6" fill="${ringStroke}"/>`);
-        }
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="2.2"${filterAttr}/>`);
+      parts.push(`<circle cx="${ringX}" cy="${ringY}" r="7.2" fill="${t.canvas.bg}" stroke="${ringStroke}" stroke-width="2.8"/>`);
+      if (type === 'milestone' || n.status === 'alert' || n.status === 'done') {
+        parts.push(`<circle cx="${ringX}" cy="${ringY}" r="2.8" fill="${ringStroke}"/>`);
       }
     }
-    const textX = type === 'start' || type === 'end' ? n.cx : n.x + 33;
-    const anchor = type === 'start' || type === 'end' ? 'middle' : 'start';
+    const textX = isTerminal ? n.cx + 5 : n.x + 35;
+    const anchor = isTerminal ? 'middle' : 'start';
     const hasSub = Boolean(n.sublabel);
     const hasMetric = Boolean(n.metric);
-    const labelY = (type === 'start' || type === 'end')
+    const labelY = isTerminal
       ? (hasSub ? n.y + 23 : n.cy + 4.5)
       : (hasSub ? n.y + (hasMetric || n.code ? 36 : 28) : n.cy + 4.5);
 
-    if (hasMetric && type !== 'start' && type !== 'end') {
+    if (hasMetric && !isTerminal) {
       const mw = estimateTextWidth(n.metric, 10) + 14;
       parts.push(`<rect x="${n.x + n.w - mw - 12}" y="${n.y + 8}" width="${mw}" height="16" rx="8" fill="${st.bg}"/>`);
       parts.push(`<text x="${n.x + n.w - mw / 2 - 12}" y="${n.y + 19.5}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="600" fill="${st.text}">${escXml(n.metric)}</text>`);
     }
-    if (n.code && type !== 'start' && type !== 'end') {
+    if (n.code && !isTerminal) {
       parts.push(`<text x="${textX}" y="${n.y + 19}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="${type === 'milestone' ? '#99F6E4' : t.node.codeColor}">${escXml(n.code)}</text>`);
     }
-    parts.push(`<text x="${textX}" y="${labelY}" text-anchor="${anchor}" font-family="${svgFont(t.fonts.sans)}" font-size="${type === 'start' || type === 'end' ? 12.5 : 13.5}" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
+    parts.push(`<text x="${textX}" y="${labelY}" text-anchor="${anchor}" font-family="${svgFont(t.fonts.sans)}" font-size="${isTerminal ? 12.5 : 13.5}" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
     if (hasSub) {
-      parts.push(`<text x="${textX}" y="${labelY + (type === 'start' || type === 'end' ? 16 : 17)}" text-anchor="${anchor}" font-family="${svgFont(t.fonts.sans)}" font-size="10.8" fill="${subColor}" opacity="${type === 'milestone' || type === 'start' || type === 'end' ? '0.82' : '1'}">${escXml(n.sublabel)}</text>`);
+      parts.push(`<text x="${textX}" y="${labelY + (isTerminal ? 16 : 17)}" text-anchor="${anchor}" font-family="${svgFont(t.fonts.sans)}" font-size="10.8" fill="${subColor}" opacity="${type === 'milestone' || isTerminal ? '0.82' : '1'}">${escXml(n.sublabel)}</text>`);
     }
     parts.push('</g>');
     return parts.join('');
   }
 
-  // Non-transit styles (Editorial, Linear Obsidian, Vercel Alabaster, Swiss Blueprint)
-  parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${filterAttr}/>`);
+  // -------------------------------------------------------------------------
+  // GRAMMAR 2: INSTRUMENT (Dieter Rams / Braun Tactile Control Modules)
+  // -------------------------------------------------------------------------
+  if (style === 'instrument') {
+    const ledColor = n.status === 'alert' ? st.dot : (n.status === 'done' ? st.dot : (isDecision ? t.node.decisionStroke : t.edge.roles.primary.stroke));
+    if (isTerminal) {
+      const c = 6;
+      const pts = `${n.x + c},${n.y} ${n.x + n.w - c},${n.y} ${n.x + n.w},${n.y + c} ${n.x + n.w},${n.y + n.h - c} ${n.x + n.w - c},${n.y + n.h} ${n.x + c},${n.y + n.h} ${n.x},${n.y + n.h - c} ${n.x},${n.y + c}`;
+      parts.push(`<polygon class="fc-shape" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`);
+      parts.push(`<rect x="${n.x + 5}" y="${n.y + 4}" width="${n.w - 10}" height="${n.h - 8}" rx="2" fill="none" stroke="${titleColor}" stroke-width="0.7" opacity="0.35"/>`);
+    } else if (isDecision) {
+      // Tactile beveled selector housing + physical 2-position Braun toggle switch on left
+      const c = 8;
+      const pts = `${n.x + c},${n.y} ${n.x + n.w - c},${n.y} ${n.x + n.w},${n.y + c} ${n.x + n.w},${n.y + n.h - c} ${n.x + n.w - c},${n.y + n.h} ${n.x + c},${n.y + n.h} ${n.x},${n.y + n.h - c} ${n.x},${n.y + c}`;
+      parts.push(`<polygon class="fc-shape" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`);
+      // Recessed toggle track + slider knob
+      const tx = n.x + 12, ty = n.cy - 11;
+      parts.push(`<rect x="${tx}" y="${ty}" width="11" height="22" rx="5.5" fill="${t.canvas.bg}" stroke="${stroke}" stroke-width="1.2"/>`);
+      parts.push(`<circle cx="${tx + 5.5}" cy="${ty + 6}" r="3.8" fill="${ledColor}"/>`);
+      parts.push(`<circle cx="${tx + 5.5}" cy="${ty + 16.5}" r="1.5" fill="${t.text.muted}" opacity="0.5"/>`);
+    } else {
+      // Machined recessed double-bevel faceplate + physical LED bezel
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`);
+      parts.push(`<rect x="${n.x + 3}" y="${n.y + 3}" width="${n.w - 6}" height="${n.h - 6}" rx="1.5" fill="none" stroke="${t.canvas.border}" stroke-width="0.75" opacity="0.85"/>`);
+      parts.push(`<circle cx="${n.x + 17}" cy="${n.cy}" r="5.5" fill="${t.canvas.bg}" stroke="${t.canvas.border}" stroke-width="1"/>`);
+      parts.push(`<circle cx="${n.x + 17}" cy="${n.cy}" r="3.1" fill="${ledColor}"/>`);
+    }
 
-  // Style-specific structural signature (anti-boxy differentiation!)
-  if (t.nodeStyle === 'editorial' && type !== 'start' && type !== 'end' && type !== 'milestone') {
-    const ruleColor = n.status === 'alert' ? st.dot : (type === 'decision' ? t.node.decisionStroke : t.node.topRuleColor);
-    parts.push(`<line x1="${n.x + 1}" y1="${n.y + 1.2}" x2="${n.x + n.w - 1}" y2="${n.y + 1.2}" stroke="${ruleColor}" stroke-width="${t.node.topRuleWidth}"/>`);
-  } else if (t.nodeStyle === 'swiss' && type !== 'start' && type !== 'end' && type !== 'milestone') {
-    const barColor = n.status === 'alert' ? st.dot : (type === 'decision' ? '#C77700' : t.node.leftBarColor);
-    parts.push(`<rect x="${n.x}" y="${n.y}" width="${t.node.leftBarWidth}" height="${n.h}" rx="1" fill="${barColor}"/>`);
-  } else if (t.nodeStyle === 'obsidian' && t.node.topHighlight && type !== 'start' && type !== 'end') {
-    parts.push(`<line x1="${n.x + rx}" y1="${n.y + 0.8}" x2="${n.x + n.w - rx}" y2="${n.y + 0.8}" stroke="${t.node.topHighlight}" stroke-width="1"/>`);
+    const textX = isTerminal ? n.cx : n.x + 32;
+    const anchor = isTerminal ? 'middle' : 'start';
+    const hasTop = Boolean(n.code || n.metric);
+    const hasSub = Boolean(n.sublabel);
+    const titleY = isTerminal ? (hasSub ? n.y + 23 : n.cy + 4.5) : (hasTop ? (hasSub ? n.y + 38 : n.y + 42) : (hasSub ? n.y + 27 : n.cy + 4.5));
+    if (n.code && !isTerminal) {
+      parts.push(`<text x="${textX}" y="${n.y + 18}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="${t.node.codeColor}">${escXml(n.code)}</text>`);
+    }
+    if (n.metric && !isTerminal) {
+      const mw = estimateTextWidth(n.metric, 10) + 14;
+      parts.push(`<rect x="${n.x + n.w - mw - 9}" y="${n.y + 8}" width="${mw}" height="16" rx="2" fill="${st.bg}" stroke="${st.dot}" stroke-width="0.7"/>`);
+      parts.push(`<text x="${n.x + n.w - mw / 2 - 9}" y="${n.y + 19}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="650" fill="${st.text}">${escXml(n.metric)}</text>`);
+    }
+    parts.push(`<text x="${textX}" y="${titleY}" text-anchor="${anchor}" font-family="${svgFont(t.fonts.sans)}" font-size="${isTerminal ? 12.5 : 13.5}" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
+    if (hasSub) {
+      parts.push(`<text x="${textX}" y="${titleY + 17}" text-anchor="${anchor}" font-family="${svgFont(t.fonts.sans)}" font-size="10.8" fill="${subColor}" opacity="${isTerminal ? '0.82' : '1'}">${escXml(n.sublabel)}</text>`);
+    }
+    parts.push('</g>');
+    return parts.join('');
   }
 
-  // Compact diamond glyph for decision / gateway nodes (tasteful semantic signal without ugly huge diamonds)
-  if ((type === 'decision' || type === 'gateway') && t.nodeStyle !== 'transit') {
-    const gx = n.x + n.w - 16, gy = n.y + 14;
-    parts.push(`<polygon points="${gx},${gy - 5.5} ${gx + 5.5},${gy} ${gx},${gy + 5.5} ${gx - 5.5},${gy}" fill="none" stroke="${t.node.decisionStroke}" stroke-width="1.5"/>`);
+  // -------------------------------------------------------------------------
+  // GRAMMAR 3: EDITORIAL (Frameless Newspaper / Journal Plate Typography)
+  // -------------------------------------------------------------------------
+  if (style === 'editorial') {
+    const ruleColor = n.status === 'alert' ? st.dot : (n.status === 'done' && type === 'step' ? st.dot : (isDecision ? t.node.decisionStroke : t.node.topRuleColor));
+    if (isTerminal) {
+      // Classic archival double-bordered editorial stamp
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>`);
+      parts.push(`<rect x="${n.x + 3.5}" y="${n.y + 3.5}" width="${n.w - 7}" height="${n.h - 7}" rx="1" fill="none" stroke="${titleColor}" stroke-width="0.7" opacity="0.5"/>`);
+    } else if (isDecision) {
+      // Frameless tinted editorial callout with top+bottom double ink rules & centered diamond crest
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="0" fill="${fill}" stroke="none"/>`);
+      parts.push(`<line x1="${n.x}" y1="${n.y + 1}" x2="${n.x + n.w}" y2="${n.y + 1}" stroke="${ruleColor}" stroke-width="2.2"/>`);
+      parts.push(`<line x1="${n.x}" y1="${n.y + 4.5}" x2="${n.x + n.w}" y2="${n.y + 4.5}" stroke="${ruleColor}" stroke-width="0.7" opacity="0.55"/>`);
+      parts.push(`<line x1="${n.x}" y1="${n.y + n.h - 0.8}" x2="${n.x + n.w}" y2="${n.y + n.h - 0.8}" stroke="${ruleColor}" stroke-width="1.2"/>`);
+      // Centered diamond seal perched on top rule
+      const dx = n.cx, dy = n.y + 2;
+      parts.push(`<polygon points="${dx},${dy - 6} ${dx + 6},${dy} ${dx},${dy + 6} ${dx - 6},${dy}" fill="${t.canvas.bg}" stroke="${ruleColor}" stroke-width="1.6"/>`);
+      parts.push(`<circle cx="${dx}" cy="${dy}" r="1.8" fill="${ruleColor}"/>`);
+    } else if (type === 'milestone') {
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="1" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`);
+      parts.push(`<line x1="${n.x + 8}" y1="${n.y + 5}" x2="${n.x + n.w - 8}" y2="${n.y + 5}" stroke="${titleColor}" stroke-width="0.7" opacity="0.45"/>`);
+    } else {
+      // Frameless editorial plate: soft paper backplate + bold top rule + bottom hairline (NO side borders!)
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="0" fill="${fill}" stroke="none"/>`);
+      parts.push(`<line x1="${n.x}" y1="${n.y + 1.2}" x2="${n.x + n.w}" y2="${n.y + 1.2}" stroke="${ruleColor}" stroke-width="2.6"/>`);
+      parts.push(`<line x1="${n.x}" y1="${n.y + n.h - 0.6}" x2="${n.x + n.w}" y2="${n.y + n.h - 0.6}" stroke="${t.canvas.border}" stroke-width="0.9"/>`);
+    }
+
+    const padX = 12;
+    if (isTerminal) {
+      const ly = n.sublabel ? n.y + 23 : n.cy + 4.5;
+      parts.push(`<text x="${n.cx}" y="${ly}" text-anchor="middle" font-family="${svgFont(t.fonts.display)}" font-size="13" font-weight="700" letter-spacing="0.03em" fill="${titleColor}">${escXml(n.label)}</text>`);
+      if (n.sublabel) parts.push(`<text x="${n.cx}" y="${ly + 16}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" fill="${subColor}" opacity="0.82">${escXml(n.sublabel)}</text>`);
+    } else {
+      const hasTopRow = Boolean(n.code || n.metric);
+      const hasSub = Boolean(n.sublabel);
+      const titleY = hasTopRow ? (hasSub ? n.y + 42 : n.y + 44) : (hasSub ? n.y + 28 : n.cy + 4.5);
+      if (n.code) {
+        parts.push(`<text x="${n.x + padX}" y="${n.y + 18}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" letter-spacing="0.08em" fill="${type === 'milestone' ? 'rgba(255,255,255,0.72)' : ruleColor}">${escXml(n.code)}</text>`);
+      }
+      if (n.metric) {
+        const mw = estimateTextWidth(n.metric, 10) + 14;
+        const mx = n.x + n.w - mw - 8;
+        parts.push(`<rect x="${mx}" y="${n.y + 8}" width="${mw}" height="16" rx="1" fill="${st.bg}"/>`);
+        parts.push(`<text x="${mx + mw / 2}" y="${n.y + 19}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="650" fill="${st.text}">${escXml(n.metric)}</text>`);
+      }
+      parts.push(`<text x="${n.x + padX}" y="${titleY}" text-anchor="start" font-family="${svgFont(isDecision ? t.fonts.display : t.fonts.sans)}" font-size="13.5" font-weight="700" fill="${titleColor}">${escXml(n.label)}</text>`);
+      if (hasSub) {
+        parts.push(`<text x="${n.x + padX}" y="${titleY + 18}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="10.8" fill="${subColor}" opacity="${type === 'milestone' ? '0.82' : '1'}">${escXml(n.sublabel)}</text>`);
+      }
+    }
+    parts.push('</g>');
+    return parts.join('');
   }
 
-  // Content typography inside node
-  const padX = t.nodeStyle === 'swiss' ? 16 : 14;
-  if (type === 'start' || type === 'end') {
+  // -------------------------------------------------------------------------
+  // GRAMMAR 4: SKETCH (Data Humanism — Offset Print Backing + Marker Highlight)
+  // -------------------------------------------------------------------------
+  if (style === 'sketch') {
+    const accentHi = n.status === 'alert' ? st.dot : (n.status === 'done' ? st.dot : (isDecision ? t.node.decisionStroke : t.edge.roles.primary.stroke));
+    if (isTerminal) {
+      parts.push(`<rect x="${n.x + 3}" y="${n.y + 3}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${accentHi}" opacity="0.22"/>`);
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`);
+    } else if (isDecision) {
+      parts.push(`<rect x="${n.x + 3.5}" y="${n.y + 3.5}" width="${n.w}" height="${n.h}" rx="16" fill="${t.node.decisionStroke}" opacity="0.18"/>`);
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="16" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`);
+      parts.push(`<rect x="${n.x + 4}" y="${n.y + 4}" width="${n.w - 8}" height="${n.h - 8}" rx="12" fill="none" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="4 3" opacity="0.65"/>`);
+      const gx = n.x + n.w - 16, gy = n.y + 15;
+      parts.push(`<polygon points="${gx},${gy - 6} ${gx + 2},${gy - 2} ${gx + 6},${gy} ${gx + 2},${gy + 2} ${gx},${gy + 6} ${gx - 2},${gy + 2} ${gx - 6},${gy} ${gx - 2},${gy - 2}" fill="${stroke}"/>`);
+    } else {
+      parts.push(`<rect x="${n.x + 3.5}" y="${n.y + 3.5}" width="${n.w}" height="${n.h}" rx="11" fill="${accentHi}" opacity="0.14"/>`);
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="11" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>`);
+    }
+
+    const padX = 14;
+    if (isTerminal) {
+      const ly = n.sublabel ? n.y + 23 : n.cy + 4.5;
+      parts.push(`<text x="${n.cx}" y="${ly}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
+      if (n.sublabel) parts.push(`<text x="${n.cx}" y="${ly + 16}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" fill="${subColor}" opacity="0.82">${escXml(n.sublabel)}</text>`);
+    } else {
+      const hasTopRow = Boolean(n.code || n.metric);
+      const hasSub = Boolean(n.sublabel);
+      const titleY = hasTopRow ? (hasSub ? n.y + 42 : n.y + 44) : (hasSub ? n.y + 27 : n.cy + 4.5);
+      // Warm marker highlight bar behind title baseline on steps
+      if (!isDecision && type !== 'milestone') {
+        const hiW = Math.min(n.w - padX * 2, estimateTextWidth(n.label, 13.5) + 4);
+        parts.push(`<rect x="${n.x + padX - 2}" y="${titleY - 4.5}" width="${hiW}" height="7" rx="3" fill="${accentHi}" opacity="0.16"/>`);
+      }
+      if (n.code) parts.push(`<text x="${n.x + padX}" y="${n.y + 18}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="650" fill="${t.node.codeColor}">${escXml(n.code)}</text>`);
+      parts.push(`<text x="${n.x + padX}" y="${titleY}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="13.5" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
+      if (hasSub) parts.push(`<text x="${n.x + padX}" y="${titleY + 18}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="10.8" fill="${subColor}">${escXml(n.sublabel)}</text>`);
+    }
+    parts.push('</g>');
+    return parts.join('');
+  }
+
+  // -------------------------------------------------------------------------
+  // GRAMMAR 5: SWISS (CAD Engineering Blueprint — Crop Ticks & 45° Hex Logic Gates)
+  // -------------------------------------------------------------------------
+  if (style === 'swiss') {
+    const barColor = n.status === 'alert' ? st.dot : (n.status === 'done' && type === 'step' ? st.dot : (isDecision ? t.node.decisionStroke : (t.node.leftBarColor || t.edge.roles.primary.stroke)));
+    if (isTerminal) {
+      const c = 8;
+      const pts = `${n.x + c},${n.y} ${n.x + n.w - c},${n.y} ${n.x + n.w},${n.y + c} ${n.x + n.w},${n.y + n.h - c} ${n.x + n.w - c},${n.y + n.h} ${n.x + c},${n.y + n.h} ${n.x},${n.y + n.h - c} ${n.x},${n.y + c}`;
+      parts.push(`<polygon class="fc-shape" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`);
+      parts.push(`<polygon points="${n.x + c + 2},${n.y + 3} ${n.x + n.w - c - 2},${n.y + 3} ${n.x + n.w - 3},${n.y + c + 2} ${n.x + n.w - 3},${n.y + n.h - c - 2} ${n.x + n.w - c - 2},${n.y + n.h - 3} ${n.x + c + 2},${n.y + n.h - 3} ${n.x + 3},${n.y + n.h - c - 2} ${n.x + 3},${n.y + c + 2}" fill="none" stroke="${titleColor}" stroke-width="0.6" opacity="0.4"/>`);
+    } else if (isDecision) {
+      // True pointed hexagonal CAD logic gate silhouette!
+      const b = 13;
+      const pts = `${n.x + b},${n.y} ${n.x + n.w - b},${n.y} ${n.x + n.w},${n.cy} ${n.x + n.w - b},${n.y + n.h} ${n.x + b},${n.y + n.h} ${n.x},${n.cy}`;
+      parts.push(`<polygon class="fc-shape" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`);
+      const gx = n.x + n.w - 22, gy = n.y + 13;
+      parts.push(`<polygon points="${gx},${gy - 4.5} ${gx + 4.5},${gy} ${gx},${gy + 4.5} ${gx - 4.5},${gy}" fill="none" stroke="${t.node.decisionStroke}" stroke-width="1.4"/>`);
+    } else {
+      parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="1" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>`);
+      if (type !== 'milestone') {
+        const barW = t.node.leftBarWidth || 3.5;
+        parts.push(`<rect x="${n.x}" y="${n.y}" width="${barW}" height="${n.h}" fill="${barColor}"/>`);
+        // Dedicated CAD top specification band when code or metric is present
+        if (n.code || n.metric) {
+          parts.push(`<rect x="${n.x + barW}" y="${n.y + 0.5}" width="${n.w - barW - 0.5}" height="21" fill="${t.lane.headerBg}" opacity="0.55"/>`);
+          parts.push(`<line x1="${n.x + barW}" y1="${n.y + 21.5}" x2="${n.x + n.w}" y2="${n.y + 21.5}" stroke="${stroke}" stroke-width="0.7"/>`);
+        }
+        // Subtle CAD corner crop marks (right top & bottom corners)
+        parts.push(`<path d="M ${n.x + n.w - 6} ${n.y} L ${n.x + n.w} ${n.y} L ${n.x + n.w} ${n.y + 6} M ${n.x + n.w} ${n.y + n.h - 6} L ${n.x + n.w} ${n.y + n.h} L ${n.x + n.w - 6} ${n.y + n.h}" fill="none" stroke="${barColor}" stroke-width="1.3"/>`);
+      }
+    }
+
+    const padX = isDecision ? 20 : 15;
+    if (isTerminal) {
+      const ly = n.sublabel ? n.y + 23 : n.cy + 4.5;
+      parts.push(`<text x="${n.cx}" y="${ly}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="700" letter-spacing="0.03em" fill="${titleColor}">${escXml(n.label)}</text>`);
+      if (n.sublabel) parts.push(`<text x="${n.cx}" y="${ly + 16}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" fill="${subColor}" opacity="0.8">${escXml(n.sublabel)}</text>`);
+    } else {
+      const hasTopRow = Boolean(n.code || n.metric);
+      const hasSub = Boolean(n.sublabel);
+      const titleY = hasTopRow ? (hasSub ? n.y + 42 : n.y + 45) : (hasSub ? n.y + 27 : n.cy + 4.5);
+      if (n.code) parts.push(`<text x="${n.x + padX}" y="${n.y + 15.5}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" letter-spacing="0.07em" fill="${type === 'milestone' ? 'rgba(255,255,255,0.72)' : t.node.codeColor}">${escXml(n.code)}</text>`);
+      if (n.metric) {
+        const mw = estimateTextWidth(n.metric, 10) + 14;
+        const rightMargin = isDecision ? 34 : 8;
+        const mx = n.x + n.w - mw - rightMargin;
+        parts.push(`<rect x="${mx}" y="${n.y + 4}" width="${mw}" height="15" rx="1" fill="${st.bg}" stroke="${st.dot}" stroke-width="0.7"/>`);
+        parts.push(`<text x="${mx + mw / 2}" y="${n.y + 14.5}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="9.8" font-weight="650" fill="${st.text}">${escXml(n.metric)}</text>`);
+      }
+      parts.push(`<text x="${n.x + padX}" y="${titleY}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="13.5" font-weight="650" fill="${titleColor}">${escXml(n.label)}</text>`);
+      if (hasSub) parts.push(`<text x="${n.x + padX}" y="${titleY + 18}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="10.8" fill="${subColor}" opacity="${type === 'milestone' ? '0.82' : '1'}">${escXml(n.sublabel)}</text>`);
+    }
+    parts.push('</g>');
+    return parts.join('');
+  }
+
+  // -------------------------------------------------------------------------
+  // GRAMMAR 6: OBSIDIAN & MINIMAL (Luminous Dark Silicon Chips / Clean Minimal)
+  // -------------------------------------------------------------------------
+  if (style === 'obsidian' && isDecision) {
+    const c = 10;
+    const pts = `${n.x + c},${n.y} ${n.x + n.w - c},${n.y} ${n.x + n.w},${n.y + c} ${n.x + n.w},${n.y + n.h - c} ${n.x + n.w - c},${n.y + n.h} ${n.x + c},${n.y + n.h} ${n.x},${n.y + n.h - c} ${n.x},${n.y + c}`;
+    parts.push(`<polygon class="fc-shape" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${filterAttr}/>`);
+    const gx = n.x + n.w - 17, gy = n.y + 15;
+    parts.push(`<polygon points="${gx},${gy - 5.5} ${gx + 5.5},${gy} ${gx},${gy + 5.5} ${gx - 5.5},${gy}" fill="${t.node.decisionStroke}" fill-opacity="0.22" stroke="${t.node.decisionStroke}" stroke-width="1.5"/>`);
+  } else {
+    parts.push(`<rect class="fc-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${filterAttr}/>`);
+    if (style === 'obsidian' && !isTerminal) {
+      const sideGlow = n.status === 'alert' ? st.dot : (n.status === 'done' ? st.dot : t.edge.roles.primary.stroke);
+      parts.push(`<rect x="${n.x + 1}" y="${n.y + 8}" width="3" height="${n.h - 16}" rx="1.5" fill="${sideGlow}"/>`);
+      if (t.node.topHighlight) {
+        parts.push(`<line x1="${n.x + rx}" y1="${n.y + 0.8}" x2="${n.x + n.w - rx}" y2="${n.y + 0.8}" stroke="${t.node.topHighlight}" stroke-width="1"/>`);
+      }
+      // Micro circuit pin pads on right edge
+      parts.push(`<circle cx="${n.x + n.w - 6}" cy="${n.y + 8}" r="1.4" fill="${sideGlow}" opacity="0.65"/>`);
+      parts.push(`<circle cx="${n.x + n.w - 6}" cy="${n.y + n.h - 8}" r="1.4" fill="${sideGlow}" opacity="0.65"/>`);
+    } else if (isDecision) {
+      const gx = n.x + n.w - 16, gy = n.y + 14;
+      parts.push(`<polygon points="${gx},${gy - 5.5} ${gx + 5.5},${gy} ${gx},${gy + 5.5} ${gx - 5.5},${gy}" fill="none" stroke="${t.node.decisionStroke}" stroke-width="1.5"/>`);
+    }
+  }
+
+  const padX = 14;
+  if (isTerminal) {
     const ly = n.sublabel ? n.y + 23 : n.cy + 4.5;
-    parts.push(`<text x="${n.cx}" y="${ly}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="650" letter-spacing="0.02em" fill="${titleColor}">${escXml(n.label)}</text>`);
+    if (style === 'obsidian') {
+      parts.push(`<circle cx="${n.x + 17}" cy="${n.cy}" r="4.5" fill="none" stroke="${titleColor}" stroke-width="1.4" opacity="0.65"/>`);
+      parts.push(`<circle cx="${n.x + 17}" cy="${n.cy}" r="2" fill="${titleColor}"/>`);
+    }
+    parts.push(`<text x="${style === 'obsidian' ? n.cx + 4 : n.cx}" y="${ly}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="650" letter-spacing="0.02em" fill="${titleColor}">${escXml(n.label)}</text>`);
     if (n.sublabel) {
-      parts.push(`<text x="${n.cx}" y="${ly + 16}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" fill="${subColor}" opacity="0.78">${escXml(n.sublabel)}</text>`);
+      parts.push(`<text x="${style === 'obsidian' ? n.cx + 4 : n.cx}" y="${ly + 16}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" fill="${subColor}" opacity="0.78">${escXml(n.sublabel)}</text>`);
     }
   } else {
     const hasTopRow = Boolean(n.code || n.metric);
@@ -1964,10 +2255,10 @@ function renderNodeSvg(n, theme, uid) {
     }
     if (n.metric) {
       const mw = estimateTextWidth(n.metric, 10) + 18;
-      const rightMargin = (type === 'decision' || type === 'gateway') ? 32 : 10;
+      const rightMargin = isDecision ? 32 : 10;
       const mx = n.x + n.w - mw - rightMargin;
       const my = n.y + 8;
-      parts.push(`<rect x="${mx}" y="${my}" width="${mw}" height="17" rx="${t.nodeStyle === 'swiss' ? 2 : 8.5}" fill="${st.bg}"/>`);
+      parts.push(`<rect x="${mx}" y="${my}" width="${mw}" height="17" rx="8.5" fill="${st.bg}"/>`);
       parts.push(`<circle cx="${mx + 7}" cy="${my + 8.5}" r="2.6" fill="${st.dot}"/>`);
       parts.push(`<text x="${mx + 13}" y="${my + 12}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="600" fill="${st.text}">${escXml(n.metric)}</text>`);
     }
@@ -1983,12 +2274,13 @@ function renderNodeSvg(n, theme, uid) {
 
 export function renderFlowchartSvg(compiled) {
   const { meta, theme: t, canvas, lanes, zones, nodes, edges, junctionDots, jumpsByEdgeSeg } = compiled;
+  const g = compiled.grammar || resolveVisualGrammar(t, meta.connector);
   const uid = `fc-${(meta.id || 'g').replace(/[^a-z0-9]/gi, '').slice(0, 10)}-${t.id.replace(/[^a-z0-9]/gi, '').slice(0, 8)}`;
   const svg = [];
 
-  svg.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" width="${canvas.width}" height="${canvas.height}" role="img" aria-label="${escXml(meta.title)}" class="fc-svg fc-theme-${escXml(t.id)}">`);
+  svg.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" width="${canvas.width}" height="${canvas.height}" role="img" aria-label="${escXml(meta.title)}" class="fc-svg fc-theme-${escXml(t.id)} fc-grammar-${escXml(g.nodeStyle)} fc-conn-${escXml(g.connectorStyle)}">`);
 
-  // Defs: subtle canvas pattern, refined markers per edge role, optional soft shadow
+  // Defs: canvas pattern, refined markers per edge role, optional shadow & obsidian glow filter
   svg.push('<defs>');
   if (t.canvas.pattern === 'dot-grid') {
     svg.push(`<pattern id="${uid}-bg" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="${t.canvas.patternColor}"/></pattern>`);
@@ -2002,9 +2294,15 @@ export function renderFlowchartSvg(compiled) {
     const isDark = t.id === 'linear-obsidian' || t.mode === 'dark';
     svg.push(`<filter id="${uid}-shadow" x="-10%" y="-10%" width="125%" height="135%"><feDropShadow dx="0" dy="${isDark ? 6 : 1.5}" stdDeviation="${isDark ? 8 : 2}" flood-color="#000000" flood-opacity="${isDark ? 0.34 : 0.08}"/></filter>`);
   }
+  if (g.nodeStyle === 'obsidian') {
+    svg.push(`<filter id="${uid}-glow" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="2.6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
+  }
 
   for (const [role, spec] of Object.entries(t.edge.roles)) {
-    if (t.edge.arrowStyle === 'chevron') {
+    if (g.nodeStyle === 'swiss') {
+      // Hollow technical drafting arrow for CAD blueprint style
+      svg.push(`<marker id="${uid}-arr-${role}" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1.4 2 L 8.6 5 L 1.4 8 Z" fill="${t.canvas.bg}" stroke="${spec.stroke}" stroke-width="1.35" stroke-linejoin="round"/></marker>`);
+    } else if (t.edge.arrowStyle === 'chevron') {
       svg.push(`<marker id="${uid}-arr-${role}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 2 1.8 L 8.2 5 L 2 8.2" fill="none" stroke="${spec.stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>`);
     } else {
       svg.push(`<marker id="${uid}-arr-${role}" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1.2 1.8 L 8.8 5 L 1.2 8.2 L 3.0 5 Z" fill="${spec.stroke}"/></marker>`);
@@ -2034,37 +2332,158 @@ export function renderFlowchartSvg(compiled) {
     svg.push('</g>');
   }
 
-  // Swimlanes (restrained monochrome alternating bands, horizontal for RIGHT or vertical columns for DOWN)
+  // Swimlanes — 5 Distinct Spatial Architectures (hairline / track / blueprint / channel / organic)
   if (lanes.length > 0) {
-    svg.push('<g class="fc-lanes">');
+    svg.push(`<g class="fc-lanes fc-lane-${escXml(g.laneStyle)}">`);
     const isVert = lanes[0].orientation === 'vertical';
+    const laneStroke = t.lane.divider;
+    const primaryAccent = t.edge.roles.primary.stroke;
+
     for (const l of lanes) {
       const bg = l.index % 2 === 0 ? t.lane.evenBg : t.lane.oddBg;
       svg.push(`<g data-lane-id="${escXml(l.id)}">`);
-      svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${bg}"/>`);
-      if (isVert) {
-        const hh = l.headerH || 52;
-        svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${hh}" fill="${t.lane.headerBg}"/>`);
-        svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x}" y2="${l.y + l.h}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-        svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-        svg.push(`<line x1="${l.x}" y1="${l.y + hh}" x2="${l.x + l.w}" y2="${l.y + hh}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-        svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 20}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
-        svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 39}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="13.5" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+
+      if (g.laneStyle === 'hairline') {
+        // Editorial open columns: NO gray spreadsheet stripes, pure paper + crisp hairlines + ink-ruled title
+        if (isVert) {
+          const hh = l.headerH || 52;
+          if (l.index > 0) {
+            svg.push(`<line x1="${l.x}" y1="${l.y + 8}" x2="${l.x}" y2="${l.y + l.h}" stroke="${laneStroke}" stroke-width="0.9" stroke-dasharray="2 3" opacity="0.85"/>`);
+          }
+          svg.push(`<line x1="${l.x + 12}" y1="${l.y + hh - 2}" x2="${l.x + l.w - 12}" y2="${l.y + hh - 2}" stroke="${t.text.primary}" stroke-width="1.6"/>`);
+          svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 19}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="9.8" font-weight="700" letter-spacing="0.1em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+          svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 39}" text-anchor="middle" font-family="${svgFont(t.fonts.display)}" font-size="14.5" font-weight="700" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        } else {
+          if (l.index > 0) svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${laneStroke}" stroke-width="0.9" stroke-dasharray="2 3"/>`);
+          svg.push(`<line x1="${l.x + t.lane.headerWidth}" y1="${l.y + 10}" x2="${l.x + t.lane.headerWidth}" y2="${l.y + l.h - 10}" stroke="${t.text.primary}" stroke-width="1.5"/>`);
+          svg.push(`<text x="${l.x + 12}" y="${l.y + l.h / 2 - 5}" font-family="${svgFont(t.fonts.mono)}" font-size="9.8" font-weight="700" letter-spacing="0.09em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+          svg.push(`<text x="${l.x + 12}" y="${l.y + l.h / 2 + 14}" font-family="${svgFont(t.fonts.display)}" font-size="14" font-weight="700" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        }
+      } else if (g.laneStyle === 'track') {
+        // Transit diagram: NO spreadsheet boxes — pill line badges + subtle dashed center alignment guide rail!
+        if (isVert) {
+          const hh = l.headerH || 52;
+          const cx = Math.round(l.x + l.w / 2);
+          svg.push(`<line x1="${cx}" y1="${l.y + hh + 6}" x2="${cx}" y2="${l.y + l.h - 6}" stroke="${laneStroke}" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.72"/>`);
+          const pillW = Math.min(l.w - 18, Math.max(96, estimateTextWidth(l.label, 13) + 38));
+          const px = Math.round(cx - pillW / 2);
+          svg.push(`<rect x="${px}" y="${l.y + 10}" width="${pillW}" height="32" rx="16" fill="${t.lane.headerBg}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<circle cx="${px + 15}" cy="${l.y + 26}" r="4.5" fill="${t.canvas.bg}" stroke="${primaryAccent}" stroke-width="2.4"/>`);
+          svg.push(`<text x="${px + 26}" y="${l.y + 30.5}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="700" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+          svg.push(`<text x="${cx}" y="${l.y + 5}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+        } else {
+          const cy = Math.round(l.y + l.h / 2);
+          svg.push(`<line x1="${l.x + t.lane.headerWidth + 8}" y1="${cy}" x2="${l.x + l.w - 8}" y2="${cy}" stroke="${laneStroke}" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.72"/>`);
+          svg.push(`<rect x="${l.x + 4}" y="${cy - 18}" width="${t.lane.headerWidth - 10}" height="36" rx="18" fill="${t.lane.headerBg}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<circle cx="${l.x + 19}" cy="${cy}" r="4.5" fill="${t.canvas.bg}" stroke="${primaryAccent}" stroke-width="2.4"/>`);
+          svg.push(`<text x="${l.x + 30}" y="${cy + 4.5}" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="700" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        }
+      } else if (g.laneStyle === 'channel') {
+        // Instrument / Dark Telemetry Channel Rack: recessed bands + LED channel indicator bezel
+        svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${bg}"/>`);
+        if (isVert) {
+          const hh = l.headerH || 52;
+          svg.push(`<rect x="${l.x + 3}" y="${l.y + 3}" width="${l.w - 6}" height="${hh - 6}" rx="2" fill="${t.lane.headerBg}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<circle cx="${l.x + 16}" cy="${l.y + hh / 2}" r="3.2" fill="${primaryAccent}"/>`);
+          svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x}" y2="${l.y + l.h}" stroke="${laneStroke}" stroke-width="0.9"/>`);
+          svg.push(`<text x="${l.x + 27}" y="${l.y + 21}" text-anchor="start" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+          svg.push(`<text x="${l.x + 27}" y="${l.y + 38}" text-anchor="start" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        } else {
+          svg.push(`<rect x="${l.x + 3}" y="${l.y + 3}" width="${t.lane.headerWidth - 6}" height="${l.h - 6}" rx="2" fill="${t.lane.headerBg}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<circle cx="${l.x + 15}" cy="${l.y + 16}" r="3" fill="${primaryAccent}"/>`);
+          svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${laneStroke}" stroke-width="0.9"/>`);
+          svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 - 4}" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+          svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 + 14}" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        }
+      } else if (g.laneStyle === 'organic') {
+        // Sketchbook / Data Humanism: soft translucent lane tint + stitched dashed dividers + tab headers
+        svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${bg}" opacity="0.72"/>`);
+        if (isVert) {
+          const hh = l.headerH || 52;
+          if (l.index > 0) svg.push(`<line x1="${l.x}" y1="${l.y + 8}" x2="${l.x}" y2="${l.y + l.h}" stroke="${laneStroke}" stroke-width="1" stroke-dasharray="5 5"/>`);
+          svg.push(`<rect x="${l.x + 10}" y="${l.y + 8}" width="${l.w - 20}" height="${hh - 14}" rx="10" fill="${t.node.fill}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 22}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="650" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+          svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 39}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        } else {
+          if (l.index > 0) svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${laneStroke}" stroke-width="1" stroke-dasharray="5 5"/>`);
+          svg.push(`<rect x="${l.x + 6}" y="${l.y + 8}" width="${t.lane.headerWidth - 12}" height="${l.h - 16}" rx="10" fill="${t.node.fill}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 - 4}" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="650" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+          svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 + 13}" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        }
       } else {
-        svg.push(`<rect x="${l.x}" y="${l.y}" width="${t.lane.headerWidth}" height="${l.h}" fill="${t.lane.headerBg}"/>`);
-        svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-        svg.push(`<line x1="${l.x + t.lane.headerWidth}" y1="${l.y}" x2="${l.x + t.lane.headerWidth}" y2="${l.y + l.h}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-        svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 - 5}" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
-        svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 + 13}" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        // Blueprint CAD Grid: crisp drafting bands + tick-marked specification header
+        svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${bg}"/>`);
+        if (isVert) {
+          const hh = l.headerH || 52;
+          svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${hh}" fill="${t.lane.headerBg}"/>`);
+          svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x}" y2="${l.y + l.h}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${t.text.primary}" stroke-width="1.4"/>`);
+          svg.push(`<line x1="${l.x}" y1="${l.y + hh}" x2="${l.x + l.w}" y2="${l.y + hh}" stroke="${laneStroke}" stroke-width="1.2"/>`);
+          svg.push(`<line x1="${l.x + l.w / 2}" y1="${l.y}" x2="${l.x + l.w / 2}" y2="${l.y + 5}" stroke="${t.text.primary}" stroke-width="1"/>`);
+          svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 21}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+          svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 39}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="13.5" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        } else {
+          svg.push(`<rect x="${l.x}" y="${l.y}" width="${t.lane.headerWidth}" height="${l.h}" fill="${t.lane.headerBg}"/>`);
+          svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<line x1="${l.x + t.lane.headerWidth}" y1="${l.y}" x2="${l.x + t.lane.headerWidth}" y2="${l.y + l.h}" stroke="${laneStroke}" stroke-width="1.2"/>`);
+          svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 - 5}" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="700" letter-spacing="0.08em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
+          svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 + 13}" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
+        }
       }
       svg.push('</g>');
     }
+
     const last = lanes[lanes.length - 1];
-    if (isVert) {
-      svg.push(`<line x1="${last.x + last.w}" y1="${last.y}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-      svg.push(`<line x1="${lanes[0].x}" y1="${last.y + last.h}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${t.lane.divider}" stroke-width="1"/>`);
-    } else {
-      svg.push(`<line x1="${last.x}" y1="${last.y + last.h}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${t.lane.divider}" stroke-width="1"/>`);
+    if (g.laneStyle === 'blueprint' || g.laneStyle === 'channel') {
+      if (isVert) {
+        svg.push(`<line x1="${last.x + last.w}" y1="${last.y}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${laneStroke}" stroke-width="1"/>`);
+        svg.push(`<line x1="${lanes[0].x}" y1="${last.y + last.h}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${laneStroke}" stroke-width="1"/>`);
+      } else {
+        svg.push(`<line x1="${last.x}" y1="${last.y + last.h}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${laneStroke}" stroke-width="1"/>`);
+      }
+    }
+    svg.push('</g>');
+
+    // Subtle CAD / Channel stage ruler index ticks on outer left edge in DOWN mode
+    if (isVert && (g.laneStyle === 'blueprint' || g.laneStyle === 'channel')) {
+      const stageCenters = new Map();
+      for (const n of nodes) {
+        if (!stageCenters.has(n.stage)) stageCenters.set(n.stage, []);
+        stageCenters.get(n.stage).push(n.cy);
+      }
+      const tickX = Math.max(8, lanes[0].x - 10);
+      if (tickX >= 18) {
+        svg.push('<g class="fc-stage-ruler">');
+        for (const [s, ys] of [...stageCenters.entries()].sort((a, b) => a[0] - b[0])) {
+          const avgY = Math.round(ys.reduce((a, b) => a + b, 0) / ys.length);
+          svg.push(`<line x1="${lanes[0].x - 5}" y1="${avgY}" x2="${lanes[0].x}" y2="${avgY}" stroke="${laneStroke}" stroke-width="1"/>`);
+          svg.push(`<text x="${lanes[0].x - 8}" y="${avgY + 3.5}" text-anchor="end" font-family="${svgFont(t.fonts.mono)}" font-size="10.5" font-weight="600" fill="${t.text.muted}" opacity="0.72">${String(s + 1).padStart(2, '0')}</text>`);
+        }
+        svg.push('</g>');
+      }
+    }
+  }
+
+  // Optional Macro Phase Brackets (ir.phases: [{ label, fromStage, toStage }])
+  if (Array.isArray(compiled.phases) && compiled.phases.length > 0 && nodes.length > 0) {
+    svg.push('<g class="fc-phases">');
+    const isDown = canvas.direction === 'DOWN';
+    for (const ph of compiled.phases) {
+      const members = nodes.filter(n => n.stage >= (ph.fromStage ?? 0) && n.stage <= (ph.toStage ?? 999));
+      if (!members.length) continue;
+      if (isDown) {
+        const y1 = Math.min(...members.map(n => n.y));
+        const y2 = Math.max(...members.map(n => n.y + n.h));
+        const rx = canvas.width - canvas.pad + 6;
+        svg.push(`<line x1="${rx}" y1="${y1}" x2="${rx}" y2="${y2}" stroke="${t.edge.roles.primary.stroke}" stroke-width="2" opacity="0.45"/>`);
+        svg.push(`<text x="${rx - 4}" y="${Math.round((y1 + y2) / 2)}" text-anchor="end" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" fill="${t.text.muted}">${escXml(ph.label)}</text>`);
+      } else {
+        const x1 = Math.min(...members.map(n => n.x));
+        const x2 = Math.max(...members.map(n => n.x + n.w));
+        const ty = Math.max(16, (lanes[0]?.y ?? canvas.pad + canvas.headerH) - 10);
+        svg.push(`<line x1="${x1}" y1="${ty}" x2="${x2}" y2="${ty}" stroke="${t.edge.roles.primary.stroke}" stroke-width="2" opacity="0.45"/>`);
+        svg.push(`<text x="${Math.round((x1 + x2) / 2)}" y="${ty - 5}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="700" fill="${t.text.muted}">${escXml(ph.label)}</text>`);
+      }
     }
     svg.push('</g>');
   }
@@ -2083,37 +2502,52 @@ export function renderFlowchartSvg(compiled) {
     svg.push('</g>');
   }
 
-  // Edges (render secondary/return/async first, primary spine on top for clean visual hierarchy)
+  // Edges (render secondary/return/async first, primary spine on top)
   const roleOrder = { async: 0, branch: 1, return: 2, handoff: 3, primary: 4 };
   const sortedEdges = [...edges].sort((a, b) => (roleOrder[a.role] ?? 1) - (roleOrder[b.role] ?? 1));
   svg.push('<g class="fc-edges">');
   for (const e of sortedEdges) {
     const spec = t.edge.roles[e.role] || t.edge.roles.primary;
-    const d = buildOrthogonalPathD(e, t, jumpsByEdgeSeg);
+    const d = buildEdgePathD(e, t, jumpsByEdgeSeg, g.connectorStyle);
     const dashAttr = spec.dash ? ` stroke-dasharray="${spec.dash}"` : '';
     const start = e.points[0];
+    const isGlowPrimary = g.nodeStyle === 'obsidian' && e.role === 'primary';
+    const isMetroRailPrimary = g.connectorStyle === 'rail' && e.role === 'primary';
+    const strokeW = isMetroRailPrimary ? Math.max(4.0, spec.width + 0.8) : spec.width;
+
     svg.push(`<g class="fc-edge fc-edge-${escXml(e.role)}" data-edge-id="${escXml(e.id)}" data-source="${escXml(e.source)}" data-target="${escXml(e.target)}" data-role="${escXml(e.role)}">`);
-    svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${spec.width}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}"${dashAttr} marker-end="url(#${uid}-arr-${escXml(e.role)})"/>`);
+    if (isGlowPrimary) {
+      svg.push(`<path d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW + 2.2}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.22" filter="url(#${uid}-glow)"/>`);
+    }
+    if (isMetroRailPrimary) {
+      svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}" marker-end="url(#${uid}-arr-${escXml(e.role)})"/>`);
+      svg.push(`<path d="${d}" fill="none" stroke="${t.canvas.bg}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.32" pointer-events="none"/>`);
+    } else {
+      svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}"${dashAttr} marker-end="url(#${uid}-arr-${escXml(e.role)})"/>`);
+    }
     if (t.edge.originDot && start) {
-      svg.push(`<circle cx="${start.x}" cy="${start.y}" r="2.6" fill="${t.canvas.bg}" stroke="${spec.stroke}" stroke-width="1.5"/>`);
+      if (g.nodeStyle === 'swiss' || g.nodeStyle === 'instrument') {
+        svg.push(`<rect x="${start.x - 2.4}" y="${start.y - 2.4}" width="4.8" height="4.8" fill="${t.canvas.bg}" stroke="${spec.stroke}" stroke-width="1.4"/>`);
+      } else {
+        svg.push(`<circle cx="${start.x}" cy="${start.y}" r="2.6" fill="${t.canvas.bg}" stroke="${spec.stroke}" stroke-width="1.5"/>`);
+      }
     }
     svg.push('</g>');
   }
-  // Visual bundle junction dots
   for (const dot of junctionDots) {
     const spec = t.edge.roles[dot.role] || t.edge.roles.primary;
-    svg.push(`<circle cx="${dot.x}" cy="${dot.y}" r="3" fill="${spec.stroke}"/>`);
+    svg.push(`<circle cx="${dot.x}" cy="${dot.y}" r="3.2" fill="${spec.stroke}"/>`);
   }
   svg.push('</g>');
 
   // Nodes
   svg.push('<g class="fc-nodes">');
   for (const n of nodes) {
-    svg.push(renderNodeSvg(n, t, uid));
+    svg.push(renderNodeSvg(n, t, uid, g));
   }
   svg.push('</g>');
 
-  // Edge Labels (rendered on top with guaranteed canvas-matched halo pill)
+  // Edge Labels — 4 Grammar-Matched Styles (halo / spec / chip / pill)
   svg.push('<g class="fc-edge-labels">');
   for (const e of edges) {
     if (!e.label || !e.labelBox) continue;
@@ -2121,8 +2555,23 @@ export function renderFlowchartSvg(compiled) {
     const spec = t.edge.roles[e.role] || t.edge.roles.primary;
     const labelColor = e.role === 'return' ? spec.stroke : t.edge.labelText;
     svg.push(`<g class="fc-edge-label" data-edge-id="${escXml(e.id)}">`);
-    svg.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${t.nodeStyle === 'swiss' ? 2 : 10}" fill="${t.edge.labelBg}" stroke="${e.role === 'return' ? spec.stroke : t.edge.labelBorder}" stroke-width="0.9" stroke-opacity="${e.role === 'return' ? 0.55 : 0.95}"/>`);
-    svg.push(`<text x="${b.cx}" y="${b.cy + 3.6}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" font-weight="550" fill="${labelColor}">${escXml(e.label)}</text>`);
+    if (g.labelStyle === 'halo') {
+      // Editorial / Sketch frameless typography halo directly on paper
+      svg.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="3" fill="${t.canvas.bg}" fill-opacity="0.92" stroke="none"/>`);
+      if (e.role === 'return') {
+        svg.push(`<line x1="${b.x + 5}" y1="${b.y + b.h - 2}" x2="${b.x + b.w - 5}" y2="${b.y + b.h - 2}" stroke="${spec.stroke}" stroke-width="1.1" stroke-dasharray="3 2"/>`);
+      }
+      svg.push(`<text x="${b.cx}" y="${b.cy + 3.6}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.4" font-weight="600" fill="${labelColor}">${escXml(e.label)}</text>`);
+    } else if (g.labelStyle === 'spec') {
+      svg.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="1" fill="${t.edge.labelBg}" stroke="${e.role === 'return' ? spec.stroke : t.edge.labelBorder}" stroke-width="0.9"/>`);
+      svg.push(`<text x="${b.cx}" y="${b.cy + 3.6}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="600" fill="${labelColor}">${escXml(e.label)}</text>`);
+    } else if (g.labelStyle === 'chip') {
+      svg.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="3" fill="${t.node.fill}" stroke="${e.role === 'return' || e.role === 'primary' ? spec.stroke : t.edge.labelBorder}" stroke-width="0.95" stroke-opacity="0.8"/>`);
+      svg.push(`<text x="${b.cx}" y="${b.cy + 3.6}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="600" fill="${labelColor}">${escXml(e.label)}</text>`);
+    } else {
+      svg.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="${t.edge.labelBg}" stroke="${e.role === 'return' ? spec.stroke : t.edge.labelBorder}" stroke-width="0.9" stroke-opacity="${e.role === 'return' ? 0.55 : 0.95}"/>`);
+      svg.push(`<text x="${b.cx}" y="${b.cy + 3.6}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="10.2" font-weight="550" fill="${labelColor}">${escXml(e.label)}</text>`);
+    }
     svg.push('</g>');
   }
   svg.push('</g>');
@@ -2143,7 +2592,7 @@ export function renderFlowchartSvg(compiled) {
       svg.push(`<text x="${lx + 28}" y="${fy}" font-family="${svgFont(t.fonts.sans)}" font-size="10.5" fill="${t.text.muted}">${escXml(text)}</text>`);
       lx += 28 + estimateTextWidth(text, 10.5) + 22;
     }
-    svg.push(`<text x="${canvas.width - canvas.pad}" y="${fy}" text-anchor="end" font-family="${svgFont(t.fonts.mono)}" font-size="10" fill="${t.text.muted}">STYLE · ${escXml(t.name.toUpperCase())}</text>`);
+    svg.push(`<text x="${canvas.width - canvas.pad}" y="${fy}" text-anchor="end" font-family="${svgFont(t.fonts.mono)}" font-size="10" fill="${t.text.muted}">STYLE · ${escXml(t.name.toUpperCase())} · ${escXml(g.connectorStyle.toUpperCase())}</text>`);
     svg.push('</g>');
   }
 

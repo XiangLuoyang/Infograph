@@ -3,7 +3,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compileFlowchart, buildFlowchartThemesFromWorlds } from '../skills/infograph-master/visual-intelligence/flowchart-compiler.mjs';
+import { compileFlowchart, buildFlowchartThemesFromWorlds, VALID_CONNECTORS } from '../skills/infograph-master/visual-intelligence/flowchart-compiler.mjs';
 import { renderFlowchartHtml, VALID_LAYOUTS } from '../skills/infograph-master/visual-intelligence/flowchart-shell.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,6 +51,7 @@ function parseArgs(argv) {
     theme: 'editorial-print',
     direction: null,
     layout: 'auto',
+    connector: 'auto',
     compact: false,
     embed: false,
     header: undefined,
@@ -67,6 +68,7 @@ function parseArgs(argv) {
     if (a === '--theme' && argv[i + 1]) { opts.theme = argv[++i]; continue; }
     if (a === '--direction' && argv[i + 1]) { opts.direction = argv[++i]; continue; }
     if (a === '--layout' && argv[i + 1]) { opts.layout = argv[++i]; continue; }
+    if (a === '--connector' && argv[i + 1]) { opts.connector = argv[++i]; continue; }
     if (a === '--compact') { opts.compact = true; continue; }
     if (a === '--embed') { opts.embed = true; continue; }
     if (a === '--no-header') { opts.header = false; continue; }
@@ -105,6 +107,9 @@ async function main() {
   if (!VALID_LAYOUTS.has(String(opts.layout || 'auto').toLowerCase())) {
     throw new Error(`Unknown layout "${opts.layout}". Available: ${[...VALID_LAYOUTS].join(', ')}`);
   }
+  if (!VALID_CONNECTORS.has(String(opts.connector || 'auto').toLowerCase())) {
+    throw new Error(`Unknown connector "${opts.connector}". Available: ${[...VALID_CONNECTORS].join(', ')}`);
+  }
 
   let ir;
   if (opts.preset) {
@@ -123,6 +128,7 @@ async function main() {
     theme: opts.theme,
     themes,
     direction: opts.direction ?? undefined,
+    connector: opts.connector,
     compact: opts.compact,
     embed: opts.embed,
     header: opts.header,
@@ -139,6 +145,7 @@ async function main() {
       themes,
       direction: opts.direction ?? 'AUTO',
       layout: opts.layout,
+      connector: opts.connector,
       compact: opts.compact
     });
     await mkdir(dirname(opts.htmlOut), { recursive: true });

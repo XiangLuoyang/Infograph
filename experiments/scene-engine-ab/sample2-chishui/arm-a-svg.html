@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sample 2 · Arm A (SVG Imhof Atlas) — 四渡赤水沙盘推演与复现</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>四渡赤水 · 1935 川黔滇时空沙盘推演与复现</h1>
+        <div class="sub">Sample 2 非商业跨领域对照 · Imhof 制图世界观（R0 史实阶段 / R1 空间包围度 / R2 反事实教学推演）</div>
+      </div>
+      <div class="badges">
+        <span class="badge engine" id="engineBadge">Arm A · SVG Imhof + Native</span>
+        <span class="badge red" id="scenarioBadge">历史真实路线</span>
+        <span class="badge" id="fpsBadge">FPS: --</span>
+      </div>
+    </header>
+
+    <section class="kpi-strip" id="kpiStrip"></section>
+
+    <main class="workspace">
+      <section class="stage-card">
+        <div class="beat-header">
+          <div class="beat-title" id="beatTitle"></div>
+          <div class="beat-meta">
+            <span class="date-chip" id="beatDate"></span>
+            <span class="beat-tag" id="beatTag"></span>
+          </div>
+        </div>
+        <div class="beat-summary" id="beatSummary"></div>
+
+        <div class="viewport" id="viewport">
+          <div class="cam-controls">
+            <button class="cam-btn" id="camResetBtn" type="button">川黔滇全景</button>
+            <button class="cam-btn" id="camFocusBtn" type="button">聚焦战区镜头</button>
+          </div>
+          <div class="map-legend">
+            <span class="leg-item"><span class="leg-dot" style="background:#b92b27;"></span>中央红军主力</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#d4652f;"></span>红九军团(佯动)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#3a546e;"></span>国民党追堵各部</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#2c5e8a;"></span>长江/金沙江/赤水河/乌江</span>
+          </div>
+          <svg id="mapSvg" viewBox="0 0 1000 600" role="img" aria-label="四渡赤水时空沙盘地图">
+            <defs>
+              <pattern id="cartoGrid" width="50" height="50" patternUnits="userSpaceOnUse">
+                <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#e2d7c0" stroke-width="0.8" />
+              </pattern>
+              <marker id="enemyArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#3a546e" />
+              </marker>
+            </defs>
+            <g id="mapWorld">
+              <rect x="-200" y="-200" width="1400" height="1000" fill="url(#cartoGrid)" />
+              <g id="terrainLayer"></g>
+              <g id="riversLayer"></g>
+              <g id="trailsLayer"></g>
+              <g id="landmarksLayer"></g>
+              <g id="particlesLayer"></g>
+              <g id="actorsLayer"></g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="timeline-bar">
+          <div class="transport">
+            <button class="btn" id="prevBtn" type="button">← 上一阶段</button>
+            <button class="btn primary" id="playBtn" type="button">▶ 推演播放</button>
+            <button class="btn" id="revBtn" type="button">◀ 倒放回溯</button>
+            <button class="btn" id="nextBtn" type="button">下一阶段 →</button>
+            <span style="margin-left:auto;font-size:11.5px;color:#545b63;" id="clockStatus">1935.01.19 · 第 1/8 阶段</span>
+          </div>
+          <div class="chapter-dots" id="chapterDots"></div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="card">
+          <h3>沙盘情景切换（史实 vs 反事实）</h3>
+          <div class="scenario-stack" id="scenarioStack"></div>
+        </div>
+
+        <div class="card">
+          <h3>兵力行军流密度（同负载帧率对照）</h3>
+          <div class="control-label"><span>并发机动/侦察标记点</span><span id="particleVal">50</span></div>
+          <div class="seg-3">
+            <button class="btn active" data-p="50" type="button">50</button>
+            <button class="btn" data-p="250" type="button">250</button>
+            <button class="btn" data-p="800" type="button">800</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>参战部队与持久化身份（点击检查）</h3>
+          <div class="actor-list" id="actorList"></div>
+        </div>
+
+        <div class="card">
+          <h3 id="inspectorTitle">部队态势检查器</h3>
+          <div class="inspector-metric" id="inspectorMetric"></div>
+          <div class="inspector-detail" id="inspectorDetail"></div>
+          <div class="inspector-formula" id="inspectorFormula"></div>
+        </div>
+
+        <div class="fact-box" id="factBox"></div>
+      </aside>
+    </main>
+
+    <div class="footnote">
+      <strong>制图与推演边界声明：</strong>本沙盘地形与水系为教学示意比例（非高精度测绘 DEM）。历史阶段时间、渡口与主力部队名称依据公开党史/军史基本脉络；“包围风险指数”与两套反事实方案（强渡长江 / 不佯攻贵阳）为简化空间几何教学模型（R1/R2），旨在演示“持续世界 + 反事实推演”能力，不构成排他性历史定论。
+    </div>
+  </div>
+
+  <script src="./model.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const errors = [];
+      const ctrl = window.ChishuiModel.createController(0);
+      const svgNS = 'http://www.w3.org/2000/svg';
+
+      const svg = document.getElementById('mapSvg');
+      const terrainLayer = document.getElementById('terrainLayer');
+      const riversLayer = document.getElementById('riversLayer');
+      const trailsLayer = document.getElementById('trailsLayer');
+      const landmarksLayer = document.getElementById('landmarksLayer');
+      const particlesLayer = document.getElementById('particlesLayer');
+      const actorsLayer = document.getElementById('actorsLayer');
+
+      function ptsToPath(pts, close) {
+        if (!pts.length) return '';
+        return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ') + (close ? ' Z' : '');
+      }
+
+      // Smooth Catmull-Rom-like quadratic SVG path for rivers
+      function smoothPath(pts) {
+        if (pts.length < 2) return '';
+        let d = `M ${pts[0][0]} ${pts[0][1]}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const xc = (pts[i][0] + pts[i + 1][0]) / 2;
+          const yc = (pts[i][1] + pts[i + 1][1]) / 2;
+          d += ` Q ${pts[i][0]} ${pts[i][1]} ${xc} ${yc}`;
+        }
+        const last = pts[pts.length - 1];
+        d += ` L ${last[0]} ${last[1]}`;
+        return d;
+      }
+
+      // 1. Static Imhof topographic contours
+      ctrl.TERRAIN.forEach((t) => {
+        const poly = document.createElementNS(svgNS, 'path');
+        poly.setAttribute('d', ptsToPath(t.points, true));
+        poly.setAttribute('fill', t.elevation === 2 ? '#d4c3a3' : '#e4d7be');
+        poly.setAttribute('fill-opacity', t.elevation === 2 ? '0.68' : '0.58');
+        poly.setAttribute('stroke', t.elevation === 2 ? '#b69f78' : '#cab99b');
+        poly.setAttribute('stroke-width', '1.2');
+        poly.setAttribute('stroke-dasharray', t.elevation === 2 ? 'none' : '4 3');
+        terrainLayer.appendChild(poly);
+
+        const cx = t.points.reduce((s, p) => s + p[0], 0) / t.points.length;
+        const cy = t.points.reduce((s, p) => s + p[1], 0) / t.points.length;
+        if (t.elevation === 1) {
+          const lbl = document.createElementNS(svgNS, 'text');
+          lbl.setAttribute('x', cx);
+          lbl.setAttribute('y', cy + 28);
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('font-size', '12');
+          lbl.setAttribute('font-style', 'italic');
+          lbl.setAttribute('fill', '#8b7757');
+          lbl.setAttribute('opacity', '0.78');
+          lbl.textContent = t.label;
+          terrainLayer.appendChild(lbl);
+        }
+      });
+
+      // 2. Static hydrography (rivers + water halo)
+      ctrl.RIVERS.forEach((r) => {
+        const d = smoothPath(r.points);
+        const halo = document.createElementNS(svgNS, 'path');
+        halo.setAttribute('d', d);
+        halo.setAttribute('fill', 'none');
+        halo.setAttribute('stroke', '#c9ddeb');
+        halo.setAttribute('stroke-width', String(r.width + 5));
+        halo.setAttribute('stroke-linecap', 'round');
+
+        const line = document.createElementNS(svgNS, 'path');
+        line.setAttribute('d', d);
+        line.setAttribute('fill', 'none');
+        line.setAttribute('stroke', '#2c5e8a');
+        line.setAttribute('stroke-width', String(r.width));
+        line.setAttribute('stroke-linecap', 'round');
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', r.labelPos[0]);
+        lbl.setAttribute('y', r.labelPos[1]);
+        lbl.setAttribute('font-size', '12');
+        lbl.setAttribute('font-weight', '700');
+        lbl.setAttribute('fill', '#214d75');
+        lbl.textContent = r.name;
+
+        riversLayer.appendChild(halo);
+        riversLayer.appendChild(line);
+        riversLayer.appendChild(lbl);
+      });
+
+      // 3. Static cartographic landmarks
+      ctrl.LANDMARKS.forEach((lm) => {
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('transform', `translate(${lm.x}, ${lm.y})`);
+        const dot = document.createElementNS(svgNS, 'circle');
+        dot.setAttribute('r', lm.kind === 'major' ? '5' : (lm.kind === 'crossing' ? '4.2' : '3.5'));
+        dot.setAttribute('fill', lm.kind === 'crossing' ? '#fbf8f0' : '#1c1f24');
+        dot.setAttribute('stroke', lm.kind === 'crossing' ? '#b92b27' : '#fbf8f0');
+        dot.setAttribute('stroke-width', lm.kind === 'crossing' ? '2' : '1.4');
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', '8');
+        lbl.setAttribute('y', '4');
+        lbl.setAttribute('font-size', lm.kind === 'major' ? '12.5' : '10.8');
+        lbl.setAttribute('font-weight', lm.kind === 'major' ? '700' : '600');
+        lbl.setAttribute('fill', '#2b2f36');
+        lbl.setAttribute('paint-order', 'stroke');
+        lbl.setAttribute('stroke', '#f3ede0');
+        lbl.setAttribute('stroke-width', '3');
+        lbl.textContent = lm.name;
+
+        g.appendChild(dot);
+        g.appendChild(lbl);
+        landmarksLayer.appendChild(g);
+      });
+
+      // 4. Persistent actor markers (smoothly interpolated positions)
+      const actorEls = new Map();
+      const actorPos = {};
+      const actorTarget = {};
+      const initState = ctrl.evaluate();
+
+      ctrl.ACTORS.forEach((actor) => {
+        const p = initState.positions[actor.id];
+        actorPos[actor.id] = { x: p[0], y: p[1] };
+        actorTarget[actor.id] = { x: p[0], y: p[1] };
+
+        const g = document.createElementNS(svgNS, 'g');
+        g.style.cursor = 'pointer';
+
+        const ring = document.createElementNS(svgNS, 'circle');
+        ring.setAttribute('r', actor.id === 'red_main' ? '16' : '12');
+        ring.setAttribute('fill', actor.color);
+        ring.setAttribute('fill-opacity', '0.16');
+        ring.setAttribute('stroke', actor.color);
+        ring.setAttribute('stroke-width', '1.4');
+
+        const core = document.createElementNS(svgNS, 'circle');
+        core.setAttribute('r', actor.id === 'red_main' ? '8.5' : '6.5');
+        core.setAttribute('fill', actor.color);
+        core.setAttribute('stroke', '#fbf8f0');
+        core.setAttribute('stroke-width', '2');
+
+        const tag = document.createElementNS(svgNS, 'text');
+        tag.setAttribute('y', actor.id === 'red_main' ? '-20' : '-15');
+        tag.setAttribute('text-anchor', 'middle');
+        tag.setAttribute('font-size', actor.id === 'red_main' ? '12' : '10.5');
+        tag.setAttribute('font-weight', '700');
+        tag.setAttribute('fill', actor.color);
+        tag.setAttribute('paint-order', 'stroke');
+        tag.setAttribute('stroke', '#fbf8f0');
+        tag.setAttribute('stroke-width', '3.5');
+        tag.textContent = actor.name.split('(')[0];
+
+        g.appendChild(ring);
+        g.appendChild(core);
+        g.appendChild(tag);
+        g.addEventListener('click', () => {
+          ctrl.selectActor(actor.id);
+          renderUI();
+        });
+        actorsLayer.appendChild(g);
+        actorEls.set(actor.id, { g, ring, core, tag });
+      });
+
+      // Dynamic trails + SVG tactical flow particles
+      let activePolyline = initState.trailRed;
+      let particles = [];
+
+      function samplePolyline(pts, t) {
+        if (!pts || pts.length === 0) return { x: 500, y: 300 };
+        if (pts.length === 1) return { x: pts[0][0], y: pts[0][1] };
+        const segs = [];
+        let total = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+          segs.push({ a: pts[i], b: pts[i + 1], len });
+          total += len;
+        }
+        let target = t * total;
+        for (let i = 0; i < segs.length; i++) {
+          if (target <= segs[i].len || i === segs.length - 1) {
+            const ratio = segs[i].len > 0 ? target / segs[i].len : 0;
+            return {
+              x: segs[i].a[0] + (segs[i].b[0] - segs[i].a[0]) * ratio,
+              y: segs[i].a[1] + (segs[i].b[1] - segs[i].a[1]) * ratio
+            };
+          }
+          target -= segs[i].len;
+        }
+        return { x: pts[0][0], y: pts[0][1] };
+      }
+
+      function rebuildParticles(count) {
+        ctrl.setParticleCount(count);
+        particlesLayer.innerHTML = '';
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          const isScout = i % 3 === 0;
+          const c = document.createElementNS(svgNS, 'circle');
+          c.setAttribute('r', isScout ? '2.4' : '2.8');
+          c.setAttribute('fill', isScout ? '#3a546e' : '#b92b27');
+          c.setAttribute('opacity', isScout ? '0.55' : '0.82');
+          particlesLayer.appendChild(c);
+          particles.push({
+            el: c,
+            isScout,
+            actorIdx: i % 4,
+            angle: (i * 1.7) % (Math.PI * 2),
+            t: (i / count) % 1,
+            speed: 0.0018 + (i % 7) * 0.00028
+          });
+        }
+        document.getElementById('particleVal').textContent = String(count);
+        document.querySelectorAll('[data-p]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.p) === count);
+        });
+      }
+
+      // Build controls
+      const chapterDots = document.getElementById('chapterDots');
+      ctrl.BEATS.forEach((b, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'chap-pill';
+        btn.type = 'button';
+        btn.textContent = `${i + 1}.${b.tag.split('·')[0].trim()}`;
+        btn.addEventListener('click', () => {
+          stopAutoplay();
+          ctrl.setBeat(i);
+          applyCameraTarget(ctrl.evaluate().camera);
+          renderUI();
+        });
+        chapterDots.appendChild(btn);
+      });
+
+      const scenarioStack = document.getElementById('scenarioStack');
+      Object.values(ctrl.SCENARIOS).forEach((sc) => {
+        const btn = document.createElement('button');
+        btn.className = 'scenario-btn';
+        btn.type = 'button';
+        btn.dataset.sc = sc.id;
+        btn.innerHTML = `<span class="sc-name">${sc.label}</span><span class="sc-rule">${sc.ruleClass}</span>`;
+        btn.addEventListener('click', () => {
+          ctrl.setScenario(sc.id);
+          renderUI();
+        });
+        scenarioStack.appendChild(btn);
+      });
+
+      const actorList = document.getElementById('actorList');
+      ctrl.ACTORS.forEach((a) => {
+        const btn = document.createElement('button');
+        btn.className = 'actor-chip';
+        btn.type = 'button';
+        btn.dataset.aid = a.id;
+        btn.innerHTML = `<span class="leg-dot" style="background:${a.color};"></span><span>${a.name.split('(')[0]}</span>`;
+        btn.addEventListener('click', () => {
+          ctrl.selectActor(a.id);
+          renderUI();
+        });
+        actorList.appendChild(btn);
+      });
+
+      const cam = { x: 520, y: 225, zoom: 1.25, tx: 520, ty: 225, tzoom: 1.25 };
+      function applyCameraTarget(c) { cam.tx = c.x; cam.ty = c.y; cam.tzoom = c.zoom; }
+
+      function renderUI(instantActors) {
+        const st = ctrl.evaluate();
+        const m = st.metrics;
+        activePolyline = st.trailRed;
+
+        document.getElementById('beatTitle').textContent = st.title;
+        document.getElementById('beatDate').textContent = st.date;
+        document.getElementById('beatTag').textContent = st.tag;
+        document.getElementById('beatSummary').textContent = st.summary;
+        document.getElementById('scenarioBadge').textContent = st.scenario.label.split(' ')[0];
+        document.getElementById('clockStatus').textContent = `${st.date} · 第 ${st.beatIndex + 1}/8 阶段`;
+        document.getElementById('factBox').textContent = st.factNote;
+
+        const kpis = [
+          { label: '赤水渡河次数', val: `${m.crossingCount} 次`, sub: '历史共四渡赤水', cls: 'red' },
+          { label: '机动主动权 (R1)', val: `${m.maneuverInitiative}/100`, sub: `包围风险 ${m.encirclementRisk}%`, cls: m.encirclementRisk > 65 ? 'warn' : 'good' },
+          { label: '最近追兵距主力', val: `${m.minEnemyDist} u`, sub: `四路均距 ${m.avgEnemyDist} u`, cls: '' },
+          { label: '滇军距皎平渡', val: `${m.yunnanToJiaoping} u`, sub: m.yunnanToJiaoping > 180 ? '滇北防线空虚' : '渡口防务严密', cls: m.yunnanToJiaoping > 180 ? 'good' : 'warn' },
+          { label: '沙盘态势判定', val: m.outcomeLabel.split('·')[0].trim(), sub: m.outcomeLabel.split('·')[1] || st.scenario.ruleClass, cls: st.scenarioId === 'historical' ? 'good' : 'warn' }
+        ];
+        document.getElementById('kpiStrip').innerHTML = kpis.map((k) =>
+          `<div class="kpi ${k.cls}"><div class="k-label">${k.label}</div><div class="k-val">${k.val}</div><div class="k-sub">${k.sub}</div></div>`
+        ).join('');
+
+        // Redraw maneuver trails & enemy encirclement arrows
+        trailsLayer.innerHTML = '';
+        if (st.trailRed.length > 1) {
+          const p = document.createElementNS(svgNS, 'path');
+          p.setAttribute('d', smoothPath(st.trailRed));
+          p.setAttribute('fill', 'none');
+          p.setAttribute('stroke', '#b92b27');
+          p.setAttribute('stroke-width', '3.6');
+          p.setAttribute('stroke-linecap', 'round');
+          p.setAttribute('stroke-opacity', '0.88');
+          trailsLayer.appendChild(p);
+        }
+        if (st.trailDecoy.length > 1) {
+          const p = document.createElementNS(svgNS, 'path');
+          p.setAttribute('d', smoothPath(st.trailDecoy));
+          p.setAttribute('fill', 'none');
+          p.setAttribute('stroke', '#d4652f');
+          p.setAttribute('stroke-width', '2.5');
+          p.setAttribute('stroke-dasharray', '6 4');
+          trailsLayer.appendChild(p);
+        }
+        st.enemyArrows.forEach((ar) => {
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', ar.from[0]);
+          line.setAttribute('y1', ar.from[1]);
+          line.setAttribute('x2', ar.to[0]);
+          line.setAttribute('y2', ar.to[1]);
+          line.setAttribute('stroke', '#3a546e');
+          line.setAttribute('stroke-width', '2.2');
+          line.setAttribute('stroke-dasharray', '4 3');
+          line.setAttribute('marker-end', 'url(#enemyArrow)');
+          trailsLayer.appendChild(line);
+        });
+
+        // Update actor targets & selection state
+        const sel = ctrl.getSelectedActor();
+        ctrl.ACTORS.forEach((a) => {
+          const pos = st.positions[a.id];
+          actorTarget[a.id] = { x: pos[0], y: pos[1] };
+          if (instantActors) {
+            actorPos[a.id] = { x: pos[0], y: pos[1] };
+          }
+          const el = actorEls.get(a.id);
+          el.ring.setAttribute('stroke-width', sel === a.id ? '2.8' : '1.4');
+          el.ring.setAttribute('fill-opacity', sel === a.id ? '0.3' : '0.15');
+        });
+
+        chapterDots.querySelectorAll('.chap-pill').forEach((el, i) => el.classList.toggle('active', i === st.beatIndex));
+        scenarioStack.querySelectorAll('.scenario-btn').forEach((el) => el.classList.toggle('active', el.dataset.sc === st.scenarioId));
+        actorList.querySelectorAll('.actor-chip').forEach((el) => el.classList.toggle('active', el.dataset.aid === sel));
+
+        const insp = ctrl.inspectActor(sel);
+        document.getElementById('inspectorTitle').textContent = `部队检查器 · ${insp.name}`;
+        document.getElementById('inspectorMetric').textContent = insp.metric;
+        document.getElementById('inspectorDetail').textContent = insp.detail;
+        document.getElementById('inspectorFormula').textContent = insp.formula;
+      }
+
+      let playTimer = null;
+      function stopAutoplay() {
+        if (playTimer) { clearInterval(playTimer); playTimer = null; }
+        document.getElementById('playBtn').textContent = '▶ 推演播放';
+      }
+      function startAutoplay() {
+        stopAutoplay();
+        document.getElementById('playBtn').textContent = '⏸ 暂停推演';
+        playTimer = setInterval(() => {
+          const next = (ctrl.getBeatIndex() + 1) % ctrl.BEATS.length;
+          ctrl.setBeat(next);
+          applyCameraTarget(ctrl.evaluate().camera);
+          renderUI();
+        }, 2800);
+      }
+
+      document.getElementById('prevBtn').addEventListener('click', () => { stopAutoplay(); ctrl.setBeat(ctrl.getBeatIndex() - 1); applyCameraTarget(ctrl.evaluate().camera); renderUI(); });
+      document.getElementById('nextBtn').addEventListener('click', () => { stopAutoplay(); ctrl.setBeat(ctrl.getBeatIndex() + 1); applyCameraTarget(ctrl.evaluate().camera); renderUI(); });
+      document.getElementById('revBtn').addEventListener('click', () => { stopAutoplay(); ctrl.setBeat(Math.max(0, ctrl.getBeatIndex() - 1)); applyCameraTarget(ctrl.evaluate().camera); renderUI(); });
+      document.getElementById('playBtn').addEventListener('click', () => { if (playTimer) stopAutoplay(); else startAutoplay(); });
+      document.getElementById('camResetBtn').addEventListener('click', () => applyCameraTarget({ x: 500, y: 300, zoom: 1.0 }));
+      document.getElementById('camFocusBtn').addEventListener('click', () => applyCameraTarget(ctrl.evaluate().camera));
+      document.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => rebuildParticles(Number(b.dataset.p))));
+
+      const kmtKeys = ['kmt_sichuan', 'kmt_guizhou', 'kmt_central', 'kmt_yunnan'];
+      const frameTimes = [];
+      let lastTs = performance.now();
+      let fpsFrames = 0;
+      let fpsMark = lastTs;
+
+      function tick(now) {
+        const dt = now - lastTs;
+        lastTs = now;
+        if (dt > 0 && dt < 250) {
+          frameTimes.push(dt);
+          if (frameTimes.length > 180) frameTimes.shift();
+        }
+        fpsFrames += 1;
+        if (now - fpsMark >= 500) {
+          document.getElementById('fpsBadge').textContent = `FPS: ${Math.round((fpsFrames * 1000) / (now - fpsMark))}`;
+          fpsFrames = 0;
+          fpsMark = now;
+        }
+
+        // Camera smooth interpolation
+        cam.x += (cam.tx - cam.x) * 0.14;
+        cam.y += (cam.ty - cam.y) * 0.14;
+        cam.zoom += (cam.tzoom - cam.zoom) * 0.14;
+        const vw = 1000 / cam.zoom;
+        const vh = 600 / cam.zoom;
+        svg.setAttribute('viewBox', `${(cam.x - vw / 2).toFixed(2)} ${(cam.y - vh / 2).toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`);
+
+        // Smooth actor motion
+        ctrl.ACTORS.forEach((a) => {
+          const cur = actorPos[a.id];
+          const tgt = actorTarget[a.id];
+          cur.x += (tgt.x - cur.x) * 0.16;
+          cur.y += (tgt.y - cur.y) * 0.16;
+          actorEls.get(a.id).g.setAttribute('transform', `translate(${cur.x.toFixed(1)}, ${cur.y.toFixed(1)})`);
+        });
+
+        // Update particles (march flow along Red trail + KMT encirclement scouts)
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.isScout) {
+            p.angle += 0.02;
+            const anchor = actorPos[kmtKeys[p.actorIdx]];
+            const r = 18 + (i % 5) * 4;
+            p.el.setAttribute('cx', (anchor.x + Math.cos(p.angle) * r).toFixed(1));
+            p.el.setAttribute('cy', (anchor.y + Math.sin(p.angle) * r).toFixed(1));
+          } else {
+            p.t = (p.t + p.speed) % 1;
+            const pt = samplePolyline(activePolyline, p.t);
+            p.el.setAttribute('cx', pt.x.toFixed(1));
+            p.el.setAttribute('cy', pt.y.toFixed(1));
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      window.__SCENE_INSPECT__ = function () {
+        const st = ctrl.evaluate();
+        return {
+          engine: 'svg-native',
+          engineVersion: 'native-svg-dom',
+          rendererType: 'SVG',
+          beatIndex: st.beatIndex,
+          date: st.date,
+          scenarioId: st.scenarioId,
+          particleCount: ctrl.getParticleCount(),
+          metrics: st.metrics,
+          selectedActor: ctrl.getSelectedActor(),
+          camera: { x: +cam.x.toFixed(1), y: +cam.y.toFixed(1), zoom: +cam.zoom.toFixed(2) },
+          frameTimes: frameTimes.slice(),
+          errors: errors.slice()
+        };
+      };
+
+      window.__SCENE_API__ = {
+        setBeat: (i) => { stopAutoplay(); ctrl.setBeat(i); const c = ctrl.evaluate().camera; applyCameraTarget(c); cam.x = c.x; cam.y = c.y; cam.zoom = c.zoom; renderUI(true); },
+        setScenario: (sc) => { ctrl.setScenario(sc); renderUI(true); },
+        selectActor: (id) => { ctrl.selectActor(id); renderUI(false); },
+        setParticles: (n) => { rebuildParticles(n); frameTimes.length = 0; },
+        snapshot: () => ctrl.snapshot(),
+        restore: (s) => { ctrl.restore(s); const c = ctrl.evaluate().camera; applyCameraTarget(c); cam.x = c.x; cam.y = c.y; cam.zoom = c.zoom; renderUI(true); }
+      };
+
+      rebuildParticles(50);
+      applyCameraTarget(initState.camera);
+      renderUI(true);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

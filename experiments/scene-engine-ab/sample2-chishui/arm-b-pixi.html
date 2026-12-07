@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sample 2 · Arm B (PixiJS + GSAP Imhof Atlas) — 四渡赤水沙盘推演与复现</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>四渡赤水 · 1935 川黔滇时空沙盘推演与复现</h1>
+        <div class="sub">Sample 2 非商业跨领域对照 · Imhof 制图世界观（R0 史实阶段 / R1 空间包围度 / R2 反事实教学推演）</div>
+      </div>
+      <div class="badges">
+        <span class="badge engine" id="engineBadge">Arm B · PixiJS + GSAP</span>
+        <span class="badge red" id="scenarioBadge">历史真实路线</span>
+        <span class="badge" id="fpsBadge">FPS: --</span>
+      </div>
+    </header>
+
+    <section class="kpi-strip" id="kpiStrip"></section>
+
+    <main class="workspace">
+      <section class="stage-card">
+        <div class="beat-header">
+          <div class="beat-title" id="beatTitle"></div>
+          <div class="beat-meta">
+            <span class="date-chip" id="beatDate"></span>
+            <span class="beat-tag" id="beatTag"></span>
+          </div>
+        </div>
+        <div class="beat-summary" id="beatSummary"></div>
+
+        <div class="viewport" id="viewport">
+          <div class="cam-controls">
+            <button class="cam-btn" id="camResetBtn" type="button">川黔滇全景</button>
+            <button class="cam-btn" id="camFocusBtn" type="button">聚焦战区镜头</button>
+          </div>
+          <div class="map-legend">
+            <span class="leg-item"><span class="leg-dot" style="background:#b92b27;"></span>中央红军主力</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#d4652f;"></span>红九军团(佯动)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#3a546e;"></span>国民党追堵各部</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#2c5e8a;"></span>长江/金沙江/赤水河/乌江</span>
+          </div>
+          <div id="pixiHost" style="width:100%;height:100%;"></div>
+        </div>
+
+        <div class="timeline-bar">
+          <div class="transport">
+            <button class="btn" id="prevBtn" type="button">← 上一阶段</button>
+            <button class="btn primary" id="playBtn" type="button">▶ 推演播放</button>
+            <button class="btn" id="revBtn" type="button">◀ 倒放回溯</button>
+            <button class="btn" id="nextBtn" type="button">下一阶段 →</button>
+            <span style="margin-left:auto;font-size:11.5px;color:#545b63;" id="clockStatus">1935.01.19 · 第 1/8 阶段</span>
+          </div>
+          <div class="chapter-dots" id="chapterDots"></div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="card">
+          <h3>沙盘情景切换（史实 vs 反事实）</h3>
+          <div class="scenario-stack" id="scenarioStack"></div>
+        </div>
+
+        <div class="card">
+          <h3>兵力行军流密度（同负载帧率对照）</h3>
+          <div class="control-label"><span>并发机动/侦察标记点</span><span id="particleVal">50</span></div>
+          <div class="seg-3">
+            <button class="btn active" data-p="50" type="button">50</button>
+            <button class="btn" data-p="250" type="button">250</button>
+            <button class="btn" data-p="800" type="button">800</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>参战部队与持久化身份（点击检查）</h3>
+          <div class="actor-list" id="actorList"></div>
+        </div>
+
+        <div class="card">
+          <h3 id="inspectorTitle">部队态势检查器</h3>
+          <div class="inspector-metric" id="inspectorMetric"></div>
+          <div class="inspector-detail" id="inspectorDetail"></div>
+          <div class="inspector-formula" id="inspectorFormula"></div>
+        </div>
+
+        <div class="fact-box" id="factBox"></div>
+      </aside>
+    </main>
+
+    <div class="footnote">
+      <strong>制图与推演边界声明：</strong>本沙盘地形与水系为教学示意比例（非高精度测绘 DEM）。历史阶段时间、渡口与主力部队名称依据公开党史/军史基本脉络；“包围风险指数”与两套反事实方案（强渡长江 / 不佯攻贵阳）为简化空间几何教学模型（R1/R2），旨在演示“持续世界 + 反事实推演”能力，不构成排他性历史定论。
+    </div>
+  </div>
+
+  <script src="../vendor/pixi.min.js"></script>
+  <script src="../vendor/gsap.min.js"></script>
+  <script src="./model.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const errors = [];
+      const host = document.getElementById('pixiHost');
+
+      // Hard gate: NO silent fallback allowed
+      if (typeof window.PIXI === 'undefined' || typeof window.gsap === 'undefined') {
+        const msg = 'FATAL: Local PixiJS or GSAP vendor library failed to load (silent fallback forbidden).';
+        errors.push(msg);
+        host.innerHTML = `<div style="padding:24px;color:#b92b27;font-weight:700;">${msg}</div>`;
+        window.__SCENE_INSPECT__ = () => ({ engine: 'pixi-gsap', engineVersion: null, rendererType: 'FAILED', errors });
+        return;
+      }
+
+      const ctrl = window.ChishuiModel.createController(0);
+      const app = new PIXI.Application({
+        width: 1000,
+        height: 600,
+        backgroundColor: 0xefe7d5,
+        antialias: true,
+        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        autoDensity: false
+      });
+      app.view.style.width = '100%';
+      app.view.style.height = '100%';
+      host.appendChild(app.view);
+
+      const rendererType = app.renderer.type === PIXI.RENDERER_TYPE.WEBGL ? 'WebGL' : 'Canvas';
+      document.getElementById('engineBadge').textContent = `Arm B · PixiJS ${PIXI.VERSION} (${rendererType}) + GSAP ${gsap.version}`;
+
+      const world = new PIXI.Container();
+      app.stage.addChild(world);
+
+      // Grid
+      const gridGfx = new PIXI.Graphics();
+      gridGfx.lineStyle(0.8, 0xe2d7c0, 1);
+      for (let x = -200; x <= 1200; x += 50) { gridGfx.moveTo(x, -200); gridGfx.lineTo(x, 800); }
+      for (let y = -200; y <= 800; y += 50) { gridGfx.moveTo(-200, y); gridGfx.lineTo(1200, y); }
+      world.addChild(gridGfx);
+
+      const terrainLayer = new PIXI.Container();
+      const riversLayer = new PIXI.Container();
+      const trailsLayer = new PIXI.Container();
+      const landmarksLayer = new PIXI.Container();
+      const particlesLayer = new PIXI.Container();
+      const actorsLayer = new PIXI.Container();
+      world.addChild(terrainLayer, riversLayer, trailsLayer, landmarksLayer, particlesLayer, actorsLayer);
+
+      // 1. Topographic relief polygons
+      const terrainGfx = new PIXI.Graphics();
+      terrainLayer.addChild(terrainGfx);
+      ctrl.TERRAIN.forEach((t) => {
+        terrainGfx.lineStyle(1.2, t.elevation === 2 ? 0xb69f78 : 0xcab99b, 0.9);
+        terrainGfx.beginFill(t.elevation === 2 ? 0xd4c3a3 : 0xe4d7be, t.elevation === 2 ? 0.68 : 0.58);
+        terrainGfx.drawPolygon(t.points.flat());
+        terrainGfx.endFill();
+
+        if (t.elevation === 1) {
+          const cx = t.points.reduce((s, p) => s + p[0], 0) / t.points.length;
+          const cy = t.points.reduce((s, p) => s + p[1], 0) / t.points.length;
+          const lbl = new PIXI.Text(t.label, {
+            fontFamily: '-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif',
+            fontSize: 12,
+            fontStyle: 'italic',
+            fill: 0x8b7757
+          });
+          lbl.anchor.set(0.5);
+          lbl.alpha = 0.78;
+          lbl.position.set(cx, cy + 28);
+          terrainLayer.addChild(lbl);
+        }
+      });
+
+      function drawSmoothCurve(gfx, pts) {
+        if (pts.length < 2) return;
+        gfx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const xc = (pts[i][0] + pts[i + 1][0]) / 2;
+          const yc = (pts[i][1] + pts[i + 1][1]) / 2;
+          gfx.quadraticCurveTo(pts[i][0], pts[i][1], xc, yc);
+        }
+        const last = pts[pts.length - 1];
+        gfx.lineTo(last[0], last[1]);
+      }
+
+      // 2. Hydrography
+      const riversGfx = new PIXI.Graphics();
+      riversLayer.addChild(riversGfx);
+      ctrl.RIVERS.forEach((r) => {
+        riversGfx.lineStyle({ width: r.width + 5, color: 0xc9ddeb, cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND });
+        drawSmoothCurve(riversGfx, r.points);
+        riversGfx.lineStyle({ width: r.width, color: 0x2c5e8a, cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND });
+        drawSmoothCurve(riversGfx, r.points);
+
+        const lbl = new PIXI.Text(r.name, {
+          fontFamily: '-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif',
+          fontSize: 12,
+          fontWeight: '700',
+          fill: 0x214d75
+        });
+        lbl.position.set(r.labelPos[0], r.labelPos[1] - 10);
+        riversLayer.addChild(lbl);
+      });
+
+      // 3. Landmarks
+      ctrl.LANDMARKS.forEach((lm) => {
+        const g = new PIXI.Graphics();
+        const r = lm.kind === 'major' ? 5 : (lm.kind === 'crossing' ? 4.2 : 3.5);
+        g.lineStyle(lm.kind === 'crossing' ? 2 : 1.4, lm.kind === 'crossing' ? 0xb92b27 : 0xfbf8f0);
+        g.beginFill(lm.kind === 'crossing' ? 0xfbf8f0 : 0x1c1f24);
+        g.drawCircle(lm.x, lm.y, r);
+        g.endFill();
+        landmarksLayer.addChild(g);
+
+        const lbl = new PIXI.Text(lm.name, {
+          fontFamily: '-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif',
+          fontSize: lm.kind === 'major' ? 12.5 : 10.8,
+          fontWeight: lm.kind === 'major' ? '700' : '600',
+          fill: 0x2b2f36,
+          stroke: 0xf3ede0,
+          strokeThickness: 3
+        });
+        lbl.position.set(lm.x + 8, lm.y - 7);
+        landmarksLayer.addChild(lbl);
+      });
+
+      // 4. Dynamic trails layer
+      const trailsGfx = new PIXI.Graphics();
+      trailsLayer.addChild(trailsGfx);
+
+      // 5. Persistent actor containers
+      const actorObjs = new Map();
+      const initState = ctrl.evaluate();
+      ctrl.ACTORS.forEach((actor) => {
+        const p = initState.positions[actor.id];
+        const c = new PIXI.Container();
+        c.position.set(p[0], p[1]);
+        c.eventMode = 'static';
+        c.cursor = 'pointer';
+
+        const ring = new PIXI.Graphics();
+        const core = new PIXI.Graphics();
+        core.lineStyle(2, 0xfbf8f0);
+        core.beginFill(actor.hex);
+        core.drawCircle(0, 0, actor.id === 'red_main' ? 8.5 : 6.5);
+        core.endFill();
+
+        const tag = new PIXI.Text(actor.name.split('(')[0], {
+          fontFamily: '-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif',
+          fontSize: actor.id === 'red_main' ? 12 : 10.5,
+          fontWeight: '700',
+          fill: actor.hex,
+          stroke: 0xfbf8f0,
+          strokeThickness: 3.5
+        });
+        tag.anchor.set(0.5, 1);
+        tag.position.set(0, actor.id === 'red_main' ? -18 : -14);
+
+        c.addChild(ring, core, tag);
+        c.on('pointertap', () => {
+          ctrl.selectActor(actor.id);
+          renderUI(false);
+        });
+        actorsLayer.addChild(c);
+        actorObjs.set(actor.id, { c, ring, actor });
+      });
+
+      // GPU batched particle sprites
+      const texRed = app.renderer.generateTexture(new PIXI.Graphics().beginFill(0xb92b27).drawCircle(0, 0, 2.9).endFill());
+      const texScout = app.renderer.generateTexture(new PIXI.Graphics().beginFill(0x3a546e).drawCircle(0, 0, 2.4).endFill());
+
+      let activePolyline = initState.trailRed;
+      let particles = [];
+
+      function samplePolyline(pts, t) {
+        if (!pts || pts.length === 0) return { x: 500, y: 300 };
+        if (pts.length === 1) return { x: pts[0][0], y: pts[0][1] };
+        let total = 0;
+        const segs = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+          segs.push({ a: pts[i], b: pts[i + 1], len });
+          total += len;
+        }
+        let target = t * total;
+        for (let i = 0; i < segs.length; i++) {
+          if (target <= segs[i].len || i === segs.length - 1) {
+            const ratio = segs[i].len > 0 ? target / segs[i].len : 0;
+            return {
+              x: segs[i].a[0] + (segs[i].b[0] - segs[i].a[0]) * ratio,
+              y: segs[i].a[1] + (segs[i].b[1] - segs[i].a[1]) * ratio
+            };
+          }
+          target -= segs[i].len;
+        }
+        return { x: pts[0][0], y: pts[0][1] };
+      }
+
+      function rebuildParticles(count) {
+        ctrl.setParticleCount(count);
+        particlesLayer.removeChildren();
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          const isScout = i % 3 === 0;
+          const sp = new PIXI.Sprite(isScout ? texScout : texRed);
+          sp.anchor.set(0.5);
+          sp.alpha = isScout ? 0.55 : 0.85;
+          particlesLayer.addChild(sp);
+          particles.push({
+            sp,
+            isScout,
+            actorIdx: i % 4,
+            angle: (i * 1.7) % (Math.PI * 2),
+            t: (i / count) % 1,
+            speed: 0.0018 + (i % 7) * 0.00028
+          });
+        }
+        document.getElementById('particleVal').textContent = String(count);
+        document.querySelectorAll('[data-p]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.p) === count);
+        });
+      }
+
+      // GSAP camera choreography
+      const cam = { x: 520, y: 225, zoom: 1.25 };
+      function syncCamera() {
+        world.scale.set(cam.zoom);
+        world.position.set(500 - cam.x * cam.zoom, 300 - cam.y * cam.zoom);
+      }
+      function moveCamera(target, instant) {
+        gsap.killTweensOf(cam);
+        if (instant) {
+          cam.x = target.x; cam.y = target.y; cam.zoom = target.zoom;
+          syncCamera();
+        } else {
+          gsap.to(cam, {
+            x: target.x,
+            y: target.y,
+            zoom: target.zoom,
+            duration: 0.7,
+            ease: 'power2.out',
+            onUpdate: syncCamera
+          });
+        }
+      }
+
+      // Build UI controls
+      const chapterDots = document.getElementById('chapterDots');
+      ctrl.BEATS.forEach((b, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'chap-pill';
+        btn.type = 'button';
+        btn.textContent = `${i + 1}.${b.tag.split('·')[0].trim()}`;
+        btn.addEventListener('click', () => {
+          stopAutoplay();
+          ctrl.setBeat(i);
+          moveCamera(ctrl.evaluate().camera, false);
+          renderUI(false);
+        });
+        chapterDots.appendChild(btn);
+      });
+
+      const scenarioStack = document.getElementById('scenarioStack');
+      Object.values(ctrl.SCENARIOS).forEach((sc) => {
+        const btn = document.createElement('button');
+        btn.className = 'scenario-btn';
+        btn.type = 'button';
+        btn.dataset.sc = sc.id;
+        btn.innerHTML = `<span class="sc-name">${sc.label}</span><span class="sc-rule">${sc.ruleClass}</span>`;
+        btn.addEventListener('click', () => {
+          ctrl.setScenario(sc.id);
+          renderUI(false);
+        });
+        scenarioStack.appendChild(btn);
+      });
+
+      const actorList = document.getElementById('actorList');
+      ctrl.ACTORS.forEach((a) => {
+        const btn = document.createElement('button');
+        btn.className = 'actor-chip';
+        btn.type = 'button';
+        btn.dataset.aid = a.id;
+        btn.innerHTML = `<span class="leg-dot" style="background:${a.color};"></span><span>${a.name.split('(')[0]}</span>`;
+        btn.addEventListener('click', () => {
+          ctrl.selectActor(a.id);
+          renderUI(false);
+        });
+        actorList.appendChild(btn);
+      });
+
+      function renderUI(instant) {
+        const st = ctrl.evaluate();
+        const m = st.metrics;
+        activePolyline = st.trailRed;
+
+        document.getElementById('beatTitle').textContent = st.title;
+        document.getElementById('beatDate').textContent = st.date;
+        document.getElementById('beatTag').textContent = st.tag;
+        document.getElementById('beatSummary').textContent = st.summary;
+        document.getElementById('scenarioBadge').textContent = st.scenario.label.split(' ')[0];
+        document.getElementById('clockStatus').textContent = `${st.date} · 第 ${st.beatIndex + 1}/8 阶段`;
+        document.getElementById('factBox').textContent = st.factNote;
+
+        const kpis = [
+          { label: '赤水渡河次数', val: `${m.crossingCount} 次`, sub: '历史共四渡赤水', cls: 'red' },
+          { label: '机动主动权 (R1)', val: `${m.maneuverInitiative}/100`, sub: `包围风险 ${m.encirclementRisk}%`, cls: m.encirclementRisk > 65 ? 'warn' : 'good' },
+          { label: '最近追兵距主力', val: `${m.minEnemyDist} u`, sub: `四路均距 ${m.avgEnemyDist} u`, cls: '' },
+          { label: '滇军距皎平渡', val: `${m.yunnanToJiaoping} u`, sub: m.yunnanToJiaoping > 180 ? '滇北防线空虚' : '渡口防务严密', cls: m.yunnanToJiaoping > 180 ? 'good' : 'warn' },
+          { label: '沙盘态势判定', val: m.outcomeLabel.split('·')[0].trim(), sub: m.outcomeLabel.split('·')[1] || st.scenario.ruleClass, cls: st.scenarioId === 'historical' ? 'good' : 'warn' }
+        ];
+        document.getElementById('kpiStrip').innerHTML = kpis.map((k) =>
+          `<div class="kpi ${k.cls}"><div class="k-label">${k.label}</div><div class="k-val">${k.val}</div><div class="k-sub">${k.sub}</div></div>`
+        ).join('');
+
+        // Redraw maneuver trails & enemy arrows in Pixi
+        trailsGfx.clear();
+        if (st.trailRed.length > 1) {
+          trailsGfx.lineStyle({ width: 3.6, color: 0xb92b27, alpha: 0.9, cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND });
+          drawSmoothCurve(trailsGfx, st.trailRed);
+        }
+        if (st.trailDecoy.length > 1) {
+          trailsGfx.lineStyle({ width: 2.5, color: 0xd4652f, alpha: 0.85, cap: PIXI.LINE_CAP.ROUND });
+          drawSmoothCurve(trailsGfx, st.trailDecoy);
+        }
+        st.enemyArrows.forEach((ar) => {
+          trailsGfx.lineStyle(2.2, 0x3a546e, 0.78);
+          trailsGfx.moveTo(ar.from[0], ar.from[1]);
+          trailsGfx.lineTo(ar.to[0], ar.to[1]);
+          // Arrowhead
+          const ang = Math.atan2(ar.to[1] - ar.from[1], ar.to[0] - ar.from[0]);
+          const hl = 8;
+          trailsGfx.beginFill(0x3a546e, 0.85);
+          trailsGfx.drawPolygon([
+            ar.to[0], ar.to[1],
+            ar.to[0] - hl * Math.cos(ang - 0.45), ar.to[1] - hl * Math.sin(ang - 0.45),
+            ar.to[0] - hl * Math.cos(ang + 0.45), ar.to[1] - hl * Math.sin(ang + 0.45)
+          ]);
+          trailsGfx.endFill();
+        });
+
+        // Tween persistent actors via GSAP
+        const sel = ctrl.getSelectedActor();
+        ctrl.ACTORS.forEach((a) => {
+          const obj = actorObjs.get(a.id);
+          const pos = st.positions[a.id];
+          gsap.killTweensOf(obj.c);
+          if (instant) {
+            obj.c.position.set(pos[0], pos[1]);
+          } else {
+            gsap.to(obj.c, { x: pos[0], y: pos[1], duration: 0.65, ease: 'power2.out' });
+          }
+          const isSel = sel === a.id;
+          obj.ring.clear();
+          obj.ring.lineStyle(isSel ? 2.8 : 1.4, a.hex, 0.9);
+          obj.ring.beginFill(a.hex, isSel ? 0.3 : 0.16);
+          obj.ring.drawCircle(0, 0, a.id === 'red_main' ? 16 : 12);
+          obj.ring.endFill();
+        });
+
+        chapterDots.querySelectorAll('.chap-pill').forEach((el, i) => el.classList.toggle('active', i === st.beatIndex));
+        scenarioStack.querySelectorAll('.scenario-btn').forEach((el) => el.classList.toggle('active', el.dataset.sc === st.scenarioId));
+        actorList.querySelectorAll('.actor-chip').forEach((el) => el.classList.toggle('active', el.dataset.aid === sel));
+
+        const insp = ctrl.inspectActor(sel);
+        document.getElementById('inspectorTitle').textContent = `部队检查器 · ${insp.name}`;
+        document.getElementById('inspectorMetric').textContent = insp.metric;
+        document.getElementById('inspectorDetail').textContent = insp.detail;
+        document.getElementById('inspectorFormula').textContent = insp.formula;
+      }
+
+      let playTimer = null;
+      function stopAutoplay() {
+        if (playTimer) { clearInterval(playTimer); playTimer = null; }
+        document.getElementById('playBtn').textContent = '▶ 推演播放';
+      }
+      function startAutoplay() {
+        stopAutoplay();
+        document.getElementById('playBtn').textContent = '⏸ 暂停推演';
+        playTimer = setInterval(() => {
+          const next = (ctrl.getBeatIndex() + 1) % ctrl.BEATS.length;
+          ctrl.setBeat(next);
+          moveCamera(ctrl.evaluate().camera, false);
+          renderUI(false);
+        }, 2800);
+      }
+
+      document.getElementById('prevBtn').addEventListener('click', () => { stopAutoplay(); ctrl.setBeat(ctrl.getBeatIndex() - 1); moveCamera(ctrl.evaluate().camera, false); renderUI(false); });
+      document.getElementById('nextBtn').addEventListener('click', () => { stopAutoplay(); ctrl.setBeat(ctrl.getBeatIndex() + 1); moveCamera(ctrl.evaluate().camera, false); renderUI(false); });
+      document.getElementById('revBtn').addEventListener('click', () => { stopAutoplay(); ctrl.setBeat(Math.max(0, ctrl.getBeatIndex() - 1)); moveCamera(ctrl.evaluate().camera, false); renderUI(false); });
+      document.getElementById('playBtn').addEventListener('click', () => { if (playTimer) stopAutoplay(); else startAutoplay(); });
+      document.getElementById('camResetBtn').addEventListener('click', () => moveCamera({ x: 500, y: 300, zoom: 1.0 }, false));
+      document.getElementById('camFocusBtn').addEventListener('click', () => moveCamera(ctrl.evaluate().camera, false));
+      document.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => rebuildParticles(Number(b.dataset.p))));
+
+      const kmtKeys = ['kmt_sichuan', 'kmt_guizhou', 'kmt_central', 'kmt_yunnan'];
+      const frameTimes = [];
+      let lastTs = performance.now();
+      let fpsFrames = 0;
+      let fpsMark = lastTs;
+
+      app.ticker.add(() => {
+        const now = performance.now();
+        const dt = now - lastTs;
+        lastTs = now;
+        if (dt > 0 && dt < 250) {
+          frameTimes.push(dt);
+          if (frameTimes.length > 180) frameTimes.shift();
+        }
+        fpsFrames += 1;
+        if (now - fpsMark >= 500) {
+          document.getElementById('fpsBadge').textContent = `FPS: ${Math.round((fpsFrames * 1000) / (now - fpsMark))}`;
+          fpsFrames = 0;
+          fpsMark = now;
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.isScout) {
+            p.angle += 0.02;
+            const anchor = actorObjs.get(kmtKeys[p.actorIdx]).c;
+            const r = 18 + (i % 5) * 4;
+            p.sp.position.set(anchor.x + Math.cos(p.angle) * r, anchor.y + Math.sin(p.angle) * r);
+          } else {
+            p.t = (p.t + p.speed) % 1;
+            const pt = samplePolyline(activePolyline, p.t);
+            p.sp.position.set(pt.x, pt.y);
+          }
+        }
+      });
+
+      window.__SCENE_INSPECT__ = function () {
+        const st = ctrl.evaluate();
+        return {
+          engine: 'pixi-gsap',
+          engineVersion: `PixiJS ${PIXI.VERSION} + GSAP ${gsap.version}`,
+          rendererType,
+          beatIndex: st.beatIndex,
+          date: st.date,
+          scenarioId: st.scenarioId,
+          particleCount: ctrl.getParticleCount(),
+          metrics: st.metrics,
+          selectedActor: ctrl.getSelectedActor(),
+          camera: { x: +cam.x.toFixed(1), y: +cam.y.toFixed(1), zoom: +cam.zoom.toFixed(2) },
+          frameTimes: frameTimes.slice(),
+          errors: errors.slice()
+        };
+      };
+
+      window.__SCENE_API__ = {
+        setBeat: (i) => { stopAutoplay(); ctrl.setBeat(i); moveCamera(ctrl.evaluate().camera, true); renderUI(true); },
+        setScenario: (sc) => { ctrl.setScenario(sc); renderUI(true); },
+        selectActor: (id) => { ctrl.selectActor(id); renderUI(false); },
+        setParticles: (n) => { rebuildParticles(n); frameTimes.length = 0; },
+        snapshot: () => ctrl.snapshot(),
+        restore: (s) => { ctrl.restore(s); moveCamera(ctrl.evaluate().camera, true); renderUI(true); }
+      };
+
+      rebuildParticles(50);
+      moveCamera(initState.camera, true);
+      renderUI(true);
+    })();
+  </script>
+</body>
+</html>

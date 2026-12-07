@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sample 1 · Arm A (SVG + Native) — 合成渠道经营世界</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>合成渠道经营世界 · 双 SKU 守恒与叙事镜头实验</h1>
+        <div class="sub">Sample 1 受控对照 · 共享纯 JS 业务内核（R0 数学守恒 / R1 条件规则 / R2 收益分配假设）</div>
+      </div>
+      <div class="badges">
+        <span class="badge engine" id="engineBadge">Arm A · SVG + Native</span>
+        <span class="badge ok" id="conserveBadge">30天守恒: 校验中</span>
+        <span class="badge" id="fpsBadge">FPS: --</span>
+      </div>
+    </header>
+
+    <section class="kpi-strip" id="kpiStrip"></section>
+
+    <main class="workspace">
+      <section class="stage-card">
+        <div class="beat-header">
+          <div class="beat-title" id="beatTitle"></div>
+          <span class="beat-tag" id="beatTag"></span>
+        </div>
+        <div class="beat-summary" id="beatSummary"></div>
+        <div class="viewport" id="viewport">
+          <div class="cam-controls">
+            <button class="cam-btn" id="camResetBtn" type="button">镜头复位</button>
+            <button class="cam-btn" id="camFocusBtn" type="button">跟随章节焦点</button>
+          </div>
+          <svg id="sceneSvg" viewBox="0 0 1000 560" role="img" aria-label="合成渠道经营网络">
+            <defs>
+              <pattern id="gridPat" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e7dfd0" stroke-width="1" />
+              </pattern>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8e8575" />
+              </marker>
+            </defs>
+            <g id="worldLayer">
+              <rect x="-200" y="-200" width="1400" height="960" fill="url(#gridPat)" />
+              <g id="linksLayer"></g>
+              <g id="particlesLayer"></g>
+              <g id="nodesLayer"></g>
+            </g>
+          </svg>
+        </div>
+        <div class="timeline-bar">
+          <div class="transport">
+            <button class="btn" id="prevBtn" type="button">← 上一章</button>
+            <button class="btn primary" id="playBtn" type="button">▶ 自动播放</button>
+            <button class="btn" id="revBtn" type="button">◀ 倒放章节</button>
+            <button class="btn" id="nextBtn" type="button">下一章 →</button>
+            <button class="btn" id="replay30Btn" type="button">⟳ 30天推演回放</button>
+            <span style="margin-left:auto;font-size:11.5px;color:#555c66;" id="clockStatus">叙事第 1/8 章 · 模拟第 30 天</span>
+          </div>
+          <div class="chapter-dots" id="chapterDots"></div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="card">
+          <h3>情景与推演控制</h3>
+          <div class="control-group">
+            <div class="control-label"><span>供给方案（非等预算）</span></div>
+            <div class="seg">
+              <button class="btn" id="planMismatchBtn" type="button">错配 200/30</button>
+              <button class="btn" id="planBalancedBtn" type="button">协同 100/50</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>外生需求冲击</span><span id="shockVal">关闭 (100%)</span></div>
+            <button class="btn" id="shockToggleBtn" type="button" style="width:100%;">切换需求冲击 (-30%)</button>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>30天离散模拟时钟</span><span id="dayVal">Day 30</span></div>
+            <input type="range" id="daySlider" min="1" max="30" value="30" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>R2 增量收益分成（分销）</span><span id="shareVal">50%</span></div>
+            <input type="range" id="shareSlider" min="20" max="80" value="50" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>压测流动粒子数（仅视觉）</span><span id="particleVal">50</span></div>
+            <div class="seg-3">
+              <button class="btn active" data-p="50" type="button">50</button>
+              <button class="btn" data-p="250" type="button">250</button>
+              <button class="btn" data-p="800" type="button">800</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>双 SKU 守恒明细（R0）</h3>
+          <table class="sku-table" id="skuTable"></table>
+        </div>
+
+        <div class="card">
+          <h3 id="inspectorTitle">实体检查器 · 中心货盘仓</h3>
+          <div class="inspector-metric" id="inspectorMetric"></div>
+          <div class="inspector-detail" id="inspectorDetail"></div>
+          <div class="inspector-formula" id="inspectorFormula"></div>
+        </div>
+      </aside>
+    </main>
+
+    <div class="footnote">
+      <strong>数据与因果边界声明：</strong>本页全部实体、货盘、成本与收益数字均为合成实验数据，非真实公司经营预测。R0 严格满足 <code>served = min(S, D)</code>、<code>residual = max(0, S - D)</code>、<code>unmet = max(0, D - S)</code> 及 30 天库存守恒；两供给方案总量不同，未引入单价与预算约束；收益分配为独立 R2 假设练习。
+    </div>
+  </div>
+
+  <script src="./model.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const errors = [];
+      const ctrl = window.ChannelModel.createController(0);
+      const svgNS = 'http://www.w3.org/2000/svg';
+
+      const svg = document.getElementById('sceneSvg');
+      const linksLayer = document.getElementById('linksLayer');
+      const particlesLayer = document.getElementById('particlesLayer');
+      const nodesLayer = document.getElementById('nodesLayer');
+
+      // Camera state (SVG viewBox interpolation via native rAF)
+      const cam = { x: 500, y: 285, zoom: 1.0, tx: 500, ty: 285, tzoom: 1.0 };
+      let playTimer = null;
+      let playDirection = 1;
+      let replay30Timer = null;
+
+      // Precompute link geometry
+      const entityMap = new Map(ctrl.ENTITIES.map((e) => [e.id, e]));
+      const linkPaths = ctrl.LINKS.map((lk) => {
+        const a = entityMap.get(lk.from);
+        const b = entityMap.get(lk.to);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2 + (lk.kind === 'cash' ? 42 : 0);
+        return Object.assign({}, lk, { x1: a.x, y1: a.y, cx: mx, cy: my, x2: b.x, y2: b.y });
+      });
+
+      function quadPt(p, t) {
+        const u = 1 - t;
+        return {
+          x: u * u * p.x1 + 2 * u * t * p.cx + t * t * p.x2,
+          y: u * u * p.y1 + 2 * u * t * p.cy + t * t * p.y2
+        };
+      }
+
+      // Build static SVG links & entity groups once (persistent scene identity)
+      const linkEls = new Map();
+      linkPaths.forEach((lk) => {
+        const g = document.createElementNS(svgNS, 'g');
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', `M ${lk.x1} ${lk.y1} Q ${lk.cx} ${lk.cy} ${lk.x2} ${lk.y2}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', lk.kind === 'cash' ? '#2b5b84' : '#9c9282');
+        path.setAttribute('stroke-width', lk.kind === 'cash' ? '2' : '2.6');
+        path.setAttribute('stroke-dasharray', lk.kind === 'cash' ? '5 4' : 'none');
+        path.setAttribute('marker-end', 'url(#arrow)');
+        const lbl = document.createElementNS(svgNS, 'text');
+        const mid = quadPt(lk, 0.5);
+        lbl.setAttribute('x', mid.x);
+        lbl.setAttribute('y', mid.y - 6);
+        lbl.setAttribute('text-anchor', 'middle');
+        lbl.setAttribute('font-size', '10.5');
+        lbl.setAttribute('fill', '#666d78');
+        lbl.textContent = lk.label;
+        g.appendChild(path);
+        g.appendChild(lbl);
+        linksLayer.appendChild(g);
+        linkEls.set(lk.id, { path, lbl });
+      });
+
+      const nodeEls = new Map();
+      ctrl.ENTITIES.forEach((ent) => {
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('transform', `translate(${ent.x - ent.w / 2}, ${ent.y - ent.h / 2})`);
+        g.style.cursor = 'pointer';
+        g.dataset.entityId = ent.id;
+
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('width', ent.w);
+        rect.setAttribute('height', ent.h);
+        rect.setAttribute('rx', '5');
+        rect.setAttribute('fill', '#fffdf8');
+        rect.setAttribute('stroke', '#1b1e23');
+        rect.setAttribute('stroke-width', '1.6');
+
+        const bar = document.createElementNS(svgNS, 'rect');
+        bar.setAttribute('width', ent.w);
+        bar.setAttribute('height', '5');
+        bar.setAttribute('rx', '2');
+        bar.setAttribute('fill', '#2b5b84');
+
+        const title = document.createElementNS(svgNS, 'text');
+        title.setAttribute('x', ent.w / 2);
+        title.setAttribute('y', '24');
+        title.setAttribute('text-anchor', 'middle');
+        title.setAttribute('font-size', '12.5');
+        title.setAttribute('font-weight', '700');
+        title.setAttribute('fill', '#1b1e23');
+        title.textContent = ent.name;
+
+        const metric = document.createElementNS(svgNS, 'text');
+        metric.setAttribute('x', ent.w / 2);
+        metric.setAttribute('y', '45');
+        metric.setAttribute('text-anchor', 'middle');
+        metric.setAttribute('font-size', '12');
+        metric.setAttribute('font-weight', '700');
+        metric.setAttribute('fill', '#2b5b84');
+
+        const sub = document.createElementNS(svgNS, 'text');
+        sub.setAttribute('x', ent.w / 2);
+        sub.setAttribute('y', '62');
+        sub.setAttribute('text-anchor', 'middle');
+        sub.setAttribute('font-size', '10');
+        sub.setAttribute('fill', '#666d78');
+        sub.textContent = ent.role;
+
+        g.appendChild(rect);
+        g.appendChild(bar);
+        g.appendChild(title);
+        g.appendChild(metric);
+        g.appendChild(sub);
+        g.addEventListener('click', () => {
+          ctrl.selectEntity(ent.id);
+          renderUI();
+        });
+        nodesLayer.appendChild(g);
+        nodeEls.set(ent.id, { g, rect, bar, metric, sub });
+      });
+
+      // Dynamic SVG particles
+      let particles = [];
+      function rebuildParticles(count) {
+        ctrl.setParticleCount(count);
+        particlesLayer.innerHTML = '';
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          const lk = linkPaths[i % linkPaths.length];
+          const c = document.createElementNS(svgNS, 'circle');
+          c.setAttribute('r', lk.kind === 'cash' ? '2.6' : '3.2');
+          c.setAttribute('fill', lk.kind === 'cash' ? '#2b5b84' : (i % 3 === 0 ? '#b66e1d' : '#1f6b5c'));
+          c.setAttribute('opacity', '0.82');
+          particlesLayer.appendChild(c);
+          particles.push({
+            el: c,
+            link: lk,
+            t: (i / count) % 1,
+            speed: 0.0028 + (i % 5) * 0.0005
+          });
+        }
+        document.getElementById('particleVal').textContent = String(count);
+        document.querySelectorAll('[data-p]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.p) === count);
+        });
+      }
+
+      function applyCameraTarget(c) {
+        cam.tx = c.x;
+        cam.ty = c.y;
+        cam.tzoom = c.zoom;
+      }
+
+      // Build chapter pills
+      const chapterDots = document.getElementById('chapterDots');
+      ctrl.BEATS.forEach((b, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'chap-pill';
+        btn.type = 'button';
+        btn.textContent = `${i + 1}. ${b.tag.split(' ')[1] || b.tag}`;
+        btn.addEventListener('click', () => {
+          stopAutoplay();
+          ctrl.setBeat(i);
+          applyCameraTarget(ctrl.getBeat().camera);
+          renderUI();
+        });
+        chapterDots.appendChild(btn);
+      });
+
+      function renderUI() {
+        const beat = ctrl.getBeat();
+        const st = ctrl.evaluate();
+        const t = st.totals;
+        const d = st.daySnap;
+
+        document.getElementById('beatTitle').textContent = beat.title;
+        document.getElementById('beatTag').textContent = beat.tag;
+        document.getElementById('beatSummary').textContent = beat.summary;
+        document.getElementById('conserveBadge').textContent = `30天守恒: ${st.conservedAll30Days ? 'PASS' : 'FAIL'}`;
+        document.getElementById('clockStatus').textContent = `叙事第 ${beat.id + 1}/8 章 · 模拟第 ${st.day}/30 天`;
+
+        // KPIs
+        const kpis = [
+          { label: '有效需求', val: `${t.demand}`, sub: `A=${st.sku.A.demand} / B=${st.sku.B.demand}`, cls: '' },
+          { label: '实际成交', val: `${t.served}`, sub: `履约率 ${t.fillRatePct}%`, cls: t.unmet === 0 ? 'good' : 'warn' },
+          { label: '残余库存', val: `${t.residual}`, sub: `Day ${d.day} 在库 ${d.invA + d.invB}`, cls: t.residual > 0 ? 'warn' : 'good' },
+          { label: '未满足缺口', val: `${t.unmet}`, sub: `B缺口=${st.sku.B.unmet}`, cls: t.unmet > 0 ? 'bad' : 'good' },
+          { label: '代理经营利润', val: `${t.operatingProfit >= 0 ? '+' : ''}${t.operatingProfit}`, sub: `毛利${t.grossProfit}-固费${t.fixedCost}`, cls: t.operatingProfit >= 0 ? 'good' : 'bad' },
+          { label: 'R2 收益分成', val: `${st.gainExercise.distributorGain}`, sub: `分销${st.gainShare}% / 厂${st.gainExercise.manufacturerGain}`, cls: '' }
+        ];
+        document.getElementById('kpiStrip').innerHTML = kpis.map((k) =>
+          `<div class="kpi ${k.cls}"><div class="k-label">${k.label}</div><div class="k-val">${k.val}</div><div class="k-sub">${k.sub}</div></div>`
+        ).join('');
+
+        // SKU table
+        document.getElementById('skuTable').innerHTML = `
+          <thead><tr><th>SKU</th><th>供给</th><th>需求</th><th>成交</th><th>残余</th><th>缺货</th></tr></thead>
+          <tbody>
+            <tr><td>SKU-A</td><td>${st.sku.A.supply}</td><td>${st.sku.A.demand}</td><td>${st.sku.A.served}</td><td>${st.sku.A.residual}</td><td>${st.sku.A.unmet}</td></tr>
+            <tr><td>SKU-B</td><td>${st.sku.B.supply}</td><td>${st.sku.B.demand}</td><td>${st.sku.B.served}</td><td>${st.sku.B.residual}</td><td>${st.sku.B.unmet}</td></tr>
+            <tr style="font-weight:700;"><td>合计</td><td>${t.supply}</td><td>${t.demand}</td><td>${t.served}</td><td>${t.residual}</td><td>${t.unmet}</td></tr>
+          </tbody>`;
+
+        // Controls sync
+        document.getElementById('planMismatchBtn').classList.toggle('active', st.planId === 'mismatch');
+        document.getElementById('planBalancedBtn').classList.toggle('active', st.planId === 'balanced');
+        document.getElementById('shockToggleBtn').classList.toggle('active', st.demandShock);
+        document.getElementById('shockVal').textContent = st.demandShock ? '已激活 (-30%)' : '关闭 (100%)';
+        document.getElementById('daySlider').value = st.day;
+        document.getElementById('dayVal').textContent = `Day ${st.day}`;
+        document.getElementById('shareSlider').value = st.gainShare;
+        document.getElementById('shareVal').textContent = `${st.gainShare}%`;
+
+        chapterDots.querySelectorAll('.chap-pill').forEach((el, i) => el.classList.toggle('active', i === beat.id));
+
+        // Update SVG node metrics & emphasis
+        const nodeText = {
+          mfg: `供给 ${t.supply}`,
+          warehouse: `库 ${d.invA + d.invB} | 残 ${t.residual}`,
+          distributor: `履约 ${t.fillRatePct}%`,
+          retail: `线下 ≈${Math.round(t.served * 0.6)}`,
+          ecom: `线上 ≈${t.served - Math.round(t.served * 0.6)}`,
+          customer: `需求 ${t.demand}`,
+          capital: `利润 ${t.operatingProfit >= 0 ? '+' : ''}${t.operatingProfit}`
+        };
+        const focusSet = new Set(beat.focus);
+        const sel = ctrl.getSelectedEntity();
+        ctrl.ENTITIES.forEach((ent) => {
+          const el = nodeEls.get(ent.id);
+          const isFocus = focusSet.has(ent.id);
+          const isSel = sel === ent.id;
+          el.metric.textContent = nodeText[ent.id];
+          el.g.setAttribute('opacity', isFocus ? '1' : '0.42');
+          el.rect.setAttribute('stroke', isSel ? '#b6422c' : (isFocus ? '#1b1e23' : '#9c9282'));
+          el.rect.setAttribute('stroke-width', isSel ? '2.8' : '1.6');
+          let barColor = '#2b5b84';
+          if (ent.id === 'warehouse' && t.residual > 0) barColor = '#b66e1d';
+          if (ent.id === 'distributor' && t.unmet > 0) barColor = '#b6422c';
+          if (ent.id === 'capital') barColor = t.operatingProfit >= 0 ? '#1f6b5c' : '#b6422c';
+          el.bar.setAttribute('fill', barColor);
+        });
+
+        // Inspector
+        const insp = ctrl.inspectEntity(sel);
+        document.getElementById('inspectorTitle').textContent = `实体检查器 · ${insp.name} (${insp.rule})`;
+        document.getElementById('inspectorMetric').textContent = insp.metric;
+        document.getElementById('inspectorDetail').textContent = insp.detail;
+        document.getElementById('inspectorFormula').textContent = insp.formula;
+      }
+
+      // Transport controls
+      function stopAutoplay() {
+        if (playTimer) { clearInterval(playTimer); playTimer = null; }
+        document.getElementById('playBtn').textContent = '▶ 自动播放';
+      }
+      function startAutoplay(dir) {
+        stopAutoplay();
+        playDirection = dir;
+        document.getElementById('playBtn').textContent = '⏸ 暂停播放';
+        playTimer = setInterval(() => {
+          const next = (ctrl.getBeatIndex() + playDirection + ctrl.BEATS.length) % ctrl.BEATS.length;
+          ctrl.setBeat(next);
+          applyCameraTarget(ctrl.getBeat().camera);
+          renderUI();
+        }, 2800);
+      }
+
+      document.getElementById('prevBtn').addEventListener('click', () => {
+        stopAutoplay();
+        ctrl.setBeat(ctrl.getBeatIndex() - 1);
+        applyCameraTarget(ctrl.getBeat().camera);
+        renderUI();
+      });
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        stopAutoplay();
+        ctrl.setBeat(ctrl.getBeatIndex() + 1);
+        applyCameraTarget(ctrl.getBeat().camera);
+        renderUI();
+      });
+      document.getElementById('playBtn').addEventListener('click', () => {
+        if (playTimer) stopAutoplay(); else startAutoplay(1);
+      });
+      document.getElementById('revBtn').addEventListener('click', () => {
+        stopAutoplay();
+        const prev = Math.max(0, ctrl.getBeatIndex() - 1);
+        ctrl.setBeat(prev);
+        applyCameraTarget(ctrl.getBeat().camera);
+        renderUI();
+      });
+      document.getElementById('replay30Btn').addEventListener('click', () => {
+        if (replay30Timer) clearInterval(replay30Timer);
+        let d = 1;
+        ctrl.updateParams({ day: d });
+        renderUI();
+        replay30Timer = setInterval(() => {
+          d += 1;
+          ctrl.updateParams({ day: d });
+          renderUI();
+          if (d >= 30) { clearInterval(replay30Timer); replay30Timer = null; }
+        }, 90);
+      });
+
+      document.getElementById('planMismatchBtn').addEventListener('click', () => { ctrl.updateParams({ plan: 'mismatch' }); renderUI(); });
+      document.getElementById('planBalancedBtn').addEventListener('click', () => { ctrl.updateParams({ plan: 'balanced' }); renderUI(); });
+      document.getElementById('shockToggleBtn').addEventListener('click', () => {
+        const p = ctrl.getParams();
+        ctrl.updateParams({ demandShock: !p.demandShock });
+        renderUI();
+      });
+      document.getElementById('daySlider').addEventListener('input', (e) => { ctrl.updateParams({ day: Number(e.target.value) }); renderUI(); });
+      document.getElementById('shareSlider').addEventListener('input', (e) => { ctrl.updateParams({ gainShare: Number(e.target.value) }); renderUI(); });
+      document.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => rebuildParticles(Number(b.dataset.p))));
+      document.getElementById('camResetBtn').addEventListener('click', () => applyCameraTarget({ x: 500, y: 285, zoom: 1.0 }));
+      document.getElementById('camFocusBtn').addEventListener('click', () => applyCameraTarget(ctrl.getBeat().camera));
+
+      // Animation loop + frame timing telemetry
+      const frameTimes = [];
+      let lastTs = performance.now();
+      let fpsFrames = 0;
+      let fpsMark = lastTs;
+
+      function tick(now) {
+        const dt = now - lastTs;
+        lastTs = now;
+        if (dt > 0 && dt < 250) {
+          frameTimes.push(dt);
+          if (frameTimes.length > 180) frameTimes.shift();
+        }
+        fpsFrames += 1;
+        if (now - fpsMark >= 500) {
+          const fps = Math.round((fpsFrames * 1000) / (now - fpsMark));
+          document.getElementById('fpsBadge').textContent = `FPS: ${fps}`;
+          fpsFrames = 0;
+          fpsMark = now;
+        }
+
+        // Smooth native camera interpolation
+        cam.x += (cam.tx - cam.x) * 0.14;
+        cam.y += (cam.ty - cam.y) * 0.14;
+        cam.zoom += (cam.tzoom - cam.zoom) * 0.14;
+        const vw = 1000 / cam.zoom;
+        const vh = 560 / cam.zoom;
+        svg.setAttribute('viewBox', `${(cam.x - vw / 2).toFixed(2)} ${(cam.y - vh / 2).toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`);
+
+        // Update SVG particle DOM nodes
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.t = (p.t + p.speed) % 1;
+          const pt = quadPt(p.link, p.t);
+          p.el.setAttribute('cx', pt.x.toFixed(1));
+          p.el.setAttribute('cy', pt.y.toFixed(1));
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      // Uniform QA & Benchmark Hook
+      window.__SCENE_INSPECT__ = function () {
+        const st = ctrl.evaluate();
+        return {
+          engine: 'svg-native',
+          engineVersion: 'native-svg-dom',
+          rendererType: 'SVG',
+          beatIndex: ctrl.getBeatIndex(),
+          scenarioId: st.planId,
+          demandShock: st.demandShock,
+          day: st.day,
+          gainShare: st.gainShare,
+          particleCount: ctrl.getParticleCount(),
+          totals: st.totals,
+          conservedAll30Days: st.conservedAll30Days,
+          selectedEntity: ctrl.getSelectedEntity(),
+          camera: { x: +cam.x.toFixed(1), y: +cam.y.toFixed(1), zoom: +cam.zoom.toFixed(2) },
+          frameTimes: frameTimes.slice(),
+          errors: errors.slice()
+        };
+      };
+
+      window.__SCENE_API__ = {
+        setBeat: (i) => { stopAutoplay(); ctrl.setBeat(i); applyCameraTarget(ctrl.getBeat().camera); cam.x = cam.tx; cam.y = cam.ty; cam.zoom = cam.tzoom; renderUI(); },
+        updateParams: (p) => { ctrl.updateParams(p); renderUI(); },
+        selectEntity: (id) => { ctrl.selectEntity(id); renderUI(); },
+        setParticles: (n) => { rebuildParticles(n); frameTimes.length = 0; },
+        snapshot: () => ctrl.snapshot(),
+        restore: (s) => { ctrl.restore(s); applyCameraTarget(ctrl.getBeat().camera); renderUI(); }
+      };
+
+      rebuildParticles(50);
+      applyCameraTarget(ctrl.getBeat().camera);
+      renderUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

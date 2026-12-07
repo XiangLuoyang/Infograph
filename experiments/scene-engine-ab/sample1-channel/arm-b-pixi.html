@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sample 1 · Arm B (PixiJS + GSAP) — 合成渠道经营世界</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>合成渠道经营世界 · 双 SKU 守恒与叙事镜头实验</h1>
+        <div class="sub">Sample 1 受控对照 · 共享纯 JS 业务内核（R0 数学守恒 / R1 条件规则 / R2 收益分配假设）</div>
+      </div>
+      <div class="badges">
+        <span class="badge engine" id="engineBadge">Arm B · PixiJS + GSAP</span>
+        <span class="badge ok" id="conserveBadge">30天守恒: 校验中</span>
+        <span class="badge" id="fpsBadge">FPS: --</span>
+      </div>
+    </header>
+
+    <section class="kpi-strip" id="kpiStrip"></section>
+
+    <main class="workspace">
+      <section class="stage-card">
+        <div class="beat-header">
+          <div class="beat-title" id="beatTitle"></div>
+          <span class="beat-tag" id="beatTag"></span>
+        </div>
+        <div class="beat-summary" id="beatSummary"></div>
+        <div class="viewport" id="viewport">
+          <div class="cam-controls">
+            <button class="cam-btn" id="camResetBtn" type="button">镜头复位</button>
+            <button class="cam-btn" id="camFocusBtn" type="button">跟随章节焦点</button>
+          </div>
+          <div id="pixiHost" style="width:100%;height:100%;"></div>
+        </div>
+        <div class="timeline-bar">
+          <div class="transport">
+            <button class="btn" id="prevBtn" type="button">← 上一章</button>
+            <button class="btn primary" id="playBtn" type="button">▶ 自动播放</button>
+            <button class="btn" id="revBtn" type="button">◀ 倒放章节</button>
+            <button class="btn" id="nextBtn" type="button">下一章 →</button>
+            <button class="btn" id="replay30Btn" type="button">⟳ 30天推演回放</button>
+            <span style="margin-left:auto;font-size:11.5px;color:#555c66;" id="clockStatus">叙事第 1/8 章 · 模拟第 30 天</span>
+          </div>
+          <div class="chapter-dots" id="chapterDots"></div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="card">
+          <h3>情景与推演控制</h3>
+          <div class="control-group">
+            <div class="control-label"><span>供给方案（非等预算）</span></div>
+            <div class="seg">
+              <button class="btn" id="planMismatchBtn" type="button">错配 200/30</button>
+              <button class="btn" id="planBalancedBtn" type="button">协同 100/50</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>外生需求冲击</span><span id="shockVal">关闭 (100%)</span></div>
+            <button class="btn" id="shockToggleBtn" type="button" style="width:100%;">切换需求冲击 (-30%)</button>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>30天离散模拟时钟</span><span id="dayVal">Day 30</span></div>
+            <input type="range" id="daySlider" min="1" max="30" value="30" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>R2 增量收益分成（分销）</span><span id="shareVal">50%</span></div>
+            <input type="range" id="shareSlider" min="20" max="80" value="50" />
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>压测流动粒子数（仅视觉）</span><span id="particleVal">50</span></div>
+            <div class="seg-3">
+              <button class="btn active" data-p="50" type="button">50</button>
+              <button class="btn" data-p="250" type="button">250</button>
+              <button class="btn" data-p="800" type="button">800</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>双 SKU 守恒明细（R0）</h3>
+          <table class="sku-table" id="skuTable"></table>
+        </div>
+
+        <div class="card">
+          <h3 id="inspectorTitle">实体检查器 · 中心货盘仓</h3>
+          <div class="inspector-metric" id="inspectorMetric"></div>
+          <div class="inspector-detail" id="inspectorDetail"></div>
+          <div class="inspector-formula" id="inspectorFormula"></div>
+        </div>
+      </aside>
+    </main>
+
+    <div class="footnote">
+      <strong>数据与因果边界声明：</strong>本页全部实体、货盘、成本与收益数字均为合成实验数据，非真实公司经营预测。R0 严格满足 <code>served = min(S, D)</code>、<code>residual = max(0, S - D)</code>、<code>unmet = max(0, D - S)</code> 及 30 天库存守恒；两供给方案总量不同，未引入单价与预算约束；收益分配为独立 R2 假设练习。
+    </div>
+  </div>
+
+  <script src="../vendor/pixi.min.js"></script>
+  <script src="../vendor/gsap.min.js"></script>
+  <script src="./model.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const errors = [];
+      const host = document.getElementById('pixiHost');
+
+      // Hard gate: NO silent fallback allowed
+      if (typeof window.PIXI === 'undefined' || typeof window.gsap === 'undefined') {
+        const msg = 'FATAL: Local PixiJS or GSAP vendor library failed to load (silent fallback forbidden).';
+        errors.push(msg);
+        host.innerHTML = `<div style="padding:24px;color:#b6422c;font-weight:700;">${msg}</div>`;
+        window.__SCENE_INSPECT__ = () => ({ engine: 'pixi-gsap', engineVersion: null, rendererType: 'FAILED', errors });
+        return;
+      }
+
+      const ctrl = window.ChannelModel.createController(0);
+      const app = new PIXI.Application({
+        width: 1000,
+        height: 560,
+        backgroundColor: 0xfaf6ee,
+        antialias: true,
+        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        autoDensity: false
+      });
+      app.view.style.width = '100%';
+      app.view.style.height = '100%';
+      host.appendChild(app.view);
+
+      const rendererType = app.renderer.type === PIXI.RENDERER_TYPE.WEBGL ? 'WebGL' : 'Canvas';
+      document.getElementById('engineBadge').textContent = `Arm B · PixiJS ${PIXI.VERSION} (${rendererType}) + GSAP ${gsap.version}`;
+
+      const world = new PIXI.Container();
+      app.stage.addChild(world);
+
+      // Subtle cartographic/editorial grid
+      const gridGfx = new PIXI.Graphics();
+      gridGfx.lineStyle(1, 0xe7dfd0, 1);
+      for (let x = -200; x <= 1200; x += 40) { gridGfx.moveTo(x, -200); gridGfx.lineTo(x, 760); }
+      for (let y = -200; y <= 760; y += 40) { gridGfx.moveTo(-200, y); gridGfx.lineTo(1200, y); }
+      world.addChild(gridGfx);
+
+      const linksLayer = new PIXI.Container();
+      const particlesLayer = new PIXI.Container();
+      const nodesLayer = new PIXI.Container();
+      world.addChild(linksLayer, particlesLayer, nodesLayer);
+
+      const entityMap = new Map(ctrl.ENTITIES.map((e) => [e.id, e]));
+      const linkPaths = ctrl.LINKS.map((lk) => {
+        const a = entityMap.get(lk.from);
+        const b = entityMap.get(lk.to);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2 + (lk.kind === 'cash' ? 42 : 0);
+        return Object.assign({}, lk, { x1: a.x, y1: a.y, cx: mx, cy: my, x2: b.x, y2: b.y });
+      });
+
+      function quadPt(p, t) {
+        const u = 1 - t;
+        return {
+          x: u * u * p.x1 + 2 * u * t * p.cx + t * t * p.x2,
+          y: u * u * p.y1 + 2 * u * t * p.cy + t * t * p.y2
+        };
+      }
+
+      // Draw persistent links
+      const linksGfx = new PIXI.Graphics();
+      linksLayer.addChild(linksGfx);
+      linkPaths.forEach((lk) => {
+        linksGfx.lineStyle(lk.kind === 'cash' ? 2 : 2.6, lk.kind === 'cash' ? 0x2b5b84 : 0x9c9282, lk.kind === 'cash' ? 0.65 : 0.85);
+        linksGfx.moveTo(lk.x1, lk.y1);
+        linksGfx.quadraticCurveTo(lk.cx, lk.cy, lk.x2, lk.y2);
+
+        const mid = quadPt(lk, 0.5);
+        const txt = new PIXI.Text(lk.label, {
+          fontFamily: '-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif',
+          fontSize: 11,
+          fill: 0x666d78
+        });
+        txt.anchor.set(0.5, 1);
+        txt.position.set(mid.x, mid.y - 4);
+        linksLayer.addChild(txt);
+      });
+
+      // Persistent entity containers (stable identity across beats)
+      const nodeObjs = new Map();
+      ctrl.ENTITIES.forEach((ent) => {
+        const c = new PIXI.Container();
+        c.position.set(ent.x - ent.w / 2, ent.y - ent.h / 2);
+        c.eventMode = 'static';
+        c.cursor = 'pointer';
+
+        const bg = new PIXI.Graphics();
+        const bar = new PIXI.Graphics();
+        const title = new PIXI.Text(ent.name, {
+          fontFamily: '-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif',
+          fontSize: 12.5,
+          fontWeight: '700',
+          fill: 0x1b1e23
+        });
+        title.anchor.set(0.5, 0);
+        title.position.set(ent.w / 2, 11);
+
+        const metric = new PIXI.Text('', {
+          fontFamily: '-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif',
+          fontSize: 12,
+          fontWeight: '700',
+          fill: 0x2b5b84
+        });
+        metric.anchor.set(0.5, 0);
+        metric.position.set(ent.w / 2, 31);
+
+        const sub = new PIXI.Text(ent.role, {
+          fontFamily: '-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif',
+          fontSize: 10,
+          fill: 0x666d78
+        });
+        sub.anchor.set(0.5, 0);
+        sub.position.set(ent.w / 2, 50);
+
+        c.addChild(bg, bar, title, metric, sub);
+        c.on('pointertap', () => {
+          ctrl.selectEntity(ent.id);
+          renderUI();
+        });
+        nodesLayer.addChild(c);
+        nodeObjs.set(ent.id, { c, bg, bar, metric, ent });
+      });
+
+      // GPU-friendly shared particle textures via generateTexture
+      const texGreen = app.renderer.generateTexture(new PIXI.Graphics().beginFill(0x1f6b5c).drawCircle(0, 0, 3.3).endFill());
+      const texAmber = app.renderer.generateTexture(new PIXI.Graphics().beginFill(0xb66e1d).drawCircle(0, 0, 3.3).endFill());
+      const texBlue = app.renderer.generateTexture(new PIXI.Graphics().beginFill(0x2b5b84).drawCircle(0, 0, 2.8).endFill());
+
+      let particles = [];
+      function rebuildParticles(count) {
+        ctrl.setParticleCount(count);
+        particlesLayer.removeChildren();
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          const lk = linkPaths[i % linkPaths.length];
+          const tex = lk.kind === 'cash' ? texBlue : (i % 3 === 0 ? texAmber : texGreen);
+          const sp = new PIXI.Sprite(tex);
+          sp.anchor.set(0.5);
+          sp.alpha = 0.85;
+          particlesLayer.addChild(sp);
+          particles.push({
+            sp,
+            link: lk,
+            t: (i / count) % 1,
+            speed: 0.0028 + (i % 5) * 0.0005
+          });
+        }
+        document.getElementById('particleVal').textContent = String(count);
+        document.querySelectorAll('[data-p]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.p) === count);
+        });
+      }
+
+      // Camera controlled via GSAP tween
+      const cam = { x: 500, y: 285, zoom: 1.0 };
+      function syncWorldTransform() {
+        world.scale.set(cam.zoom);
+        world.position.set(500 - cam.x * cam.zoom, 280 - cam.y * cam.zoom);
+      }
+      function moveCamera(target, instant) {
+        gsap.killTweensOf(cam);
+        if (instant) {
+          cam.x = target.x; cam.y = target.y; cam.zoom = target.zoom;
+          syncWorldTransform();
+        } else {
+          gsap.to(cam, {
+            x: target.x,
+            y: target.y,
+            zoom: target.zoom,
+            duration: 0.65,
+            ease: 'power2.out',
+            onUpdate: syncWorldTransform
+          });
+        }
+      }
+
+      // GSAP narrative timeline for chapters
+      let playTimer = null;
+      let replayTween = null;
+
+      const chapterDots = document.getElementById('chapterDots');
+      ctrl.BEATS.forEach((b, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'chap-pill';
+        btn.type = 'button';
+        btn.textContent = `${i + 1}. ${b.tag.split(' ')[1] || b.tag}`;
+        btn.addEventListener('click', () => {
+          stopAutoplay();
+          ctrl.setBeat(i);
+          moveCamera(ctrl.getBeat().camera, false);
+          renderUI();
+        });
+        chapterDots.appendChild(btn);
+      });
+
+      function renderUI() {
+        const beat = ctrl.getBeat();
+        const st = ctrl.evaluate();
+        const t = st.totals;
+        const d = st.daySnap;
+
+        document.getElementById('beatTitle').textContent = beat.title;
+        document.getElementById('beatTag').textContent = beat.tag;
+        document.getElementById('beatSummary').textContent = beat.summary;
+        document.getElementById('conserveBadge').textContent = `30天守恒: ${st.conservedAll30Days ? 'PASS' : 'FAIL'}`;
+        document.getElementById('clockStatus').textContent = `叙事第 ${beat.id + 1}/8 章 · 模拟第 ${st.day}/30 天`;
+
+        const kpis = [
+          { label: '有效需求', val: `${t.demand}`, sub: `A=${st.sku.A.demand} / B=${st.sku.B.demand}`, cls: '' },
+          { label: '实际成交', val: `${t.served}`, sub: `履约率 ${t.fillRatePct}%`, cls: t.unmet === 0 ? 'good' : 'warn' },
+          { label: '残余库存', val: `${t.residual}`, sub: `Day ${d.day} 在库 ${d.invA + d.invB}`, cls: t.residual > 0 ? 'warn' : 'good' },
+          { label: '未满足缺口', val: `${t.unmet}`, sub: `B缺口=${st.sku.B.unmet}`, cls: t.unmet > 0 ? 'bad' : 'good' },
+          { label: '代理经营利润', val: `${t.operatingProfit >= 0 ? '+' : ''}${t.operatingProfit}`, sub: `毛利${t.grossProfit}-固费${t.fixedCost}`, cls: t.operatingProfit >= 0 ? 'good' : 'bad' },
+          { label: 'R2 收益分成', val: `${st.gainExercise.distributorGain}`, sub: `分销${st.gainShare}% / 厂${st.gainExercise.manufacturerGain}`, cls: '' }
+        ];
+        document.getElementById('kpiStrip').innerHTML = kpis.map((k) =>
+          `<div class="kpi ${k.cls}"><div class="k-label">${k.label}</div><div class="k-val">${k.val}</div><div class="k-sub">${k.sub}</div></div>`
+        ).join('');
+
+        document.getElementById('skuTable').innerHTML = `
+          <thead><tr><th>SKU</th><th>供给</th><th>需求</th><th>成交</th><th>残余</th><th>缺货</th></tr></thead>
+          <tbody>
+            <tr><td>SKU-A</td><td>${st.sku.A.supply}</td><td>${st.sku.A.demand}</td><td>${st.sku.A.served}</td><td>${st.sku.A.residual}</td><td>${st.sku.A.unmet}</td></tr>
+            <tr><td>SKU-B</td><td>${st.sku.B.supply}</td><td>${st.sku.B.demand}</td><td>${st.sku.B.served}</td><td>${st.sku.B.residual}</td><td>${st.sku.B.unmet}</td></tr>
+            <tr style="font-weight:700;"><td>合计</td><td>${t.supply}</td><td>${t.demand}</td><td>${t.served}</td><td>${t.residual}</td><td>${t.unmet}</td></tr>
+          </tbody>`;
+
+        document.getElementById('planMismatchBtn').classList.toggle('active', st.planId === 'mismatch');
+        document.getElementById('planBalancedBtn').classList.toggle('active', st.planId === 'balanced');
+        document.getElementById('shockToggleBtn').classList.toggle('active', st.demandShock);
+        document.getElementById('shockVal').textContent = st.demandShock ? '已激活 (-30%)' : '关闭 (100%)';
+        document.getElementById('daySlider').value = st.day;
+        document.getElementById('dayVal').textContent = `Day ${st.day}`;
+        document.getElementById('shareSlider').value = st.gainShare;
+        document.getElementById('shareVal').textContent = `${st.gainShare}%`;
+        chapterDots.querySelectorAll('.chap-pill').forEach((el, i) => el.classList.toggle('active', i === beat.id));
+
+        const nodeText = {
+          mfg: `供给 ${t.supply}`,
+          warehouse: `库 ${d.invA + d.invB} | 残 ${t.residual}`,
+          distributor: `履约 ${t.fillRatePct}%`,
+          retail: `线下 ≈${Math.round(t.served * 0.6)}`,
+          ecom: `线上 ≈${t.served - Math.round(t.served * 0.6)}`,
+          customer: `需求 ${t.demand}`,
+          capital: `利润 ${t.operatingProfit >= 0 ? '+' : ''}${t.operatingProfit}`
+        };
+        const focusSet = new Set(beat.focus);
+        const sel = ctrl.getSelectedEntity();
+        ctrl.ENTITIES.forEach((ent) => {
+          const obj = nodeObjs.get(ent.id);
+          const isFocus = focusSet.has(ent.id);
+          const isSel = sel === ent.id;
+          obj.metric.text = nodeText[ent.id];
+          gsap.to(obj.c, { alpha: isFocus ? 1 : 0.42, duration: 0.35, overwrite: 'auto' });
+
+          obj.bg.clear();
+          obj.bg.lineStyle(isSel ? 2.8 : 1.6, isSel ? 0xb6422c : (isFocus ? 0x1b1e23 : 0x9c9282));
+          obj.bg.beginFill(0xfffdf8);
+          obj.bg.drawRoundedRect(0, 0, ent.w, ent.h, 5);
+          obj.bg.endFill();
+
+          let barColor = 0x2b5b84;
+          if (ent.id === 'warehouse' && t.residual > 0) barColor = 0xb66e1d;
+          if (ent.id === 'distributor' && t.unmet > 0) barColor = 0xb6422c;
+          if (ent.id === 'capital') barColor = t.operatingProfit >= 0 ? 0x1f6b5c : 0xb6422c;
+          obj.bar.clear();
+          obj.bar.beginFill(barColor);
+          obj.bar.drawRoundedRect(0, 0, ent.w, 5, 2);
+          obj.bar.endFill();
+        });
+
+        const insp = ctrl.inspectEntity(sel);
+        document.getElementById('inspectorTitle').textContent = `实体检查器 · ${insp.name} (${insp.rule})`;
+        document.getElementById('inspectorMetric').textContent = insp.metric;
+        document.getElementById('inspectorDetail').textContent = insp.detail;
+        document.getElementById('inspectorFormula').textContent = insp.formula;
+      }
+
+      function stopAutoplay() {
+        if (playTimer) { clearInterval(playTimer); playTimer = null; }
+        document.getElementById('playBtn').textContent = '▶ 自动播放';
+      }
+      function startAutoplay() {
+        stopAutoplay();
+        document.getElementById('playBtn').textContent = '⏸ 暂停播放';
+        playTimer = setInterval(() => {
+          const next = (ctrl.getBeatIndex() + 1) % ctrl.BEATS.length;
+          ctrl.setBeat(next);
+          moveCamera(ctrl.getBeat().camera, false);
+          renderUI();
+        }, 2800);
+      }
+
+      document.getElementById('prevBtn').addEventListener('click', () => {
+        stopAutoplay();
+        ctrl.setBeat(ctrl.getBeatIndex() - 1);
+        moveCamera(ctrl.getBeat().camera, false);
+        renderUI();
+      });
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        stopAutoplay();
+        ctrl.setBeat(ctrl.getBeatIndex() + 1);
+        moveCamera(ctrl.getBeat().camera, false);
+        renderUI();
+      });
+      document.getElementById('playBtn').addEventListener('click', () => {
+        if (playTimer) stopAutoplay(); else startAutoplay();
+      });
+      document.getElementById('revBtn').addEventListener('click', () => {
+        stopAutoplay();
+        ctrl.setBeat(Math.max(0, ctrl.getBeatIndex() - 1));
+        moveCamera(ctrl.getBeat().camera, false);
+        renderUI();
+      });
+      document.getElementById('replay30Btn').addEventListener('click', () => {
+        if (replayTween) replayTween.kill();
+        const proxy = { d: 1 };
+        replayTween = gsap.to(proxy, {
+          d: 30,
+          duration: 2.7,
+          ease: 'none',
+          onUpdate: () => {
+            ctrl.updateParams({ day: Math.round(proxy.d) });
+            renderUI();
+          }
+        });
+      });
+
+      document.getElementById('planMismatchBtn').addEventListener('click', () => { ctrl.updateParams({ plan: 'mismatch' }); renderUI(); });
+      document.getElementById('planBalancedBtn').addEventListener('click', () => { ctrl.updateParams({ plan: 'balanced' }); renderUI(); });
+      document.getElementById('shockToggleBtn').addEventListener('click', () => {
+        const p = ctrl.getParams();
+        ctrl.updateParams({ demandShock: !p.demandShock });
+        renderUI();
+      });
+      document.getElementById('daySlider').addEventListener('input', (e) => { ctrl.updateParams({ day: Number(e.target.value) }); renderUI(); });
+      document.getElementById('shareSlider').addEventListener('input', (e) => { ctrl.updateParams({ gainShare: Number(e.target.value) }); renderUI(); });
+      document.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => rebuildParticles(Number(b.dataset.p))));
+      document.getElementById('camResetBtn').addEventListener('click', () => moveCamera({ x: 500, y: 285, zoom: 1.0 }, false));
+      document.getElementById('camFocusBtn').addEventListener('click', () => moveCamera(ctrl.getBeat().camera, false));
+
+      // Pixi ticker + frame timing telemetry
+      const frameTimes = [];
+      let lastTs = performance.now();
+      let fpsFrames = 0;
+      let fpsMark = lastTs;
+
+      app.ticker.add(() => {
+        const now = performance.now();
+        const dt = now - lastTs;
+        lastTs = now;
+        if (dt > 0 && dt < 250) {
+          frameTimes.push(dt);
+          if (frameTimes.length > 180) frameTimes.shift();
+        }
+        fpsFrames += 1;
+        if (now - fpsMark >= 500) {
+          const fps = Math.round((fpsFrames * 1000) / (now - fpsMark));
+          document.getElementById('fpsBadge').textContent = `FPS: ${fps}`;
+          fpsFrames = 0;
+          fpsMark = now;
+        }
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.t = (p.t + p.speed) % 1;
+          const pt = quadPt(p.link, p.t);
+          p.sp.position.set(pt.x, pt.y);
+        }
+      });
+
+      window.__SCENE_INSPECT__ = function () {
+        const st = ctrl.evaluate();
+        return {
+          engine: 'pixi-gsap',
+          engineVersion: `PixiJS ${PIXI.VERSION} + GSAP ${gsap.version}`,
+          rendererType,
+          beatIndex: ctrl.getBeatIndex(),
+          scenarioId: st.planId,
+          demandShock: st.demandShock,
+          day: st.day,
+          gainShare: st.gainShare,
+          particleCount: ctrl.getParticleCount(),
+          totals: st.totals,
+          conservedAll30Days: st.conservedAll30Days,
+          selectedEntity: ctrl.getSelectedEntity(),
+          camera: { x: +cam.x.toFixed(1), y: +cam.y.toFixed(1), zoom: +cam.zoom.toFixed(2) },
+          frameTimes: frameTimes.slice(),
+          errors: errors.slice()
+        };
+      };
+
+      window.__SCENE_API__ = {
+        setBeat: (i) => { stopAutoplay(); ctrl.setBeat(i); moveCamera(ctrl.getBeat().camera, true); renderUI(); },
+        updateParams: (p) => { ctrl.updateParams(p); renderUI(); },
+        selectEntity: (id) => { ctrl.selectEntity(id); renderUI(); },
+        setParticles: (n) => { rebuildParticles(n); frameTimes.length = 0; },
+        snapshot: () => ctrl.snapshot(),
+        restore: (s) => { ctrl.restore(s); moveCamera(ctrl.getBeat().camera, true); renderUI(); }
+      };
+
+      rebuildParticles(50);
+      moveCamera(ctrl.getBeat().camera, true);
+      renderUI();
+    })();
+  </script>
+</body>
+</html>

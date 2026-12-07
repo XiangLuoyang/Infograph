@@ -92,3 +92,15 @@ Before running, pre-register thresholds and number of repeated runs, target devi
 **Parked / research backlog.** Do not add packages, runtime adapters, schemas, manifest changes, mandatory renderers, or release gates now. No change to the existing Skill or core workflow. If a future real use case crosses the complexity threshold, first run the matched experiment and review the results independently. Possible outcome: an opt-in renderer adapter, not an Information Scene Engine rewrite. A separate approved engineering proposal is required before integration.
 
 The enduring asset is the media-independent narrative → attention → layout workflow, chart/representation library, evidence and production QA. The runtime is replaceable.
+
+## 8. Sandbox A/B Calibration Addendum (2026-12-07)
+
+Following the adoption gate in Section 6, an isolated cross-domain sandbox (`experiments/scene-engine-ab/`) executed controlled A/B runs in Playwright Chromium with locally vendored **PixiJS 7.4.3 (WebGL) + GSAP 3.12.5** (zero CDN dependency, no silent fallback) across two domains sharing pure JS `model.js` kernels and `window.__SCENE_INSPECT__`:
+1. **Sample 1 (Synthetic Channel Operating World B):** 8 beats, 30-day two-SKU conservation, gain-sharing.
+2. **Sample 2 (Non-business — Four Crossings of the Chishui River / 四渡赤水沙盘推演):** 8 historical campaign chapters + 2 counterfactual scenarios on Imhof cartography.
+
+**Observed outcomes (headless Chromium / SwiftShader WebGL):**
+- **Equivalence & QA gates:** 100% parity between SVG and PixiJS+GSAP arms (`0` errors, `0` desktop/mobile overflow, exact state restoration on seek/reverse, verified `PixiJS 7.4.3 WebGL` + `GSAP 3.12.5` runtime).
+- **Attribution resolved:** Static and normal-density visual quality came from the shared visual world and `Scene Contract`, not PixiJS. Smooth camera/timeline scrubbing came from **GSAP (72 KB)**, which can drive SVG directly without PixiJS (456 KB).
+- **Measured scaling crossover:** SVG beat or matched PixiJS at `50` and `250` concurrent moving particles (`16.7–33.3 ms` p50 vs `33.3–40.2 ms`) with `0 KB` vendor payload; at `800` particles SVG degraded sharply (`33.4–50.0 ms`, dropping to 20 FPS on Sample 2) while PixiJS stayed nearly flat (`34.3–41.6 ms`, +3% slope).
+- **Updated disposition:** Retain core zero-dependency hygiene (`package.json` unchanged). Adopt the renderer-agnostic **M4 Scene Contract** + deterministic CLI router (`scripts/route-scene.mjs`, see [Universal Visual Blueprint](../architecture/universal-visual-blueprint.md)), defaulting to SVG/HTML (+ optional GSAP for scrub timelines) and reserving PixiJS strictly for `> 250` concurrent moving entities or 2.5D/GPU-heavy scenes.

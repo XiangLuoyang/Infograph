@@ -1,5 +1,9 @@
 # Research & methods index
 
+## Architecture & roadmap
+
+- [Universal visual expression blueprint (V2)](architecture/universal-visual-blueprint.md) — cross-domain positioning, five-mode cognitive routing (M1–M5), code-driven renderer tiering, M4 Scene Contract, and cross-domain A/B calibration plan.
+
 ## Visual grammar
 
 - [Five-dimensional design grammar](foundations/five-dimension-design-grammar.md) — color, layout, material, chart/representation and interaction.

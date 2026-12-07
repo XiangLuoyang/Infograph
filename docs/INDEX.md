@@ -19,6 +19,7 @@
 - [Enterprise decision narratives](research/enterprise-dashboard-narrative.md) — reporting and evidence.
 - [Three business visual paradigms](research/business-channel-process-visual-paradigms.md) — operations, network, process.
 - [Business mechanism workbench](research/channel-business-mechanism-workbench.md) — speculative architecture and validation criteria.
+- [Lightweight Information Scene Engine](research/lightweight-information-scene-engine.md) — parked optional PixiJS + GSAP runtime research; two prototype summaries, evidence limits and controlled adoption gate.
 - [ATLAS dashboard](research/atlas-sea-dashboard-case.md) — one-page HTML showcase.
 - [Map material/rendering languages](research/map-rendering-languages.md), [five styles](research/map-five-style-interactions.md), [six-style evaluation](research/map-six-style-evaluation.md), [map/simulation layering](research/map-simulation-layering.md).
 

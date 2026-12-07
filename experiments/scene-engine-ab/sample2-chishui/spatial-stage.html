@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>四渡赤水 · 1935 — 活空间舞台 (Real Cartography + Frostpunk/Shipmap/Minard)</title>
+  <style>
+    :root {
+      --void: #070d14;
+      --hud-bg: rgba(8, 15, 24, 0.82);
+      --hud-border: rgba(145, 186, 224, 0.2);
+      --ink: #eef4fa;
+      --ink-dim: #8ea5bc;
+      --accent: #ff5538;
+      --amber: #f2b144;
+      --cyan: #48b8e8;
+      --good: #34d399;
+      --violet: #a78bfa;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+      --font-serif: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--void);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #stageRoot {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #08111a;
+      overflow: hidden;
+    }
+
+    #terrainCanvas, #fxCanvas, #mapSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #terrainCanvas, #fxCanvas { pointer-events: none; }
+    #mapSvg { cursor: grab; }
+    #mapSvg:active { cursor: grabbing; }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at center, transparent 62%, rgba(3, 7, 12, 0.68) 100%),
+        linear-gradient(to bottom, rgba(4, 9, 15, 0.78) 0%, transparent 10%, transparent 76%, rgba(4, 9, 15, 0.92) 100%);
+      z-index: 3;
+    }
+
+    /* TOP HAIRLINE TELEMETRY RAIL */
+    .top-rail {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 40px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: linear-gradient(to bottom, rgba(6, 12, 20, 0.9), rgba(6, 12, 20, 0.6));
+      border-bottom: 1px solid var(--hud-border);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+      font-size: 12px;
+    }
+
+    .brand { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+    .brand-title { font-family: var(--font-serif); font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: #f6f9fc; }
+    .brand-sub { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-dim); letter-spacing: 0.05em; }
+
+    .telemetry { display: flex; align-items: center; gap: 20px; font-variant-numeric: tabular-nums; }
+    .tel-item { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .tel-k { font-size: 10.5px; color: var(--ink-dim); letter-spacing: 0.04em; }
+    .tel-v { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--ink); }
+    .tel-v.hot { color: var(--accent); }
+    .tel-v.good { color: var(--good); }
+    .tel-v.amber { color: var(--amber); }
+
+    .top-actions { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--hud-border);
+      color: var(--ink);
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .hud-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    /* FLOATING STORY CUE (Top-left, crisp, compact) */
+    .story-cue {
+      position: fixed;
+      top: 52px;
+      left: 20px;
+      max-width: 340px;
+      z-index: 8;
+      pointer-events: none;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+    }
+    .cue-date { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--amber); }
+    .cue-title { margin: 3px 0 4px; font-family: var(--font-serif); font-size: 21px; font-weight: 700; color: #fff; line-height: 1.25; }
+    .cue-desc { margin: 0; font-size: 12px; color: rgba(226, 236, 246, 0.86); line-height: 1.5; }
+
+    /* CONTEXTUAL LEGEND (Top-Right, adapts cleanly to active lens) */
+    .lens-legend {
+      position: fixed;
+      top: 52px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 5px 12px;
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      backdrop-filter: blur(8px);
+      z-index: 8;
+      font-size: 11px;
+    }
+    .lg-item { display: inline-flex; align-items: center; gap: 5px; color: rgba(226, 238, 248, 0.88); white-space: nowrap; }
+    .lg-swatch { width: 10px; height: 3px; border-radius: 1px; display: inline-block; }
+    .lg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* ON-DEMAND FLOATING INTELLIGENCE DOSSIER */
+    .dossier {
+      position: fixed;
+      right: 20px;
+      top: 94px;
+      width: 280px;
+      padding: 12px 14px;
+      background: rgba(9, 17, 28, 0.9);
+      border: 1px solid rgba(145, 186, 224, 0.28);
+      border-left: 3px solid var(--accent);
+      backdrop-filter: blur(12px);
+      z-index: 12;
+      opacity: 0;
+      transform: translateX(14px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .dossier.open { opacity: 1; transform: translateX(0); pointer-events: auto; }
+    .dossier-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .dossier-name { font-size: 13.5px; font-weight: 700; }
+    .dossier-close { background: none; border: none; color: var(--ink-dim); font-size: 16px; cursor: pointer; }
+    .dossier-metric { font-family: var(--font-mono); font-size: 12px; color: var(--amber); margin-bottom: 5px; }
+    .dossier-detail { font-size: 12px; color: rgba(232, 240, 248, 0.86); line-height: 1.5; margin-bottom: 7px; }
+    .dossier-rule { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-dim); border-top: 1px solid var(--hud-border); padding-top: 5px; }
+
+    .boundary-pop {
+      position: fixed;
+      right: 18px; top: 48px;
+      width: 340px;
+      padding: 12px 14px;
+      background: rgba(8, 15, 24, 0.95);
+      border: 1px solid var(--hud-border);
+      backdrop-filter: blur(12px);
+      font-size: 11.5px;
+      color: var(--ink-dim);
+      line-height: 1.55;
+      z-index: 20;
+      display: none;
+    }
+    .boundary-pop.open { display: block; }
+
+    /* FROSTPUNK-STYLE FOCAL VERDICT */
+    .focal-verdict {
+      position: fixed;
+      left: 50%;
+      bottom: 118px;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 8;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.98);
+      white-space: nowrap;
+    }
+    .verdict-sub { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--ink-dim); }
+    .verdict-main { font-family: var(--font-serif); font-size: 18px; font-weight: 700; letter-spacing: 0.06em; color: #fff; margin-top: 2px; }
+    .verdict-main span { color: var(--amber); font-family: var(--font-mono); }
+
+    /* BOTTOM CINEMA RAIL */
+    .bottom-dock {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: linear-gradient(to top, rgba(5, 10, 17, 0.97) 0%, rgba(6, 13, 22, 0.85) 75%, transparent 100%);
+      padding: 8px 20px 10px;
+      z-index: 10;
+    }
+
+    .minard-strip {
+      max-width: 1140px;
+      margin: 0 auto 6px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .transport-mini { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .t-btn {
+      width: 30px; height: 28px;
+      border-radius: 2px;
+      border: 1px solid var(--hud-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .t-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .t-btn.play { width: 38px; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+    .profile-wrap { position: relative; flex: 1; height: 48px; }
+    #minardSvg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+    .lens-bar {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(145, 186, 224, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lens-group { display: flex; align-items: center; gap: 22px; overflow-x: auto; scrollbar-width: none; }
+    .lens-group::-webkit-scrollbar { display: none; }
+
+    .lens-tab {
+      background: none;
+      border: none;
+      padding: 4px 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-dim);
+      cursor: pointer;
+      position: relative;
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+    .lens-tab:hover { color: #fff; }
+    .lens-tab.active { color: #fff; }
+    .lens-tab.active::after {
+      content: "";
+      position: absolute; left: 0; right: 0; bottom: -2px; height: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .lens-right { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); white-space: nowrap; }
+    .live-pill { color: var(--good); font-weight: 700; letter-spacing: 0.08em; }
+
+    .onworld-pin { cursor: pointer; }
+    .onworld-pin:hover .pin-ring { stroke: #ffffff; stroke-width: 1.8; }
+
+    @keyframes pulseFlow {
+      from { stroke-dashoffset: 180; }
+      to { stroke-dashoffset: 0; }
+    }
+    .active-pulse {
+      animation: pulseFlow 2.2s linear infinite;
+    }
+
+    @media (max-width: 720px) {
+      .top-rail { padding: 0 10px; height: 38px; }
+      .brand-sub, .telemetry { display: none; }
+      .story-cue { top: 46px; left: 12px; right: 12px; max-width: none; }
+      .cue-title { font-size: 15.5px; }
+      .cue-desc { font-size: 11px; }
+      .lens-legend { top: auto; bottom: 156px; left: 50%; right: auto; transform: translateX(-50%); font-size: 10px; padding: 4px 9px; gap: 7px; }
+      .focal-verdict { bottom: 118px; }
+      .verdict-main { font-size: 14px; }
+      .bottom-dock { padding: 6px 10px 8px; }
+      .lens-group { gap: 12px; }
+      .lens-tab { font-size: 11px; }
+      .dossier { left: 12px; right: 12px; width: auto; top: auto; bottom: 146px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stageRoot">
+    <canvas id="terrainCanvas"></canvas>
+    <svg id="mapSvg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="四渡赤水真实经纬度活空间沙盘">
+      <defs>
+        <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="2.2" result="b" />
+          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+        <marker id="redHead" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 8.8 5 L 0 8.8 L 2.2 5 z" fill="#ff6142" />
+        </marker>
+        <marker id="mintHead" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 8.8 5 L 0 8.8 L 2.2 5 z" fill="#34d399" />
+        </marker>
+        <marker id="violetHead" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 8.8 5 L 0 8.8 L 2.2 5 z" fill="#a78bfa" />
+        </marker>
+        <marker id="enemyHead" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+          <path d="M 0 1.5 L 8.2 5 L 0 8.5 z" fill="#89b4db" />
+        </marker>
+      </defs>
+      <g id="worldGroup">
+        <g id="borderLayer"></g>
+        <g id="riverLayer"></g>
+        <g id="fiskLayer"></g>
+        <g id="routeLayer"></g>
+        <g id="landmarkLayer"></g>
+        <g id="actorLayer"></g>
+        <g id="pinLayer"></g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="vignette"></div>
+
+  <header class="top-rail">
+    <div class="brand">
+      <span class="brand-title">四渡赤水 · 1935</span>
+      <span class="brand-sub">WGS84 川黔滇活空间沙盘</span>
+    </div>
+    <div class="telemetry" id="telemetryRail"></div>
+    <div class="top-actions">
+      <button class="hud-btn" id="resetCamBtn" type="button">全景</button>
+      <button class="hud-btn" id="focusCamBtn" type="button">战区镜头</button>
+      <button class="hud-btn" id="boundaryBtn" type="button">R0/R2 口径</button>
+    </div>
+  </header>
+
+  <section class="story-cue">
+    <div class="cue-date" id="cueDate"></div>
+    <h1 class="cue-title" id="cueTitle"></h1>
+    <p class="cue-desc" id="cueDesc"></p>
+  </section>
+
+  <div class="lens-legend" id="lensLegend"></div>
+
+  <aside class="dossier" id="dossier">
+    <div class="dossier-head">
+      <span class="dossier-name" id="dosName"></span>
+      <button class="dossier-close" id="dosClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="dossier-metric" id="dosMetric"></div>
+    <div class="dossier-detail" id="dosDetail"></div>
+    <div class="dossier-rule" id="dosRule"></div>
+  </aside>
+
+  <div class="boundary-pop" id="boundaryPop">
+    <strong>地理与推演口径（R0 / R1 / R2）：</strong><br />
+    · <strong>R0 地理与史实</strong>：所有城市、渡口、省界与水系采用川黔滇真实经纬度（101.5°E–108.5°E，24.3°N–29.85°N）等距投影；地形晕渲由四川盆地与云贵高原起伏模型生成。<br />
+    · <strong>R1 包围等值场</strong>：热力透镜基于 125×75 网格标量场实时计算敌兵压迫势能与金沙江破围走廊。<br />
+    · <strong>R2 反事实锚点</strong>：点击地图上<strong>土城</strong>或<strong>贵阳</strong>的抉择锚点，可当场触发强渡长江或跳过佯攻推演。
+  </div>
+
+  <div class="focal-verdict">
+    <div class="verdict-sub" id="verdictSub"></div>
+    <div class="verdict-main" id="verdictMain"></div>
+  </div>
+
+  <footer class="bottom-dock">
+    <div class="minard-strip">
+      <div class="transport-mini">
+        <button class="t-btn" id="revBtn" type="button" title="回溯">◀</button>
+        <button class="t-btn play" id="playBtn" type="button" title="播放">▶</button>
+        <button class="t-btn" id="nextBtn" type="button" title="下一阶段">▶│</button>
+      </div>
+      <div class="profile-wrap">
+        <svg id="minardSvg" viewBox="0 0 960 48" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div class="lens-bar">
+      <div class="lens-group">
+        <button class="lens-tab active" data-lens="flow" type="button">战役机动 · Minard / Shipmap</button>
+        <button class="lens-tab" data-lens="thermal" type="button">包围等值热力场 · Frostpunk</button>
+        <button class="lens-tab" data-lens="palimpsest" type="button">四渡全览 × 反事实 · Fisk</button>
+      </div>
+      <div class="lens-right">
+        <span id="scenarioStatus">历史真实路线</span>
+        <span>·</span>
+        <span class="live-pill">101.5°E – 108.5°E</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../vendor/gsap.min.js"></script>
+  <script src="./geo-model.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const errors = [];
+      const ctrl = window.ChishuiGeoModel.createController(3);
+      const hasGsap = typeof window.gsap !== 'undefined';
+      const svgNS = 'http://www.w3.org/2000/svg';
+
+      let activeLens = 'flow';
+      let dossierOpen = false;
+      let playTimer = null;
+
+      const terrainCanvas = document.getElementById('terrainCanvas');
+      const terrainCtx = terrainCanvas.getContext('2d');
+      const mapSvg = document.getElementById('mapSvg');
+
+      const borderLayer = document.getElementById('borderLayer');
+      const riverLayer = document.getElementById('riverLayer');
+      const fiskLayer = document.getElementById('fiskLayer');
+      const routeLayer = document.getElementById('routeLayer');
+      const landmarkLayer = document.getElementById('landmarkLayer');
+      const actorLayer = document.getElementById('actorLayer');
+      const pinLayer = document.getElementById('pinLayer');
+
+      const DEFAULT_CAM = { x: 500, y: 315, zoom: 1.0 };
+      const cam = Object.assign({}, DEFAULT_CAM);
+
+      function isPortrait() { return window.innerHeight > window.innerWidth; }
+
+      function worldToScreen(wx, wy, cw, ch) {
+        const vw = 1000 / cam.zoom;
+        const vh = 600 / cam.zoom;
+        const vx = cam.x - vw / 2;
+        const vy = cam.y - vh / 2;
+        const scale = isPortrait() ? Math.min(cw / vw, ch / vh) : Math.max(cw / vw, ch / vh);
+        const ox = (cw - vw * scale) / 2;
+        const oy = (ch - vh * scale) / 2;
+        return { x: ox + (wx - vx) * scale, y: oy + (wy - vy) * scale, scale, vx, vy, vw, vh, ox, oy };
+      }
+
+      // ============================================================
+      // 1. REAL SHADED-RELIEF TOPOGRAPHIC BASEMAP (Offscreen 1000x600)
+      //    Deterministic fBm fractal noise + real Sichuan Basin / Yungui Plateau centers
+      //    + NW directional hillshade + fine organic topographic isolines!
+      // ============================================================
+      function hash2(ix, iy) {
+        const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+      function smoothNoise(x, y) {
+        const ix = Math.floor(x), iy = Math.floor(y);
+        const fx = x - ix, fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx);
+        const uy = fy * fy * (3 - 2 * fy);
+        const a = hash2(ix, iy), b = hash2(ix + 1, iy);
+        const c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+        return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+      }
+      function fbm(x, y) {
+        let v = 0, amp = 0.5, freq = 1;
+        for (let i = 0; i < 4; i++) {
+          v += amp * smoothNoise(x * freq, y * freq);
+          freq *= 2.05;
+          amp *= 0.5;
+        }
+        return v;
+      }
+
+      const TW = 500, TH = 300;
+      const elevGrid = new Float32Array(TW * TH);
+      const offTerrain = document.createElement('canvas');
+      offTerrain.width = TW;
+      offTerrain.height = TH;
+      const offCtx = offTerrain.getContext('2d');
+
+      function buildTerrainTexture() {
+        for (let j = 0; j < TH; j++) {
+          const wy = (j / TH) * 600;
+          for (let i = 0; i < TW; i++) {
+            const wx = (i / TW) * 1000;
+            // Macro geographic relief (SW Yungui Plateau high, N Sichuan Basin low)
+            let h = 0.36 + (wy / 600) * 0.18 - (wx / 1000) * 0.08;
+            for (let k = 0; k < ctrl.ELEVATION_CENTERS.length; k++) {
+              const c = ctrl.ELEVATION_CENTERS[k];
+              const dx = wx - c.pos[0], dy = wy - c.pos[1];
+              h += c.amp * Math.exp(-(dx * dx + dy * dy) / (2 * c.r * c.r));
+            }
+            // Organic fractal mountain ridges
+            h += (fbm(wx * 0.011, wy * 0.011) - 0.5) * 0.42;
+            h += (fbm(wx * 0.032 + 7.1, wy * 0.032 + 3.4) - 0.5) * 0.14;
+            elevGrid[j * TW + i] = h;
+          }
+        }
+
+        const img = offCtx.createImageData(TW, TH);
+        const data = img.data;
+        const isoStep = 0.115;
+
+        for (let j = 1; j < TH - 1; j++) {
+          for (let i = 1; i < TW - 1; i++) {
+            const idx = j * TW + i;
+            const h = elevGrid[idx];
+            // NW directional hillshading (classic Swiss Imhof relief lighting!)
+            const gx = (elevGrid[idx + 1] - elevGrid[idx - 1]) * 4.2;
+            const gy = (elevGrid[idx + TW] - elevGrid[idx - TW]) * 4.2;
+            const shade = Math.max(-0.45, Math.min(0.45, -gx * 0.72 - gy * 0.69));
+
+            // Deep bathymetric alpine slate palette (Shipmap / Frostpunk dark-atlas tone)
+            const t = Math.max(0, Math.min(1, (h + 0.15) / 1.45));
+            let r = 9 + t * 26 + shade * 24;
+            let g = 18 + t * 38 + shade * 30;
+            let b = 28 + t * 44 + shade * 34;
+
+            // Crisp organic topographic isolines where quantized elevation band changes
+            const band = Math.floor(h / isoStep);
+            const isIso = band !== Math.floor(elevGrid[idx + 1] / isoStep) || band !== Math.floor(elevGrid[idx + TW] / isoStep);
+            if (isIso) {
+              const major = (band % 3 === 0);
+              r += major ? 28 : 13;
+              g += major ? 42 : 20;
+              b += major ? 54 : 27;
+            }
+
+            const p = idx * 4;
+            data[p] = Math.max(0, Math.min(255, r));
+            data[p + 1] = Math.max(0, Math.min(255, g));
+            data[p + 2] = Math.max(0, Math.min(255, b));
+            data[p + 3] = 255;
+          }
+        }
+        offCtx.putImageData(img, 0, 0);
+      }
+      buildTerrainTexture();
+
+      // ============================================================
+      // 2. HIGH-RES FROSTPUNK STEPPED ISO-CONTOUR THERMAL FIELD (500x300)
+      //    Computes real continuous encirclement pressure + Jinsha breakout corridor
+      // ============================================================
+      const FW = 500, FH = 300;
+      const offHeat = document.createElement('canvas');
+      offHeat.width = FW;
+      offHeat.height = FH;
+      const heatCtx = offHeat.getContext('2d');
+
+      function updateThermalFieldTexture(st) {
+        const img = heatCtx.createImageData(FW, FH);
+        const d = img.data;
+        const kmtIds = ['kmt_sichuan', 'kmt_guizhou', 'kmt_central', 'kmt_yunnan'];
+        const kmtPts = kmtIds.map((id) => st.positions[id]);
+        const jp = ctrl.project(102.42, 26.30);
+        const jpOpen = st.metrics.yunnanToJiaoping > 145;
+        const field = new Float32Array(FW * FH);
+
+        for (let j = 0; j < FH; j++) {
+          const wy = (j / FH) * 600;
+          for (let i = 0; i < FW; i++) {
+            const wx = (i / FW) * 1000;
+            // Enemy encirclement pressure potential + subtle terrain modulation
+            let pressure = 0;
+            for (let k = 0; k < kmtPts.length; k++) {
+              const dx = wx - kmtPts[k][0], dy = wy - kmtPts[k][1];
+              pressure += Math.exp(-(dx * dx + dy * dy) / (2 * 64 * 64));
+            }
+            // Terrain ridge slightly bends contour lines organically (authentic Frostpunk feel!)
+            const ti = Math.min(TW - 1, Math.floor((wx / 1000) * TW));
+            const tj = Math.min(TH - 1, Math.floor((wy / 600) * TH));
+            pressure += (elevGrid[tj * TW + ti] - 0.5) * 0.14;
+
+            // Safe breakout corridor near Jinsha River when Yunnan troops are lured east
+            if (jpOpen) {
+              const jdx = wx - jp[0], jdy = wy - jp[1];
+              pressure -= 0.72 * Math.exp(-(jdx * jdx + jdy * jdy) / (2 * 105 * 105));
+            }
+            field[j * FW + i] = pressure;
+          }
+        }
+
+        // Quantize into crisp Frostpunk thermal strata + bright stepped contour edges
+        const bandOf = (v) => {
+          if (v > 0.78) return 4;      // 极危合围 (molten crimson)
+          if (v > 0.44) return 3;      // 敌兵压迫 (amber-orange)
+          if (v > 0.22) return 2;      // 交锋警戒 (muted gold)
+          if (v < -0.20) return -1;    // 破围安全走廊 (emerald-teal)
+          return 0;                    // 机动缓冲 (clear)
+        };
+
+        const palette = {
+          4: [226, 56, 42, 138],
+          3: [236, 136, 44, 96],
+          2: [212, 178, 72, 48],
+          0: [0, 0, 0, 0],
+          '-1': [40, 198, 152, 92]
+        };
+
+        for (let j = 1; j < FH - 1; j++) {
+          for (let i = 1; i < FW - 1; i++) {
+            const idx = j * FW + i;
+            const b = bandOf(field[idx]);
+            const edge = b !== bandOf(field[idx + 1]) || b !== bandOf(field[idx + FW]);
+            const col = palette[b] || palette[0];
+            const p = idx * 4;
+            if (edge && b !== 0) {
+              d[p] = Math.min(255, col[0] + 65);
+              d[p + 1] = Math.min(255, col[1] + 65);
+              d[p + 2] = Math.min(255, col[2] + 55);
+              d[p + 3] = 215;
+            } else {
+              d[p] = col[0]; d[p + 1] = col[1]; d[p + 2] = col[2]; d[p + 3] = col[3];
+            }
+          }
+        }
+        heatCtx.putImageData(img, 0, 0);
+      }
+
+      function drawTerrainLayer() {
+        const cw = window.innerWidth, ch = window.innerHeight;
+        terrainCtx.clearRect(0, 0, cw, ch);
+        const m = worldToScreen(0, 0, cw, ch);
+        const m2 = worldToScreen(1000, 600, cw, ch);
+        terrainCtx.imageSmoothingEnabled = true;
+        terrainCtx.drawImage(offTerrain, m.x, m.y, m2.x - m.x, m2.y - m.y);
+        if (activeLens === 'thermal') {
+          terrainCtx.save();
+          terrainCtx.filter = 'blur(0.9px)';
+          terrainCtx.drawImage(offHeat, m.x, m.y, m2.x - m.x, m2.y - m.y);
+          terrainCtx.restore();
+        }
+      }
+
+      function syncCamera() {
+        const vw = 1000 / cam.zoom;
+        const vh = 600 / cam.zoom;
+        mapSvg.setAttribute('preserveAspectRatio', isPortrait() ? 'xMidYMid meet' : 'xMidYMid slice');
+        mapSvg.setAttribute('viewBox', `${(cam.x - vw / 2).toFixed(2)} ${(cam.y - vh / 2).toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`);
+        drawTerrainLayer();
+      }
+
+      function moveCamera(target, instant) {
+        if (hasGsap && !instant) {
+          gsap.killTweensOf(cam);
+          gsap.to(cam, { x: target.x, y: target.y, zoom: target.zoom, duration: 0.85, ease: 'power3.out', onUpdate: syncCamera });
+        } else {
+          cam.x = target.x; cam.y = target.y; cam.zoom = target.zoom;
+          syncCamera();
+        }
+      }
+
+      function smoothPath(pts) {
+        if (!pts || pts.length < 2) return '';
+        let d = `M ${pts[0][0]} ${pts[0][1]}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const xc = (pts[i][0] + pts[i + 1][0]) / 2;
+          const yc = (pts[i][1] + pts[i + 1][1]) / 2;
+          d += ` Q ${pts[i][0]} ${pts[i][1]} ${xc} ${yc}`;
+        }
+        const last = pts[pts.length - 1];
+        d += ` L ${last[0]} ${last[1]}`;
+        return d;
+      }
+
+      // 3. Static real provincial borders & graticule hairlines
+      for (let lon = 102; lon <= 108; lon += 1) {
+        const [x] = ctrl.project(lon, 27);
+        const l = document.createElementNS(svgNS, 'line');
+        l.setAttribute('x1', x); l.setAttribute('y1', 0); l.setAttribute('x2', x); l.setAttribute('y2', 600);
+        l.setAttribute('stroke', 'rgba(130, 175, 215, 0.08)');
+        l.setAttribute('stroke-width', '0.6');
+        borderLayer.appendChild(l);
+      }
+      for (let lat = 25; lat <= 29; lat += 1) {
+        const [, y] = ctrl.project(105, lat);
+        const l = document.createElementNS(svgNS, 'line');
+        l.setAttribute('x1', 0); l.setAttribute('y1', y); l.setAttribute('x2', 1000); l.setAttribute('y2', y);
+        l.setAttribute('stroke', 'rgba(130, 175, 215, 0.08)');
+        l.setAttribute('stroke-width', '0.6');
+        borderLayer.appendChild(l);
+      }
+
+      ctrl.BORDERS.forEach((b) => {
+        const p = document.createElementNS(svgNS, 'path');
+        p.setAttribute('d', smoothPath(b.points));
+        p.setAttribute('fill', 'none');
+        p.setAttribute('stroke', 'rgba(170, 202, 230, 0.24)');
+        p.setAttribute('stroke-width', '1.1');
+        p.setAttribute('stroke-dasharray', '6 4 1.5 4');
+        borderLayer.appendChild(p);
+      });
+
+      ctrl.PROVINCE_LABELS.forEach((pl) => {
+        const t = document.createElementNS(svgNS, 'text');
+        t.setAttribute('x', pl.pos[0]); t.setAttribute('y', pl.pos[1]);
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-size', '11');
+        t.setAttribute('letter-spacing', '0.35em');
+        t.setAttribute('fill', 'rgba(165, 198, 226, 0.28)');
+        t.textContent = pl.name;
+        borderLayer.appendChild(t);
+      });
+
+      // 4. Natural sinuous rivers (refined, crisp, zero neon stick glare)
+      ctrl.RIVERS.forEach((r) => {
+        const d = smoothPath(r.points);
+        const halo = document.createElementNS(svgNS, 'path');
+        halo.setAttribute('d', d);
+        halo.setAttribute('fill', 'none');
+        halo.setAttribute('stroke', 'rgba(52, 148, 206, 0.18)');
+        halo.setAttribute('stroke-width', String(r.width + 4.5));
+        halo.setAttribute('stroke-linecap', 'round');
+        riverLayer.appendChild(halo);
+
+        const core = document.createElementNS(svgNS, 'path');
+        core.setAttribute('d', d);
+        core.setAttribute('fill', 'none');
+        core.setAttribute('stroke', '#46aad9');
+        core.setAttribute('stroke-width', String(r.width * 0.65));
+        core.setAttribute('stroke-linecap', 'round');
+        riverLayer.appendChild(core);
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', r.labelPos[0]); lbl.setAttribute('y', r.labelPos[1]);
+        lbl.setAttribute('font-size', '10.5');
+        lbl.setAttribute('font-weight', '600');
+        lbl.setAttribute('letter-spacing', '0.16em');
+        lbl.setAttribute('fill', '#7bcbf0');
+        lbl.setAttribute('paint-order', 'stroke');
+        lbl.setAttribute('stroke', '#08121c');
+        lbl.setAttribute('stroke-width', '3');
+        lbl.textContent = r.name;
+        riverLayer.appendChild(lbl);
+      });
+
+      // 5. Real Cities, Passes & Numbered Crossing Medallions (① ②④ ③ 渡)
+      ctrl.LANDMARKS.forEach((lm) => {
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('transform', `translate(${lm.x}, ${lm.y})`);
+
+        if (lm.badge) {
+          const ring = document.createElementNS(svgNS, 'circle');
+          ring.setAttribute('r', lm.badge.length > 1 ? '8.5' : '7');
+          ring.setAttribute('fill', '#0b1623');
+          ring.setAttribute('stroke', lm.id === 'jiaoping' ? '#34d399' : '#f2b144');
+          ring.setAttribute('stroke-width', '1.4');
+          const num = document.createElementNS(svgNS, 'text');
+          num.setAttribute('y', '3.3');
+          num.setAttribute('text-anchor', 'middle');
+          num.setAttribute('font-size', lm.badge.length > 1 ? '7.5' : '9');
+          num.setAttribute('font-weight', '700');
+          num.setAttribute('fill', lm.id === 'jiaoping' ? '#6ee7b7' : '#ffd88a');
+          num.textContent = lm.badge;
+          g.appendChild(ring);
+          g.appendChild(num);
+        } else {
+          const dot = document.createElementNS(svgNS, 'circle');
+          dot.setAttribute('r', lm.kind === 'major' ? '3.8' : '2.6');
+          dot.setAttribute('fill', lm.kind === 'major' ? '#eef5fb' : '#96b9d8');
+          dot.setAttribute('stroke', '#08121c');
+          dot.setAttribute('stroke-width', '1.2');
+          g.appendChild(dot);
+        }
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', lm.dx); lbl.setAttribute('y', lm.dy);
+        lbl.setAttribute('font-size', lm.kind === 'major' ? '11.5' : '9.8');
+        lbl.setAttribute('font-weight', lm.kind === 'major' ? '700' : '500');
+        lbl.setAttribute('fill', lm.kind === 'major' ? '#f4f8fc' : 'rgba(204, 224, 240, 0.84)');
+        lbl.setAttribute('paint-order', 'stroke');
+        lbl.setAttribute('stroke', '#08121c');
+        lbl.setAttribute('stroke-width', '3.2');
+        lbl.textContent = lm.name;
+        g.appendChild(lbl);
+        landmarkLayer.appendChild(g);
+      });
+
+      // 6. Authentic Military Unit Pennants (Red Star Emblem vs. Slate Corps Tactical Rectangles)
+      const actorEls = new Map();
+      const actorPos = {};
+      const initSt = ctrl.evaluate();
+
+      ctrl.ACTORS.forEach((a) => {
+        const p = initSt.positions[a.id];
+        actorPos[a.id] = { x: p[0], y: p[1] };
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('transform', `translate(${p[0]}, ${p[1]})`);
+        g.style.cursor = 'pointer';
+
+        if (a.side === 'red') {
+          const halo = document.createElementNS(svgNS, 'circle');
+          halo.setAttribute('r', a.id === 'red_main' ? '14' : '10');
+          halo.setAttribute('fill', a.color);
+          halo.setAttribute('fill-opacity', '0.22');
+          halo.setAttribute('stroke', a.color);
+          halo.setAttribute('stroke-width', '1.3');
+          const core = document.createElementNS(svgNS, 'circle');
+          core.setAttribute('r', a.id === 'red_main' ? '6.5' : '4.8');
+          core.setAttribute('fill', a.color);
+          core.setAttribute('stroke', '#fff');
+          core.setAttribute('stroke-width', '1.4');
+          core.setAttribute('filter', 'url(#softGlow)');
+          const lbl = document.createElementNS(svgNS, 'text');
+          lbl.setAttribute('y', a.id === 'red_main' ? '-18' : '-14');
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('font-size', a.id === 'red_main' ? '11' : '9.5');
+          lbl.setAttribute('font-weight', '700');
+          lbl.setAttribute('fill', '#ffe2da');
+          lbl.setAttribute('paint-order', 'stroke');
+          lbl.setAttribute('stroke', '#070f18');
+          lbl.setAttribute('stroke-width', '3.2');
+          lbl.textContent = a.code;
+          g.appendChild(halo); g.appendChild(core); g.appendChild(lbl);
+        } else {
+          // Military tactical unit badge (NATO/cartographic rectangle — immediately distinct from Red Army!)
+          const box = document.createElementNS(svgNS, 'rect');
+          box.setAttribute('x', '-18'); box.setAttribute('y', '-8.5');
+          box.setAttribute('width', '36'); box.setAttribute('height', '17');
+          box.setAttribute('rx', '2');
+          box.setAttribute('fill', 'rgba(18, 36, 56, 0.92)');
+          box.setAttribute('stroke', a.color);
+          box.setAttribute('stroke-width', '1.3');
+          const txt = document.createElementNS(svgNS, 'text');
+          txt.setAttribute('y', '3.5');
+          txt.setAttribute('text-anchor', 'middle');
+          txt.setAttribute('font-size', '9.2');
+          txt.setAttribute('font-weight', '700');
+          txt.setAttribute('fill', '#cbe2f8');
+          txt.textContent = a.code;
+          g.appendChild(box); g.appendChild(txt);
+        }
+
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          ctrl.selectActor(a.id);
+          dossierOpen = true;
+          renderScene(false);
+        });
+        actorLayer.appendChild(g);
+        actorEls.set(a.id, g);
+      });
+
+      // 7. On-World Counterfactual Pins (Placed cleanly on real Tucheng & Guiyang coordinates)
+      const [tcx, tcy] = ctrl.project(105.0, 28.55);
+      const [gyx, gyy] = ctrl.project(107.65, 26.45);
+      const pins = [
+        { id: 'pin-tucheng', scId: 'direct_yangtze', x: tcx, y: tcy, off: '土城抉择 · 试强渡长江', on: '反事实A激活 · 点此还原' },
+        { id: 'pin-guiyang', scId: 'no_guiyang_feint', x: gyx, y: gyy, off: '贵阳抉择 · 试跳过佯攻', on: '反事实B激活 · 点此还原' }
+      ];
+      const pinEls = new Map();
+      pins.forEach((pin) => {
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('class', 'onworld-pin');
+        g.setAttribute('transform', `translate(${pin.x}, ${pin.y})`);
+        const pill = document.createElementNS(svgNS, 'rect');
+        pill.setAttribute('x', '-66'); pill.setAttribute('y', '-12');
+        pill.setAttribute('width', '132'); pill.setAttribute('height', '24');
+        pill.setAttribute('rx', '12');
+        pill.setAttribute('class', 'pin-ring');
+        pill.setAttribute('fill', 'rgba(8, 17, 28, 0.9)');
+        pill.setAttribute('stroke', '#f2b144');
+        pill.setAttribute('stroke-width', '1.2');
+        const dot = document.createElementNS(svgNS, 'circle');
+        dot.setAttribute('cx', '-54'); dot.setAttribute('cy', '0'); dot.setAttribute('r', '3.5');
+        dot.setAttribute('fill', '#f2b144');
+        const txt = document.createElementNS(svgNS, 'text');
+        txt.setAttribute('x', '5'); txt.setAttribute('y', '3.4');
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-size', '9.6');
+        txt.setAttribute('font-weight', '700');
+        txt.setAttribute('fill', '#ffe8bc');
+        txt.textContent = pin.off;
+        g.appendChild(pill); g.appendChild(dot); g.appendChild(txt);
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const next = ctrl.getScenarioId() === pin.scId ? 'historical' : pin.scId;
+          ctrl.setScenario(next);
+          if (next === 'direct_yangtze' && ctrl.getBeatIndex() < 1) ctrl.setBeat(3);
+          if (next === 'no_guiyang_feint' && ctrl.getBeatIndex() < 6) ctrl.setBeat(7);
+          renderScene(false);
+        });
+        pinLayer.appendChild(g);
+        pinEls.set(pin.id, { pill, dot, txt, pin });
+      });
+
+      mapSvg.addEventListener('click', () => {
+        dossierOpen = false;
+        document.getElementById('dossier').classList.remove('open');
+        document.getElementById('boundaryPop').classList.remove('open');
+      });
+
+      // 8. Minard Synchronized Bottom Profile Curve (dramatic real campaign rollercoaster!)
+      function renderMinardProfile(currentBeat, scenarioId) {
+        const mSvg = document.getElementById('minardSvg');
+        const pts = ctrl.BEATS.map((b, i) => {
+          const ev = window.ChishuiGeoModel.evaluateCampaign(i, scenarioId);
+          const x = 44 + (i / (ctrl.BEATS.length - 1)) * 876;
+          const y = 32 - (ev.metrics.maneuverInitiative / 100) * 26;
+          return { i, x, y, tag: b.tag.split('·')[0].trim(), init: ev.metrics.maneuverInitiative };
+        });
+        const lineD = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        const areaD = lineD + ` L ${pts[pts.length - 1].x} 34 L ${pts[0].x} 34 Z`;
+
+        mSvg.innerHTML = `
+          <defs>
+            <linearGradient id="pFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(52, 211, 153, 0.34)" />
+              <stop offset="100%" stop-color="rgba(255, 85, 56, 0.04)" />
+            </linearGradient>
+          </defs>
+          <line x1="44" y1="34" x2="920" y2="34" stroke="rgba(145,186,224,0.22)" stroke-width="1" />
+          <path d="${areaD}" fill="url(#pFill)" />
+          <path d="${lineD}" fill="none" stroke="#ff7c5c" stroke-width="1.9" />
+          <text x="0" y="13" font-size="9" fill="#8ea5bc" font-family="monospace">主动权</text>
+          ${pts.map((p) => {
+            const act = p.i === currentBeat;
+            return `
+              <g class="m-beat" data-beat="${p.i}" style="cursor:pointer;">
+                <line x1="${p.x}" y1="${p.y}" x2="${p.x}" y2="34" stroke="${act ? '#f2b144' : 'rgba(145,186,224,0.22)'}" stroke-width="${act ? 1.5 : 0.8}" stroke-dasharray="${act ? 'none' : '2 2'}" />
+                <circle cx="${p.x}" cy="${p.y}" r="${act ? 4.8 : 3}" fill="${act ? '#f2b144' : '#09121d'}" stroke="${act ? '#fff' : '#ff7c5c'}" stroke-width="${act ? 1.8 : 1.4}" />
+                <text x="${p.x}" y="46" text-anchor="middle" font-size="${act ? 9.8 : 8.8}" font-weight="${act ? 700 : 500}" fill="${act ? '#ffffff' : '#8ea5bc'}">${p.i + 1}.${p.tag}</text>
+              </g>`;
+          }).join('')}
+        `;
+        mSvg.querySelectorAll('.m-beat').forEach((g) => {
+          g.addEventListener('click', (e) => {
+            e.stopPropagation();
+            stopAutoplay();
+            ctrl.setBeat(Number(g.dataset.beat));
+            moveCamera(ctrl.evaluate().camera, false);
+            renderScene(false);
+          });
+        });
+      }
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        terrainCanvas.width = Math.round(window.innerWidth * dpr);
+        terrainCanvas.height = Math.round(window.innerHeight * dpr);
+        terrainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        syncCamera();
+      }
+      window.addEventListener('resize', resizeCanvases);
+
+      // Main Scene State Render
+      function renderScene(instant) {
+        const st = ctrl.evaluate();
+        const m = st.metrics;
+
+        updateThermalFieldTexture(st);
+        drawTerrainLayer();
+
+        document.getElementById('telemetryRail').innerHTML = `
+          <span class="tel-item"><span class="tel-k">渡赤水</span><span class="tel-v hot">${m.crossingCount} 次</span></span>
+          <span class="tel-item"><span class="tel-k">机动主动权</span><span class="tel-v ${m.maneuverInitiative >= 60 ? 'good' : 'amber'}">${m.maneuverInitiative}/100</span></span>
+          <span class="tel-item"><span class="tel-k">最近追兵</span><span class="tel-v">${m.minEnemyDist} u</span></span>
+          <span class="tel-item"><span class="tel-k">滇军距皎平渡</span><span class="tel-v ${m.yunnanToJiaoping > 160 ? 'good' : 'hot'}">${m.yunnanToJiaoping} u</span></span>
+        `;
+
+        document.getElementById('cueDate').textContent = `${st.date} · ${st.tag}`;
+        document.getElementById('cueTitle').textContent = st.title;
+        document.getElementById('cueDesc').textContent = st.summary;
+        document.getElementById('verdictSub').textContent = st.scenario.ruleClass;
+        document.getElementById('verdictMain').innerHTML = `${m.outcomeLabel} · 包围风险 <span>${m.encirclementRisk}%</span>`;
+        document.getElementById('scenarioStatus').textContent = st.scenario.label;
+
+        // Contextual Top-Right Legend per Lens
+        const legEl = document.getElementById('lensLegend');
+        if (activeLens === 'thermal') {
+          legEl.innerHTML = `
+            <span class="lg-item"><span class="lg-dot" style="background:#e2382a;"></span>极危合围</span>
+            <span class="lg-item"><span class="lg-dot" style="background:#ec882c;"></span>敌兵压迫</span>
+            <span class="lg-item"><span class="lg-dot" style="background:#d4b248;"></span>警戒前沿</span>
+            <span class="lg-item"><span class="lg-dot" style="background:#28c698;"></span>破围走廊</span>`;
+        } else if (activeLens === 'palimpsest') {
+          legEl.innerHTML = `
+            <span class="lg-item"><span class="lg-swatch" style="background:#f2b144;"></span>①一渡</span>
+            <span class="lg-item"><span class="lg-swatch" style="background:#ff6d45;"></span>②二渡</span>
+            <span class="lg-item"><span class="lg-swatch" style="background:#ff3b30;"></span>③④三四渡</span>
+            <span class="lg-item"><span class="lg-swatch" style="background:#34d399;"></span>巧渡金沙江</span>
+            <span class="lg-item"><span class="lg-swatch" style="background:#a78bfa;"></span>反事实分支</span>`;
+        } else {
+          legEl.innerHTML = `
+            <span class="lg-item"><span class="lg-swatch" style="background:#ff5538;height:4px;"></span>当前阶段机动</span>
+            <span class="lg-item"><span class="lg-swatch" style="background:rgba(242,177,68,0.45);"></span>已完成航迹</span>
+            <span class="lg-item"><span class="lg-swatch" style="background:#f2b144;border-top:1px dashed #f2b144;"></span>红九佯动</span>
+            <span class="lg-item"><span class="lg-swatch" style="background:#6ba4d6;"></span>敌军纵队</span>`;
+        }
+
+        document.querySelectorAll('.lens-tab').forEach((b) => b.classList.toggle('active', b.dataset.lens === activeLens));
+
+        // FISK MULTI-STAGE COLOR-CODED PALIMPSEST LAYER (Zero spaghetti: thin, distinct stage bands!)
+        fiskLayer.innerHTML = '';
+        if (activeLens === 'palimpsest') {
+          ctrl.STAGE_LEGS.forEach((leg) => {
+            const p = document.createElementNS(svgNS, 'path');
+            p.setAttribute('d', smoothPath(leg.points));
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', leg.color);
+            p.setAttribute('stroke-width', '4.2');
+            p.setAttribute('stroke-opacity', '0.78');
+            p.setAttribute('stroke-linecap', 'round');
+            fiskLayer.appendChild(p);
+          });
+          // Counterfactual A & B ghost branches
+          [
+            { pts: ctrl.CF_DIRECT_YANGTZE_LEG, col: '#48b8e8' },
+            { pts: ctrl.CF_NO_FEINT_LEG, col: '#a78bfa' }
+          ].forEach((cf) => {
+            const p = document.createElementNS(svgNS, 'path');
+            p.setAttribute('d', smoothPath(cf.pts));
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', cf.col);
+            p.setAttribute('stroke-width', '3.2');
+            p.setAttribute('stroke-dasharray', '7 5');
+            p.setAttribute('stroke-opacity', '0.88');
+            fiskLayer.appendChild(p);
+          });
+        }
+
+        // CRISP DIRECTIONAL ROUTE LAYER (Past = subtle thin archival trace; Current = sharp directional vector!)
+        routeLayer.innerHTML = '';
+        if (activeLens !== 'palimpsest') {
+          st.completedLegs.forEach((leg) => {
+            const p = document.createElementNS(svgNS, 'path');
+            p.setAttribute('d', smoothPath(leg.points));
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', 'rgba(242, 177, 68, 0.36)');
+            p.setAttribute('stroke-width', '1.9');
+            p.setAttribute('stroke-linecap', 'round');
+            routeLayer.appendChild(p);
+          });
+
+          // Active stage crisp vector with directional arrowhead + sleek inline light sheath (zero messy dots!)
+          if (st.activeLeg && st.activeLeg.points.length > 1) {
+            const headId = st.activeLeg.color === '#34d399' ? 'mintHead' : (st.activeLeg.color === '#a78bfa' ? 'violetHead' : 'redHead');
+            const dStr = smoothPath(st.activeLeg.points);
+            const p = document.createElementNS(svgNS, 'path');
+            p.setAttribute('d', dStr);
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', st.activeLeg.color);
+            p.setAttribute('stroke-width', '3.2');
+            p.setAttribute('stroke-linecap', 'round');
+            p.setAttribute('marker-end', `url(#${headId})`);
+            p.setAttribute('filter', 'url(#softGlow)');
+            routeLayer.appendChild(p);
+
+            const pulse = document.createElementNS(svgNS, 'path');
+            pulse.setAttribute('d', dStr);
+            pulse.setAttribute('fill', 'none');
+            pulse.setAttribute('stroke', '#ffffff');
+            pulse.setAttribute('stroke-opacity', '0.78');
+            pulse.setAttribute('stroke-width', '1.6');
+            pulse.setAttribute('stroke-linecap', 'round');
+            pulse.setAttribute('stroke-dasharray', '22 158');
+            pulse.setAttribute('class', 'active-pulse');
+            routeLayer.appendChild(pulse);
+          }
+        }
+
+        // Red 9th Corps decoy path
+        if (st.decoyPoints.length > 1) {
+          const d = document.createElementNS(svgNS, 'path');
+          d.setAttribute('d', smoothPath(st.decoyPoints));
+          d.setAttribute('fill', 'none');
+          d.setAttribute('stroke', 'rgba(242, 177, 68, 0.72)');
+          d.setAttribute('stroke-width', '1.8');
+          d.setAttribute('stroke-dasharray', '5 4');
+          routeLayer.appendChild(d);
+        }
+
+        // Enemy blocking/pursuit vectors
+        st.enemyVectors.forEach((v) => {
+          const l = document.createElementNS(svgNS, 'line');
+          l.setAttribute('x1', v.from[0]); l.setAttribute('y1', v.from[1]);
+          l.setAttribute('x2', v.to[0]); l.setAttribute('y2', v.to[1]);
+          l.setAttribute('stroke', 'rgba(137, 180, 219, 0.78)');
+          l.setAttribute('stroke-width', '1.6');
+          l.setAttribute('stroke-dasharray', '4 3');
+          l.setAttribute('marker-end', 'url(#enemyHead)');
+          routeLayer.appendChild(l);
+        });
+
+        // Smooth actor animation
+        ctrl.ACTORS.forEach((a) => {
+          const target = st.positions[a.id];
+          const cur = actorPos[a.id];
+          const g = actorEls.get(a.id);
+          if (hasGsap && !instant) {
+            gsap.killTweensOf(cur);
+            gsap.to(cur, {
+              x: target[0], y: target[1], duration: 0.75, ease: 'power2.out',
+              onUpdate: () => g.setAttribute('transform', `translate(${cur.x.toFixed(1)}, ${cur.y.toFixed(1)})`)
+            });
+          } else {
+            cur.x = target[0]; cur.y = target[1];
+            g.setAttribute('transform', `translate(${cur.x.toFixed(1)}, ${cur.y.toFixed(1)})`);
+          }
+        });
+
+        pinEls.forEach(({ pill, dot, txt, pin }) => {
+          const on = st.scenarioId === pin.scId;
+          pill.setAttribute('fill', on ? 'rgba(255, 85, 56, 0.92)' : 'rgba(8, 17, 28, 0.9)');
+          pill.setAttribute('stroke', on ? '#ffffff' : '#f2b144');
+          dot.setAttribute('fill', on ? '#ffffff' : '#f2b144');
+          txt.setAttribute('fill', on ? '#ffffff' : '#ffe8bc');
+          txt.textContent = on ? pin.on : pin.off;
+        });
+
+        const dos = document.getElementById('dossier');
+        dos.classList.toggle('open', dossierOpen);
+        if (dossierOpen) {
+          const insp = ctrl.inspectActor(ctrl.getSelectedActor());
+          document.getElementById('dosName').textContent = insp.name;
+          document.getElementById('dosMetric').textContent = insp.metric;
+          document.getElementById('dosDetail').textContent = insp.detail;
+          document.getElementById('dosRule').textContent = insp.formula;
+        }
+
+        renderMinardProfile(st.beatIndex, st.scenarioId);
+      }
+
+      // Controls
+      function stopAutoplay() { if (playTimer) { clearInterval(playTimer); playTimer = null; } document.getElementById('playBtn').textContent = '▶'; }
+      function startAutoplay() {
+        stopAutoplay();
+        document.getElementById('playBtn').textContent = '⏸';
+        playTimer = setInterval(() => {
+          ctrl.setBeat((ctrl.getBeatIndex() + 1) % ctrl.BEATS.length);
+          moveCamera(ctrl.evaluate().camera, false);
+          renderScene(false);
+        }, 2800);
+      }
+
+      document.getElementById('playBtn').addEventListener('click', () => { if (playTimer) stopAutoplay(); else startAutoplay(); });
+      document.getElementById('revBtn').addEventListener('click', () => { stopAutoplay(); ctrl.setBeat(Math.max(0, ctrl.getBeatIndex() - 1)); moveCamera(ctrl.evaluate().camera, false); renderScene(false); });
+      document.getElementById('nextBtn').addEventListener('click', () => { stopAutoplay(); ctrl.setBeat((ctrl.getBeatIndex() + 1) % ctrl.BEATS.length); moveCamera(ctrl.evaluate().camera, false); renderScene(false); });
+      document.getElementById('resetCamBtn').addEventListener('click', () => moveCamera(DEFAULT_CAM, false));
+      document.getElementById('focusCamBtn').addEventListener('click', () => moveCamera(ctrl.evaluate().camera, false));
+      document.getElementById('dosClose').addEventListener('click', () => { dossierOpen = false; document.getElementById('dossier').classList.remove('open'); });
+      document.getElementById('boundaryBtn').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('boundaryPop').classList.toggle('open'); });
+      document.querySelectorAll('.lens-tab').forEach((t) => t.addEventListener('click', () => { activeLens = t.dataset.lens; renderScene(false); }));
+
+      let dragging = false, dragStart = null;
+      mapSvg.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.onworld-pin')) return;
+        dragging = true; dragStart = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y };
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging || !dragStart) return;
+        const dx = (e.clientX - dragStart.x) / (window.innerWidth / (1000 / cam.zoom));
+        const dy = (e.clientY - dragStart.y) / (window.innerHeight / (600 / cam.zoom));
+        cam.x = Math.max(150, Math.min(850, dragStart.cx - dx));
+        cam.y = Math.max(120, Math.min(480, dragStart.cy - dy));
+        syncCamera();
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      mapSvg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        cam.zoom = Math.max(0.88, Math.min(2.4, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+        syncCamera();
+      }, { passive: false });
+
+      window.__SCENE_INSPECT__ = () => {
+        const st = ctrl.evaluate();
+        return { engine: 'spatial-stage-real-geo-clean', lens: activeLens, beatIndex: st.beatIndex, scenarioId: st.scenarioId, metrics: st.metrics, errors };
+      };
+      window.__SCENE_API__ = {
+        setBeat: (i) => { stopAutoplay(); ctrl.setBeat(i); moveCamera(ctrl.evaluate().camera, true); renderScene(true); },
+        setScenario: (sc) => { ctrl.setScenario(sc); renderScene(true); },
+        setLens: (l) => { activeLens = l; renderScene(true); },
+        openDossier: (id) => { ctrl.selectActor(id || 'red_main'); dossierOpen = true; renderScene(true); },
+        resetCamera: () => moveCamera(DEFAULT_CAM, true)
+      };
+
+      moveCamera(ctrl.evaluate().camera, true);
+      resizeCanvases();
+      renderScene(true);
+    })();
+  </script>
+</body>
+</html>

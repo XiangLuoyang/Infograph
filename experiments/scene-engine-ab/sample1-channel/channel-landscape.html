@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Regional Channel Landscape — Micro/Macro Data-as-Geometry Study</title>
+  <style>
+    :root {
+      --bg: #0a0f15;
+      --rail: rgba(9, 14, 20, 0.90);
+      --line: rgba(154, 178, 200, 0.16);
+      --line-strong: rgba(154, 178, 200, 0.34);
+      --ink: #e4ebf2;
+      --ink-dim: #7f92a6;
+      --gold: #e6a84c;
+      --copper: #c95238;
+      --ice: #53a9cf;
+      --mint: #4ca88c;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+      --font-serif: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body.archival {
+      --bg: #f1eadc;
+      --rail: rgba(241, 234, 220, 0.94);
+      --line: rgba(45, 38, 28, 0.16);
+      --line-strong: rgba(45, 38, 28, 0.38);
+      --ink: #1e1c18;
+      --ink-dim: #6b6153;
+      --gold: #a86c22;
+      --copper: #a63d28;
+      --ice: #2d6682;
+      --mint: #2c6e58;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #mainCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* TOP 34px HAIRLINE INSTRUMENT RAIL (Shipmap / NASA Eyes discipline) */
+    .top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 34px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--rail);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tb-left { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .tb-title { font-family: var(--font-serif); font-size: 13.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink); }
+    .tb-meta { font-size: 10px; color: var(--ink-dim); letter-spacing: 0.06em; }
+
+    .tb-readouts { display: flex; align-items: center; gap: 18px; }
+    .ro { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+    .ro-k { font-size: 9.5px; color: var(--ink-dim); letter-spacing: 0.06em; text-transform: uppercase; }
+    .ro-v { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+    .ro-v.gold { color: var(--gold); }
+    .ro-v.copper { color: var(--copper); }
+    .ro-v.ice { color: var(--ice); }
+    .ro-v.mint { color: var(--mint); }
+
+    .tb-controls { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .seg-inline {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--line);
+      color: var(--ink-dim);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active { background: var(--ink); color: var(--bg); font-weight: 700; }
+
+    .txt-toggle {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink-dim);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+    .txt-toggle:hover { color: var(--ink); border-color: var(--line-strong); }
+    .txt-toggle.active { border-color: var(--copper); color: var(--copper); font-weight: 700; }
+
+    /* WHISPER-QUIET CORNER INSPECTOR (Only visible on hover/select) */
+    .micro-inspector {
+      position: fixed;
+      top: 46px; right: 16px;
+      width: 248px;
+      padding: 9px 11px;
+      background: var(--rail);
+      border: 1px solid var(--line-strong);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.5;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+    .micro-inspector.show { opacity: 1; }
+    .mi-head { font-family: var(--font-sans); font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+    .mi-row { display: flex; justify-content: space-between; color: var(--ink-dim); }
+    .mi-row strong { color: var(--ink); font-weight: 700; }
+
+    /* SUBTLE KEYBOARD/LENS LEGEND (Top-Left, borderless whisper typography) */
+    .corner-note {
+      position: fixed;
+      top: 46px; left: 16px;
+      z-index: 8;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-dim);
+      line-height: 1.55;
+      letter-spacing: 0.04em;
+    }
+    .corner-note .cn-lead {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .cn-key { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+    .ck { display: inline-flex; align-items: center; gap: 5px; }
+    .ck-bar { width: 12px; height: 2px; display: inline-block; }
+
+    /* BOTTOM HAIRLINE INSTRUMENT RAIL: Minard 30-Day Profile + Single-Line NASA Lens Bar */
+    .bottom-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: var(--rail);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      padding: 7px 16px 8px;
+      z-index: 10;
+    }
+
+    .minard-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .play-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      height: 24px;
+      min-width: 26px;
+      padding: 0 7px;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--line-strong); }
+    .icon-btn.playing { background: var(--gold); color: #0a0f15; border-color: var(--gold); font-weight: 700; }
+
+    .minard-wrap {
+      flex: 1;
+      height: 44px;
+      cursor: ew-resize;
+    }
+    #minardCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .lens-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 5px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    .lens-tabs { display: flex; align-items: center; gap: 22px; overflow-x: auto; scrollbar-width: none; }
+    .lens-tabs::-webkit-scrollbar { display: none; }
+    .lens-btn {
+      background: none; border: none;
+      padding: 2px 0;
+      color: var(--ink-dim);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      position: relative;
+      white-space: nowrap;
+    }
+    .lens-btn:hover { color: var(--ink); }
+    .lens-btn.active { color: var(--ink); font-weight: 700; }
+    .lens-btn.active::after {
+      content: "";
+      position: absolute; left: 0; right: 0; bottom: -3px; height: 1.5px;
+      background: var(--gold);
+    }
+
+    .lens-status { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); white-space: nowrap; }
+    .conserve-badge { color: var(--mint); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .tb-meta, .tb-readouts, .lens-status, .lens-long, .mob-hide { display: none; }
+      .top-bar { padding: 0 8px; gap: 6px; }
+      .tb-title { font-size: 11.5px; letter-spacing: 0.02em; }
+      .tb-controls { gap: 5px; }
+      .seg-btn, .txt-toggle { padding: 2px 5px; font-size: 9.5px; }
+      .corner-note { top: 42px; left: 10px; }
+      .corner-note .cn-lead { font-size: 13px; }
+      .bottom-bar { padding: 6px 10px 7px; }
+      .lens-tabs { gap: 16px; justify-content: space-between; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="mainCanvas"></canvas>
+  </div>
+
+  <!-- TOP HAIRLINE INSTRUMENT RAIL -->
+  <header class="top-bar">
+    <div class="tb-left">
+      <span class="tb-title">区域渠道供需流场</span>
+      <span class="tb-meta">12 WAREHOUSE BAYS · 4 HUBS · 36 OUTLETS · 30 DAYS</span>
+    </div>
+    <div class="tb-readouts" id="topReadouts"></div>
+    <div class="tb-controls">
+      <div class="seg-inline">
+        <button class="seg-btn active" id="btnMismatch" type="button">200/30<span class="mob-hide"> 错配</span></button>
+        <button class="seg-btn" id="btnBalanced" type="button">100/50<span class="mob-hide"> 协同</span></button>
+      </div>
+      <button class="txt-toggle" id="btnShock" type="button"><span class="mob-hide">冲击 </span>-30%</button>
+      <button class="txt-toggle" id="btnTheme" type="button">铜版</button>
+    </div>
+  </header>
+
+  <!-- WHISPER CORNER ANNOTATION -->
+  <div class="corner-note" id="cornerNote"></div>
+
+  <!-- MICRO INSPECTOR (Hover/Click any of the 36 outlets or 12 warehouse bays) -->
+  <aside class="micro-inspector" id="microInspector"></aside>
+
+  <!-- BOTTOM HAIRLINE INSTRUMENT RAIL -->
+  <footer class="bottom-bar">
+    <div class="minard-row">
+      <div class="play-ctrl">
+        <button class="icon-btn" id="btnPlay" type="button">▶</button>
+        <button class="icon-btn" id="btnDayReset" type="button">D1</button>
+        <span id="dayLabel" style="font-family:var(--font-mono);font-size:10.5px;min-width:46px;text-align:right;color:var(--ink);">DAY 30</span>
+      </div>
+      <div class="minard-wrap" id="minardWrap">
+        <canvas id="minardCanvas"></canvas>
+      </div>
+    </div>
+    <div class="lens-row">
+      <div class="lens-tabs">
+        <button class="lens-btn active" data-lens="flow" type="button">01 · 流脉与微单元<span class="lens-long"> (SHIPMAP / DECK.GL)</span></button>
+        <button class="lens-btn" data-lens="thermal" type="button">02 · 错配热力场<span class="lens-long"> (FROSTPUNK)</span></button>
+        <button class="lens-btn" data-lens="palimpsest" type="button">03 · 双方案叠影<span class="lens-long"> (MINARD / FISK)</span></button>
+      </div>
+      <div class="lens-status">
+        <span id="formulaReadout">R0: served = min(S, D)</span>
+        <span>|</span>
+        <span class="conserve-badge" id="conserveStatus">CONSERVATION PASS</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./model.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // DETERMINISTIC MICRO-GRANULARITY PROJECTION (Exact sum conservation to model.js!)
+      // Decomposes R0 aggregate totals (A=100, B=50; 200/30 vs 100/50) into:
+      //   - 12 Warehouse Bays (8 SKU-A bays + 4 SKU-B bays, holding individual etched inventory cells)
+      //   - 4 Regional Distribution Hubs (华东 / 华南 / 华北 / 西南)
+      //   - 36 Individual Outlets (22 Offline Retail Stores + 14 E-commerce/KA Nodes)
+      //   - 150 Individual Order Trajectories (strictly summing to exact served + unmet = demand!)
+      // =========================================================================
+
+      const ctrl = window.ChannelModel.createController(3); // Start on Beat 3 (200/30 Mismatch)
+      let activeLens = 'flow'; // 'flow' | 'thermal' | 'palimpsest'
+      let archivalMode = false;
+      let playing = false;
+      let playTimer = null;
+      let hoveredItem = null;
+      let animPhase = 0;
+
+      const REGIONS = [
+        { id: 'east',  name: '华东区', code: 'EC', hx: 0.48, hy: 0.23, share: 0.30 },
+        { id: 'south', name: '华南区', code: 'SC', hx: 0.50, hy: 0.42, share: 0.28 },
+        { id: 'north', name: '华北区', code: 'NC', hx: 0.48, hy: 0.61, share: 0.22 },
+        { id: 'west',  name: '西南区', code: 'SW', hx: 0.46, hy: 0.79, share: 0.20 }
+      ];
+
+      // 12 Warehouse Bays (Left-center architectural grid: 8 SKU-A bays + 4 SKU-B bays)
+      const BAYS = [];
+      for (let i = 0; i < 8; i++) {
+        BAYS.push({
+          id: `BAY-A${i + 1}`, sku: 'A', idx: i,
+          nx: 0.242 + (i % 2) * 0.056,
+          ny: 0.21 + Math.floor(i / 2) * 0.102,
+          cap: 25
+        });
+      }
+      for (let i = 0; i < 4; i++) {
+        BAYS.push({
+          id: `BAY-B${i + 1}`, sku: 'B', idx: i,
+          nx: 0.242 + (i % 2) * 0.056,
+          ny: 0.645 + Math.floor(i / 2) * 0.098,
+          cap: 15
+        });
+      }
+
+      // 36 Distinct Channel Outlets (22 Offline Retail + 14 E-commerce)
+      // Clean 2-row terraced urban parcel clusters per region (zero label-on-prism collision!)
+      const OUTLETS = [];
+      const outletCounts = [11, 10, 8, 7]; // sums to 36
+      let oid = 1;
+      REGIONS.forEach((reg, rIdx) => {
+        const cnt = outletCounts[rIdx];
+        const colsPerRow = Math.ceil(cnt / 2); // 6, 5, 4, 4 -> strictly 2 spacious rows!
+        for (let k = 0; k < cnt; k++) {
+          const isEcom = k >= Math.round(cnt * 0.61); // ~60% offline retail, ~40% e-com
+          const col = k % colsPerRow;
+          const row = Math.floor(k / colsPerRow);
+          // Subtle deterministic offset mimicking real urban parcel blocks without overlapping neighbors
+          const h1 = Math.sin(oid * 19.3 + rIdx * 7.1) * 0.005;
+          const h2 = Math.cos(oid * 13.7 + k * 5.3) * 0.006;
+          const colSpacing = colsPerRow >= 6 ? 0.054 : (colsPerRow === 5 ? 0.062 : 0.072);
+          const nx = 0.618 + col * colSpacing + (row === 1 ? 0.018 : 0) + h1;
+          const ny = (reg.hy - 0.030) + row * 0.068 + h2;
+          OUTLETS.push({
+            id: `${reg.code}-${isEcom ? 'E' : 'R'}${String(k + 1).padStart(2, '0')}`,
+            regionId: reg.id,
+            regionName: reg.name,
+            channel: isEcom ? '线上电商' : '线下零售',
+            isEcom,
+            row,
+            nx, ny,
+            weightA: 1.0 + ((oid * 7) % 5) * 0.22,
+            weightB: 1.0 + ((oid * 11) % 5) * 0.28,
+            footprint: isEcom ? 0.84 : 1.02
+          });
+          oid++;
+        }
+      });
+
+      // Exact integer apportionment (Hamilton / largest-remainder method -> 100% R0 sum conservation!)
+      function apportion(total, weights) {
+        const sumW = weights.reduce((a, b) => a + b, 0);
+        const exact = weights.map((w) => (total * w) / sumW);
+        const floors = exact.map((v) => Math.floor(v));
+        let rem = total - floors.reduce((a, b) => a + b, 0);
+        const order = exact.map((v, i) => ({ i, frac: v - floors[i] })).sort((a, b) => b.frac - a.frac);
+        for (let k = 0; k < rem; k++) floors[order[k].i] += 1;
+        return floors;
+      }
+
+      function computeMicroState(st) {
+        const demA = apportion(st.sku.A.demand, OUTLETS.map((o) => o.weightA));
+        const demB = apportion(st.sku.B.demand, OUTLETS.map((o) => o.weightB));
+        const srvA = apportion(st.sku.A.served, demA.map((v, i) => v + 0.001 * i));
+        const srvB = apportion(st.sku.B.served, demB.map((v, i) => v + 0.001 * i));
+
+        // Ensure served <= demand at every single outlet
+        const outlets = OUTLETS.map((o, i) => {
+          const dA = demA[i], dB = demB[i];
+          const sA = Math.min(dA, srvA[i]);
+          const sB = Math.min(dB, srvB[i]);
+          const uA = dA - sA, uB = dB - sB;
+          return Object.assign({}, o, {
+            demA: dA, demB: dB, srvA: sA, srvB: sB, unmetA: uA, unmetB: uB,
+            totalDem: dA + dB, totalSrv: sA + sB, totalUnmet: uA + uB,
+            fillPct: (dA + dB) > 0 ? Math.round(((sA + sB) / (dA + dB)) * 100) : 100
+          });
+        });
+
+        // Fix any rounding drift so micro sum === macro R0 sum exactly
+        let diffB = st.sku.B.served - outlets.reduce((s, o) => s + o.srvB, 0);
+        for (let i = 0; i < outlets.length && diffB !== 0; i++) {
+          if (diffB > 0 && outlets[i].unmetB > 0) { outlets[i].srvB++; outlets[i].unmetB--; outlets[i].totalSrv++; outlets[i].totalUnmet--; diffB--; }
+          if (diffB < 0 && outlets[i].srvB > 0) { outlets[i].srvB--; outlets[i].unmetB++; outlets[i].totalSrv--; outlets[i].totalUnmet++; diffB++; }
+        }
+
+        // Warehouse bay live Day-N inventory allocation (exact conservation!)
+        const bayFillA = apportion(st.daySnap.invA, BAYS.filter((b) => b.sku === 'A').map(() => 1));
+        const bayFillB = apportion(st.daySnap.invB, BAYS.filter((b) => b.sku === 'B').map(() => 1));
+        let aIdx = 0, bIdx = 0;
+        const bays = BAYS.map((b) => {
+          const units = b.sku === 'A' ? bayFillA[aIdx++] : bayFillB[bIdx++];
+          return Object.assign({}, b, { units, fillRatio: Math.min(1.4, units / b.cap) });
+        });
+
+        // Regional aggregates
+        const hubs = REGIONS.map((r) => {
+          const members = outlets.filter((o) => o.regionId === r.id);
+          const srv = members.reduce((s, o) => s + o.totalSrv, 0);
+          const unmet = members.reduce((s, o) => s + o.totalUnmet, 0);
+          const dem = srv + unmet;
+          return Object.assign({}, r, { srv, unmet, dem, fillPct: dem > 0 ? Math.round((srv / dem) * 100) : 100 });
+        });
+
+        return { outlets, bays, hubs };
+      }
+
+      // =========================================================================
+      // PALETTE SYSTEM (Strictly 3 Mineral Hues — Zero Neon Rainbow Soup!)
+      // =========================================================================
+      function pal() {
+        if (archivalMode) {
+          return {
+            bg: '#f1eadc',
+            grid: 'rgba(52, 44, 32, 0.08)',
+            gridMajor: 'rgba(52, 44, 32, 0.18)',
+            ink: '#1e1c18',
+            inkMid: 'rgba(38, 33, 25, 0.65)',
+            inkDim: 'rgba(65, 56, 44, 0.42)',
+            gold: '#9c631c',
+            goldSoft: 'rgba(156, 99, 28, 0.30)',
+            copper: '#a33a26',
+            copperSoft: 'rgba(163, 58, 40, 0.34)',
+            ice: '#2b6380',
+            iceSoft: 'rgba(43, 99, 128, 0.34)',
+            mint: '#276652',
+            mintSoft: 'rgba(39, 102, 82, 0.30)',
+            bldgTop: '#dfd5c2',
+            bldgLeft: '#c7baa3',
+            bldgRight: '#d3c7b2',
+            bldgStroke: 'rgba(40, 34, 24, 0.55)',
+            shadow: 'rgba(42, 34, 22, 0.16)'
+          };
+        }
+        return {
+          bg: '#0a0f15',
+          grid: 'rgba(130, 160, 188, 0.055)',
+          gridMajor: 'rgba(130, 160, 188, 0.14)',
+          ink: '#e4ebf2',
+          inkMid: 'rgba(206, 222, 236, 0.72)',
+          inkDim: 'rgba(130, 152, 174, 0.46)',
+          gold: '#e6a84c',
+          goldSoft: 'rgba(230, 168, 76, 0.24)',
+          copper: '#cf5338',
+          copperSoft: 'rgba(207, 83, 56, 0.34)',
+          ice: '#53a9cf',
+          iceSoft: 'rgba(83, 169, 207, 0.34)',
+          mint: '#4ca88c',
+          mintSoft: 'rgba(76, 168, 140, 0.28)',
+          bldgTop: '#233244',
+          bldgLeft: '#141e2a',
+          bldgRight: '#1a2736',
+          bldgStroke: 'rgba(152, 182, 208, 0.38)',
+          shadow: 'rgba(2, 5, 9, 0.62)'
+        };
+      }
+
+      // =========================================================================
+      // HIGH-RES THERMAL SURFACE FIELD (Frostpunk 2 razor-sharp stepped isolines)
+      // =========================================================================
+      const FW = 720, FH = 400;
+      const heatCanvas = document.createElement('canvas');
+      heatCanvas.width = FW; heatCanvas.height = FH;
+      const heatCtx = heatCanvas.getContext('2d');
+
+      function rebuildThermalSurface(st, micro) {
+        const img = heatCtx.createImageData(FW, FH);
+        const d = img.data;
+        const field = new Float32Array(FW * FH);
+
+        const sources = [];
+        // Warehouse bays emit overstock copper heat when SKU-A residual > 0, else calm
+        micro.bays.forEach((b) => {
+          if (b.sku === 'A' && st.sku.A.residual > 0) {
+            sources.push({ nx: b.nx, ny: b.ny, r: 0.056, w: 0.44 * (b.units / 14) });
+          } else if (b.sku === 'B' && st.sku.B.unmet > 0) {
+            sources.push({ nx: b.nx, ny: b.ny, r: 0.050, w: -0.52 });
+          } else {
+            sources.push({ nx: b.nx, ny: b.ny, r: 0.052, w: 0.06 });
+          }
+        });
+        // Every one of the 36 outlets contributes to the continuous surface field
+        micro.outlets.forEach((o) => {
+          if (o.totalUnmet > 0) {
+            sources.push({ nx: o.nx, ny: o.ny, r: 0.045, w: -0.58 * o.totalUnmet });
+          } else {
+            sources.push({ nx: o.nx, ny: o.ny, r: 0.044, w: 0.16 });
+          }
+        });
+
+        for (let j = 0; j < FH; j++) {
+          const ny = j / FH;
+          for (let i = 0; i < FW; i++) {
+            const nx = i / FW;
+            let v = 0;
+            for (let k = 0; k < sources.length; k++) {
+              const s = sources[k];
+              const dx = (nx - s.nx) * 1.55;
+              const dy = ny - s.ny;
+              const dist2 = dx * dx + dy * dy;
+              if (dist2 < s.r * s.r * 14) {
+                v += s.w * Math.exp(-dist2 / (2 * s.r * s.r));
+              }
+            }
+            // Subtle cartographic topographic micro-undulation
+            v += (Math.sin(nx * 44) * Math.cos(ny * 32)) * 0.025;
+            field[j * FW + i] = v;
+          }
+        }
+
+        // Quantize into 6 Frostpunk-style crisp stepped thermal bathymetry tiers:
+        const band = (v) => {
+          if (v > 0.85) return 3;
+          if (v > 0.50) return 2;
+          if (v > 0.22) return 1;
+          if (v < -0.68) return -3;
+          if (v < -0.36) return -2;
+          if (v < -0.15) return -1;
+          return 0;
+        };
+
+        const cols = archivalMode ? {
+          3: [163, 52, 34, 92],
+          2: [176, 84, 44, 58],
+          1: [186, 128, 56, 32],
+          '-1': [56, 114, 142, 30],
+          '-2': [42, 98, 128, 56],
+          '-3': [28, 76, 108, 90],
+          0: [0, 0, 0, 0]
+        } : {
+          3: [204, 78, 50, 102],
+          2: [216, 118, 56, 60],
+          1: [224, 162, 72, 28],
+          '-1': [60, 144, 188, 28],
+          '-2': [68, 162, 208, 58],
+          '-3': [82, 182, 226, 98],
+          0: [0, 0, 0, 0]
+        };
+
+        for (let j = 1; j < FH - 1; j++) {
+          for (let i = 1; i < FW - 1; i++) {
+            const idx = j * FW + i;
+            const b = band(field[idx]);
+            const bR = band(field[idx + 1]);
+            const bD = band(field[idx + FW]);
+            const isEdge = b !== bR || b !== bD;
+            const c = cols[b] || cols[0];
+            const p = idx * 4;
+            if (isEdge && (b !== 0 || bR !== 0 || bD !== 0)) {
+              const ec = b !== 0 ? c : (bR !== 0 ? cols[bR] : cols[bD]);
+              d[p] = archivalMode ? Math.max(0, ec[0] - 32) : Math.min(255, ec[0] + 58);
+              d[p + 1] = archivalMode ? Math.max(0, ec[1] - 32) : Math.min(255, ec[1] + 58);
+              d[p + 2] = archivalMode ? Math.max(0, ec[2] - 32) : Math.min(255, ec[2] + 58);
+              d[p + 3] = 215;
+            } else {
+              d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = c[3];
+            }
+          }
+        }
+        heatCtx.putImageData(img, 0, 0);
+      }
+
+      // =========================================================================
+      // MAIN HIGH-DPI CANVAS RENDERER (Deck.gl × Shipmap × Fisk × Frostpunk)
+      // =========================================================================
+      const mainCanvas = document.getElementById('mainCanvas');
+      const ctx = mainCanvas.getContext('2d');
+      let W = window.innerWidth, H = window.innerHeight;
+      let hitTargets = [];
+
+      function sx(nx) {
+        if (W < 680) return 14 + nx * (W - 28);
+        return nx * W;
+      }
+      function sy(ny) { return 34 + ny * (H - 122); }
+
+      function drawIsoPrism(cx, cy, rw, rh, h, topCol, leftCol, rightCol, strokeCol, hollow) {
+        if (!hollow) {
+          // Ground shadow
+          ctx.fillStyle = pal().shadow;
+          ctx.beginPath();
+          ctx.moveTo(cx + 3, cy - rh + 3);
+          ctx.lineTo(cx + rw + h * 0.38, cy + 3);
+          ctx.lineTo(cx + h * 0.38, cy + rh + 4);
+          ctx.lineTo(cx - rw + 3, cy + 3);
+          ctx.closePath();
+          ctx.fill();
+
+          // Left face
+          ctx.fillStyle = leftCol;
+          ctx.beginPath();
+          ctx.moveTo(cx - rw, cy - h);
+          ctx.lineTo(cx, cy + rh - h);
+          ctx.lineTo(cx, cy + rh);
+          ctx.lineTo(cx - rw, cy);
+          ctx.closePath();
+          ctx.fill();
+
+          // Right face
+          ctx.fillStyle = rightCol;
+          ctx.beginPath();
+          ctx.moveTo(cx + rw, cy - h);
+          ctx.lineTo(cx, cy + rh - h);
+          ctx.lineTo(cx, cy + rh);
+          ctx.lineTo(cx + rw, cy);
+          ctx.closePath();
+          ctx.fill();
+
+          // Top face
+          ctx.fillStyle = topCol;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - rh - h);
+          ctx.lineTo(cx + rw, cy - h);
+          ctx.lineTo(cx, cy + rh - h);
+          ctx.lineTo(cx - rw, cy - h);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Crisp etched architectural wireframe edge
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = hollow ? 1.0 : 0.75;
+        if (hollow) ctx.setLineDash([2.5, 2]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - rh - h);
+        ctx.lineTo(cx + rw, cy - h);
+        ctx.lineTo(cx, cy + rh - h);
+        ctx.lineTo(cx - rw, cy - h);
+        ctx.closePath();
+        ctx.moveTo(cx - rw, cy - h); ctx.lineTo(cx - rw, cy);
+        ctx.moveTo(cx + rw, cy - h); ctx.lineTo(cx + rw, cy);
+        ctx.moveTo(cx, cy + rh - h); ctx.lineTo(cx, cy + rh);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Cubic Bezier helper for bundled hairline trade arteries (Shipmap / Deck.gl craft)
+      function drawArtery(x1, y1, x2, y2, color, width, alpha, dashed, pulseOffset) {
+        const dx = x2 - x1;
+        const cx1 = x1 + dx * 0.44;
+        const cy1 = y1;
+        const cx2 = x1 + dx * 0.56;
+        const cy2 = y2;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = width;
+        if (dashed) ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2);
+        ctx.stroke();
+
+        // Subtle inline comet pulse (strictly on-curve, zero floating dots!)
+        if (!dashed && pulseOffset !== undefined) {
+          ctx.setLineDash([14, 180]);
+          ctx.lineDashOffset = -pulseOffset;
+          ctx.strokeStyle = archivalMode ? '#2b1e10' : '#fff5e0';
+          ctx.globalAlpha = alpha * 0.9;
+          ctx.lineWidth = Math.max(0.7, width * 0.85);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderLandscape() {
+        const P = pal();
+        const st = ctrl.evaluate();
+        const micro = computeMicroState(st);
+        const balancedSt = window.ChannelModel.evaluateState(Object.assign({}, ctrl.getParams(), { plan: 'balanced' }));
+        const balancedMicro = computeMicroState(balancedSt);
+
+        ctx.fillStyle = P.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // 1. Fine Surveyor Coordinate Grid + Edge Graticule Ticks (Fisk / Minard micro-precision!)
+        const topY = 34, botY = H - 88;
+        ctx.strokeStyle = P.grid;
+        ctx.lineWidth = 0.7;
+        const stepX = Math.max(44, Math.round(W / 24));
+        const stepY = Math.max(36, Math.round((botY - topY) / 14));
+        ctx.beginPath();
+        for (let x = stepX; x < W; x += stepX) { ctx.moveTo(x, topY); ctx.lineTo(x, botY); }
+        for (let y = topY + stepY; y < botY; y += stepY) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+        ctx.stroke();
+
+        // Crisp survey edge tick marks + faint zone divider hairlines
+        const isMobile = W < 680;
+        const zones = isMobile ? [
+          { nx: 0.085, label: '01 生产' },
+          { nx: 0.275, label: '02 12仓' },
+          { nx: 0.48,  label: '03 4大区' },
+          { nx: 0.77,  label: '04 36终端' }
+        ] : [
+          { nx: 0.085, label: '01 · PRODUCTION' },
+          { nx: 0.27,  label: '02 · 12 WAREHOUSE BAYS (MICRO-CELLS)' },
+          { nx: 0.48,  label: '03 · 4 REGIONAL HUBS' },
+          { nx: 0.77,  label: '04 · 36 RETAIL & E-COM OUTLETS' }
+        ];
+        ctx.font = '600 9.5px ui-monospace, Menlo, monospace';
+        ctx.fillStyle = P.inkDim;
+        ctx.textAlign = 'center';
+        zones.forEach((z) => {
+          ctx.fillText(z.label, sx(z.nx), botY - 8);
+        });
+        [0.175, 0.375, 0.568].forEach((divX) => {
+          ctx.strokeStyle = P.gridMajor;
+          ctx.setLineDash([2, 4]);
+          ctx.beginPath();
+          ctx.moveTo(sx(divX), topY + 14);
+          ctx.lineTo(sx(divX), botY - 24);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        // 2. Thermal Surface Field (Lens 02: Frostpunk razor-sharp stepped contours)
+        if (activeLens === 'thermal') {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(heatCanvas, 0, topY, W, botY - topY);
+          ctx.restore();
+        }
+
+        // 3. PALIMPSEST GHOST COMPARISON (Lens 03: Fisk/Minard dual-plan braided overlay!)
+        if (activeLens === 'palimpsest') {
+          const srcAxP = sx(0.085), srcAyP = sy(0.36);
+          const srcBxP = sx(0.085), srcByP = sy(0.70);
+          // Braided reference ribbons from upstream -> bays -> hubs -> outlets (100/50 baseline in archival Fisk teal!)
+          balancedMicro.bays.forEach((bb) => {
+            const bx = sx(bb.nx), by = sy(bb.ny);
+            const sx0 = bb.sku === 'A' ? srcAxP : srcBxP;
+            const sy0 = bb.sku === 'A' ? srcAyP : srcByP;
+            drawArtery(sx0 + 18, sy0 - 5, bx - 18, by - 4, P.mint, bb.sku === 'A' ? 2.4 : 2.8, archivalMode ? 0.34 : 0.30, false);
+          });
+          balancedMicro.hubs.forEach((bh, hi) => {
+            const hx = sx(bh.hx), hy = sy(bh.hy);
+            const bBay = balancedMicro.bays[8 + hi];
+            drawArtery(sx(bBay.nx) + 18, sy(bBay.ny) - 3, hx - 14, hy - 3, P.mint, 3.2, archivalMode ? 0.42 : 0.36, false);
+          });
+          balancedMicro.outlets.forEach((bo) => {
+            const hub = REGIONS.find((r) => r.id === bo.regionId);
+            const hx = sx(hub.hx), hy = sy(hub.hy);
+            const ox = sx(bo.nx), oy = sy(bo.ny);
+            drawArtery(hx + 10, hy - 4, ox - 8, oy - 4, P.mint, Math.max(1.8, bo.totalSrv * 0.65), archivalMode ? 0.38 : 0.34, false);
+            drawArtery(hx + 10, hy - 4, ox - 8, oy - 4, P.mint, 0.85, archivalMode ? 0.72 : 0.62, true);
+          });
+        }
+
+        // 4. EMERGENT HAIRLINE TRADE ARTERIES (150+ individual order threads bundling naturally — Shipmap/Deck.gl!)
+        const srcAx = sx(0.085), srcAy = sy(0.36);
+        const srcBx = sx(0.085), srcBy = sy(0.70);
+
+        // 4A. Upstream Supply -> 12 Warehouse Bays (proportional Minard bundles)
+        micro.bays.forEach((b, bi) => {
+          const bx = sx(b.nx), by = sy(b.ny);
+          const isA = b.sku === 'A';
+          const sx0 = isA ? srcAx : srcBx, sy0 = isA ? srcAy : srcBy;
+          const threads = isA ? Math.max(2, Math.round(st.sku.A.supply / 40)) : Math.max(1, Math.round(st.sku.B.supply / 15));
+          const col = isA ? (st.sku.A.residual > 0 ? P.copper : P.gold) : (st.sku.B.unmet > 0 ? P.ice : P.gold);
+          for (let t = 0; t < threads; t++) {
+            const off = (t - (threads - 1) / 2) * 2.2;
+            drawArtery(sx0 + 18, sy0 + off, bx - 18, by + off * 0.6, col, 0.9, archivalMode ? 0.55 : 0.44, false, (animPhase + bi * 19 + t * 23) % 194);
+          }
+        });
+
+        // 4B. 12 Warehouse Bays -> 4 Regional Hubs
+        micro.hubs.forEach((h, hi) => {
+          const hx = sx(h.hx), hy = sy(h.hy);
+          // Connect 2 A-bays + 1 B-bay to each regional hub
+          const aBay1 = micro.bays[hi * 2];
+          const aBay2 = micro.bays[hi * 2 + 1];
+          const bBay = micro.bays[8 + hi];
+          [aBay1, aBay2].forEach((bay, k) => {
+            const w = Math.max(1.2, (h.srv / 40) * 2.2);
+            drawArtery(sx(bay.nx) + 18, sy(bay.ny), hx - 14, hy - 3 + k * 2, P.gold, w, archivalMode ? 0.62 : 0.42, false, (animPhase + hi * 31 + k * 47) % 194);
+          });
+          drawArtery(sx(bBay.nx) + 18, sy(bBay.ny), hx - 14, hy + 4, h.unmet > 0 ? P.ice : P.gold, h.unmet > 0 ? 1.1 : 1.8, archivalMode ? 0.72 : 0.65, h.unmet > 0, (animPhase + hi * 53) % 194);
+        });
+
+        // 4C. 4 Regional Hubs -> 36 Individual Outlets (150 individual order threads!)
+        micro.outlets.forEach((o, oi) => {
+          const hub = REGIONS.find((r) => r.id === o.regionId);
+          const hx = sx(hub.hx), hy = sy(hub.hy);
+          const ox = sx(o.nx), oy = sy(o.ny);
+
+          // Fulfilled order threads (warm incandescent gold — bundles naturally near hub!)
+          const nLines = Math.max(1, o.totalSrv);
+          for (let k = 0; k < nLines; k++) {
+            const off = (k - (nLines - 1) / 2) * 1.45;
+            drawArtery(hx + 12, hy + off * 0.5, ox - 8, oy + off, P.gold, 0.75, archivalMode ? 0.48 : 0.34, false, (animPhase + oi * 17 + k * 29) % 194);
+          }
+          // Unmet SKU-B deficit hairline (crisp cold glacier-ice dashed trace!)
+          if (o.totalUnmet > 0) {
+            drawArtery(hx + 12, hy + 4, ox - 8, oy + 4, P.ice, 1.0, archivalMode ? 0.85 : 0.78, true);
+          }
+        });
+
+        // =========================================================================
+        // 5. HIGH-GRANULARITY MICRO/MACRO ENTITIES (10cm Close-Up Inspection Density!)
+        // =========================================================================
+        hitTargets = [];
+
+        // 5A. Upstream Dual SKU Production Strata (Data IS the Geometry: solid demanded base + copper surplus overhang OR hollow ice deficit crown!)
+        const prodNodes = [
+          { id: 'PROD-A', name: 'SKU-A 排产线', x: srcAx, y: srcAy, val: st.sku.A.supply, dem: st.sku.A.demand, srv: st.sku.A.served, res: st.sku.A.residual, unm: st.sku.A.unmet },
+          { id: 'PROD-B', name: 'SKU-B 排产线', x: srcBx, y: srcBy, val: st.sku.B.supply, dem: st.sku.B.demand, srv: st.sku.B.served, res: st.sku.B.residual, unm: st.sku.B.unmet }
+        ];
+        const unitPx = 0.50; // 200 units = 100px exact scale across both A & B
+        prodNodes.forEach((pn) => {
+          const rwP = isMobile ? 13 : 18, rhP = rwP * 0.5;
+          const srvH = Math.max(12, pn.srv * unitPx);
+          const resH = pn.res * unitPx;
+          const unmH = pn.unm * unitPx;
+          const totalH = srvH + resH + unmH;
+          const baseY = pn.y + Math.max(srvH + resH, pn.dem * unitPx) * 0.36;
+
+          // 1) Demanded & Served base stratum (warm mineral bronze-gold)
+          drawIsoPrism(
+            pn.x, baseY, rwP, rhP, srvH,
+            archivalMode ? '#c89b52' : '#c99242',
+            archivalMode ? '#9c6e2c' : '#6e4e1e',
+            archivalMode ? '#b3833b' : '#946a2b',
+            P.bldgStroke, false
+          );
+          // 2) Overproduced residual overhang stacked right on top (etched copper-red!)
+          if (resH > 0) {
+            drawIsoPrism(
+              pn.x, baseY - srvH, rwP, rhP, resH,
+              P.copper,
+              archivalMode ? '#7f2b1a' : '#782c1d',
+              archivalMode ? '#933320' : '#a13e2a',
+              P.bldgStroke, false
+            );
+          }
+          // 3) Unmet deficit hollow glacier-ice wireframe crown stacked above served!
+          if (unmH > 0) {
+            drawIsoPrism(
+              pn.x, baseY - srvH, rwP, rhP, unmH,
+              P.iceSoft, P.iceSoft, P.iceSoft, P.ice, true
+            );
+          }
+          // Palimpsest reference tick showing balanced 100/50 target elevation
+          if (activeLens === 'palimpsest') {
+            const refY = baseY - (pn.dem * unitPx);
+            ctx.strokeStyle = P.mint;
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 2]);
+            ctx.beginPath();
+            ctx.moveTo(pn.x - rwP - 8, refY);
+            ctx.lineTo(pn.x + rwP + 8, refY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          ctx.font = isMobile ? '700 9px ui-monospace, Menlo, monospace' : '700 10px ui-monospace, Menlo, monospace';
+          ctx.fillStyle = P.ink;
+          ctx.textAlign = 'center';
+          ctx.fillText(`${pn.id} · ${pn.val}`, pn.x, baseY - totalH - rhP - 8);
+          ctx.font = '500 8.5px ui-monospace, Menlo, monospace';
+          ctx.fillStyle = P.inkDim;
+          ctx.fillText(`DEM ${pn.dem}`, pn.x, baseY + rhP + 13);
+        });
+
+        // 5B. 12 WAREHOUSE BAYS — EACH FILLED WITH INDIVIDUAL ETCHED INVENTORY MICRO-CELLS!
+        micro.bays.forEach((b) => {
+          const cx = sx(b.nx), cy = sy(b.ny);
+          const bw = isMobile ? 20 : 34, bh = isMobile ? 20 : 28;
+          const over = b.sku === 'A' && st.sku.A.residual > 0;
+          const starved = b.sku === 'B' && st.sku.B.unmet > 0;
+          const isHov = hoveredItem && hoveredItem.id === b.id;
+
+          ctx.fillStyle = archivalMode ? 'rgba(224,214,196,0.75)' : 'rgba(15,24,35,0.88)';
+          ctx.strokeStyle = isHov ? P.ink : (over ? P.copper : (starved ? P.ice : P.bldgStroke));
+          ctx.lineWidth = isHov ? 1.4 : 0.85;
+          ctx.fillRect(cx - bw / 2, cy - bh / 2, bw, bh);
+          ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
+
+          // Draw individual micro-unit cells inside the bay (5x5 = 25 real etched units!)
+          const cols = 5, rows = 5;
+          const pad = isMobile ? 2 : 3, cw = (bw - pad * 2) / cols, ch = (bh - pad * 2) / rows;
+          for (let u = 0; u < 25; u++) {
+            const c = u % cols, r = Math.floor(u / cols);
+            const ux = cx - bw / 2 + pad + c * cw;
+            const uy = cy + bh / 2 - pad - (r + 1) * ch;
+            if (u < b.units) {
+              ctx.fillStyle = over ? P.copper : (b.sku === 'A' ? P.gold : P.ice);
+              ctx.fillRect(ux + 0.5, uy + 0.5, Math.max(1.2, cw - 1.0), Math.max(1.2, ch - 1.0));
+            } else {
+              ctx.fillStyle = archivalMode ? 'rgba(40,32,20,0.06)' : 'rgba(130,165,195,0.08)';
+              ctx.fillRect(ux + 0.6, uy + 0.6, Math.max(1.0, cw - 1.2), Math.max(1.0, ch - 1.2));
+            }
+          }
+
+          if (!isMobile) {
+            ctx.font = '600 8.5px ui-monospace, Menlo, monospace';
+            ctx.fillStyle = P.inkDim;
+            ctx.textAlign = 'center';
+            ctx.fillText(`${b.id.slice(4)}:${b.units}`, cx, cy + bh / 2 + 10);
+          }
+
+          hitTargets.push({ kind: 'bay', id: b.id, x: cx, y: cy, r: 22, data: b });
+        });
+
+        // 5C. 4 Regional Distribution Hubs (Crisp Instrument Crosshairs + Fill Arc)
+        micro.hubs.forEach((h) => {
+          const cx = sx(h.hx), cy = sy(h.hy);
+          const r = isMobile ? 10 : 13;
+          ctx.fillStyle = archivalMode ? '#e8dfd0' : '#0f1924';
+          ctx.strokeStyle = P.lineStrong;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Exact fill-rate progress ring directly etched around hub
+          const pct = h.fillPct / 100;
+          ctx.strokeStyle = h.unmet > 0 ? P.ice : P.gold;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+          ctx.stroke();
+
+          ctx.font = isMobile ? '700 8px ui-monospace, Menlo, monospace' : '700 9px ui-monospace, Menlo, monospace';
+          ctx.fillStyle = P.ink;
+          ctx.textAlign = 'center';
+          ctx.fillText(h.code, cx, cy + 3);
+          ctx.font = isMobile ? '500 8px sans-serif' : '500 9px sans-serif';
+          ctx.fillStyle = P.inkMid;
+          ctx.fillText(`${h.name} ${h.fillPct}%`, cx, cy - r - 7);
+          hitTargets.push({ kind: 'hub', id: h.id, x: cx, y: cy, r: 18, data: h });
+        });
+
+        // 5D. 36 INDIVIDUAL EXTRUDED 3D OUTLETS (Deck.gl Urban Massing — Height = Served Volume, Wireframe Cap = Unmet Deficit!)
+        // Sort back-to-front by ny for exact 3D painter's occlusion
+        const sortedOutlets = micro.outlets.slice().sort((a, b) => a.ny - b.ny);
+        sortedOutlets.forEach((o) => {
+          const cx = sx(o.nx), cy = sy(o.ny);
+          const scaleM = isMobile ? 0.62 : 1.0;
+          const rw = (o.isEcom ? 8.8 : 11.2) * o.footprint * scaleM;
+          const rh = rw * 0.5;
+          const srvH = Math.max(5, o.totalSrv * 4.8 * (isMobile ? 0.78 : 1.0));
+          const unmH = o.totalUnmet * 6.2 * (isMobile ? 0.78 : 1.0);
+          const isHov = hoveredItem && hoveredItem.id === o.id;
+
+          const topC = isHov ? P.ink : (o.totalUnmet > 0 ? P.bldgTop : (archivalMode ? '#c89b52' : '#c99242'));
+          const leftC = o.totalUnmet > 0 ? P.bldgLeft : (archivalMode ? '#9c6e2c' : '#6e4e1e');
+          const rightC = o.totalUnmet > 0 ? P.bldgRight : (archivalMode ? '#b3833b' : '#946a2b');
+          const strokeC = isHov ? P.ink : (o.totalUnmet > 0 ? P.ice : P.bldgStroke);
+
+          drawIsoPrism(cx, cy, rw, rh, srvH, topC, leftC, rightC, strokeC, false);
+          if (unmH > 0) {
+            drawIsoPrism(cx, cy - srvH, rw, rh, unmH, P.iceSoft, P.iceSoft, P.iceSoft, P.ice, true);
+            // Crisp collision-free deficit count perched cleanly above hollow wireframe roof!
+            if (!isMobile || isHov) {
+              ctx.font = '700 8px ui-monospace, Menlo, monospace';
+              ctx.fillStyle = isHov ? P.ink : P.ice;
+              ctx.textAlign = 'center';
+              ctx.fillText(`-${o.totalUnmet}`, cx, cy - srvH - unmH - rh - 4);
+            }
+          }
+
+          // Only show full outlet ID on hover (or quiet bottom-row key outlets on desktop -> zero overlapping text!)
+          if (isHov) {
+            ctx.font = '700 9px ui-monospace, Menlo, monospace';
+            ctx.fillStyle = P.ink;
+            ctx.textAlign = 'center';
+            ctx.fillText(o.id, cx, cy + rh + 12);
+          }
+
+          hitTargets.push({ kind: 'outlet', id: o.id, x: cx, y: cy - srvH * 0.4, r: 15, data: o });
+        });
+
+        // 5E. Capital & Profit Horizontal Equilibrium Bar (Embedded cleanly at bottom-left, clear of B3/B4 thermal contours!)
+        const capX = isMobile ? 16 : sx(0.085) - 30;
+        const capY = sy(0.905);
+        const prof = st.totals.operatingProfit;
+        ctx.font = isMobile ? '600 8.5px ui-monospace, Menlo, monospace' : '600 9px ui-monospace, Menlo, monospace';
+        ctx.fillStyle = P.inkDim;
+        ctx.textAlign = 'left';
+        const profText = isMobile
+          ? `PROFIT ${prof >= 0 ? '+' : ''}${prof.toFixed(1)} (GP ${st.totals.grossProfit} − FIX ${st.totals.fixedCost} − HOLD ${st.totals.holdingCost})`
+          : `OPERATING PROFIT  ${prof >= 0 ? '+' : ''}${prof.toFixed(1)}  (GP ${st.totals.grossProfit} − FIX ${st.totals.fixedCost} − HOLD ${st.totals.holdingCost})`;
+        ctx.fillText(profText, capX, capY - 8);
+        ctx.fillStyle = P.gridMajor;
+        ctx.fillRect(capX, capY, isMobile ? 190 : 220, 3);
+        const zeroX = capX + 60;
+        ctx.fillStyle = P.inkDim;
+        ctx.fillRect(zeroX, capY - 4, 1, 11);
+        const barW = Math.min(145, Math.abs(prof) * 2.4);
+        ctx.fillStyle = prof >= 0 ? P.mint : P.copper;
+        if (prof >= 0) ctx.fillRect(zeroX + 1, capY - 1, barW, 5);
+        else ctx.fillRect(zeroX - barW, capY - 1, barW, 5);
+      }
+
+      // =========================================================================
+      // BOTTOM MINARD 30-DAY SYNCHRONIZED PROFILE CANVAS
+      // =========================================================================
+      const minardCanvas = document.getElementById('minardCanvas');
+      const mCtx = minardCanvas.getContext('2d');
+
+      function renderMinardCanvas() {
+        const P = pal();
+        const st = ctrl.evaluate();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = minardCanvas.getBoundingClientRect();
+        const mw = rect.width || 900, mh = rect.height || 44;
+        minardCanvas.width = Math.round(mw * dpr);
+        minardCanvas.height = Math.round(mh * dpr);
+        mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        mCtx.clearRect(0, 0, mw, mh);
+
+        const sched = st.schedule;
+        const maxInv = Math.max(120, ...sched.map((d) => d.invA));
+        const padL = 8, padR = 8, baseY = mh - 12, topY = 5;
+        const span = mw - padL - padR;
+
+        // Baseline rule
+        mCtx.strokeStyle = P.lineStrong;
+        mCtx.lineWidth = 1;
+        mCtx.beginPath();
+        mCtx.moveTo(padL, baseY);
+        mCtx.lineTo(mw - padR, baseY);
+        mCtx.stroke();
+
+        // Daily receipts micro-ticks (Day 1, 11, 21)
+        [0, 10, 20].forEach((idx) => {
+          const x = padL + (idx / 29) * span;
+          mCtx.strokeStyle = P.gridMajor;
+          mCtx.setLineDash([2, 2]);
+          mCtx.beginPath();
+          mCtx.moveTo(x, topY);
+          mCtx.lineTo(x, baseY);
+          mCtx.stroke();
+          mCtx.setLineDash([]);
+        });
+
+        // SKU-A inventory area strata (Fisk ochre / copper)
+        mCtx.beginPath();
+        sched.forEach((d, i) => {
+          const x = padL + (i / 29) * span;
+          const y = baseY - (d.invA / maxInv) * (baseY - topY);
+          if (i === 0) mCtx.moveTo(x, y); else mCtx.lineTo(x, y);
+        });
+        mCtx.lineTo(padL + span, baseY);
+        mCtx.lineTo(padL, baseY);
+        mCtx.closePath();
+        mCtx.fillStyle = st.sku.A.residual > 0 ? P.copperSoft : P.goldSoft;
+        mCtx.fill();
+
+        // SKU-A crisp curve
+        mCtx.beginPath();
+        sched.forEach((d, i) => {
+          const x = padL + (i / 29) * span;
+          const y = baseY - (d.invA / maxInv) * (baseY - topY);
+          if (i === 0) mCtx.moveTo(x, y); else mCtx.lineTo(x, y);
+        });
+        mCtx.strokeStyle = st.sku.A.residual > 0 ? P.copper : P.gold;
+        mCtx.lineWidth = 1.4;
+        mCtx.stroke();
+
+        // SKU-B inventory curve + unmet deficit vertical red notches
+        mCtx.beginPath();
+        sched.forEach((d, i) => {
+          const x = padL + (i / 29) * span;
+          const y = baseY - (d.invB / maxInv) * (baseY - topY);
+          if (i === 0) mCtx.moveTo(x, y); else mCtx.lineTo(x, y);
+        });
+        mCtx.strokeStyle = P.ice;
+        mCtx.lineWidth = 1.2;
+        mCtx.stroke();
+
+        // Palimpsest baseline 100/50 reference curve in Minard timeline!
+        if (activeLens === 'palimpsest') {
+          const balSched = window.ChannelModel.evaluateState(Object.assign({}, ctrl.getParams(), { plan: 'balanced' })).schedule;
+          mCtx.save();
+          mCtx.setLineDash([4, 3]);
+          mCtx.beginPath();
+          balSched.forEach((d, i) => {
+            const x = padL + (i / 29) * span;
+            const y = baseY - (d.invA / maxInv) * (baseY - topY);
+            if (i === 0) mCtx.moveTo(x, y); else mCtx.lineTo(x, y);
+          });
+          mCtx.strokeStyle = P.mint;
+          mCtx.lineWidth = 1.4;
+          mCtx.stroke();
+          mCtx.restore();
+        }
+
+        // Day ticks
+        mCtx.font = '500 8.5px ui-monospace, Menlo, monospace';
+        mCtx.fillStyle = P.inkDim;
+        mCtx.textAlign = 'center';
+        [1, 5, 11, 15, 21, 25, 30].forEach((dayNum) => {
+          const x = padL + ((dayNum - 1) / 29) * span;
+          mCtx.fillText(`D${dayNum}`, x, mh - 1);
+        });
+
+        // Active Day scrubber needle
+        const curX = padL + ((st.day - 1) / 29) * span;
+        mCtx.strokeStyle = P.ink;
+        mCtx.lineWidth = 1.4;
+        mCtx.beginPath();
+        mCtx.moveTo(curX, 2);
+        mCtx.lineTo(curX, baseY + 2);
+        mCtx.stroke();
+      }
+
+      // =========================================================================
+      // HUD & INTERACTION SYNC
+      // =========================================================================
+      function updateHUD() {
+        const st = ctrl.evaluate();
+        const t = st.totals;
+        const d = st.daySnap;
+        const micro = computeMicroState(st);
+        rebuildThermalSurface(st, micro);
+
+        document.getElementById('topReadouts').innerHTML = `
+          <span class="ro"><span class="ro-k">SERVED</span><span class="ro-v ${t.unmet === 0 ? 'mint' : 'gold'}">${t.served}/${t.demand}</span></span>
+          <span class="ro"><span class="ro-k">RESIDUAL-A</span><span class="ro-v ${t.residual > 0 ? 'copper' : 'mint'}">${t.residual}</span></span>
+          <span class="ro"><span class="ro-k">UNMET-B</span><span class="ro-v ${t.unmet > 0 ? 'ice' : 'mint'}">${t.unmet}</span></span>
+          <span class="ro"><span class="ro-k">PROFIT</span><span class="ro-v ${t.operatingProfit >= 0 ? 'mint' : 'copper'}">${t.operatingProfit >= 0 ? '+' : ''}${t.operatingProfit}</span></span>
+        `;
+
+        document.getElementById('btnMismatch').classList.toggle('active', st.planId === 'mismatch');
+        document.getElementById('btnBalanced').classList.toggle('active', st.planId === 'balanced');
+        document.getElementById('btnShock').classList.toggle('active', st.demandShock);
+        document.getElementById('btnTheme').innerHTML = archivalMode
+          ? '<span class="mob-hide">暗夜</span>仪器'
+          : '<span class="mob-hide">典藏</span>铜版';
+        document.getElementById('dayLabel').textContent = `DAY ${st.day}`;
+        document.getElementById('conserveStatus').textContent = `30D CONSERVATION · ${st.conservedAll30Days ? 'PASS' : 'FAIL'}`;
+        document.getElementById('formulaReadout').textContent = `DAY ${d.day}: A(入${d.cumRecA}-销${d.cumServedA}=存${d.invA}) · B(入${d.cumRecB}-销${d.cumServedB}=存${d.invB}, 缺${d.cumUnmetB})`;
+
+        const cn = document.getElementById('cornerNote');
+        const P = pal();
+        const lead = st.planId === 'mismatch'
+          ? `结构错配：SKU-A 滞压 ${t.residual} 件 · SKU-B 缺货 ${t.unmet} 件`
+          : `协同匹配：36 终端 100% 履约 · 零滞压零缺口`;
+        const lensNote = activeLens === 'thermal'
+          ? 'FROSTPUNK STEPPED FIELD · 铜红=积压高压 / 冰蓝=终端断货'
+          : (activeLens === 'palimpsest'
+            ? 'MINARD × FISK PALIMPSEST · 实线=当前方案 / 底层青带=100/50基准'
+            : 'DATA-AS-GEOMETRY · 150 条订单细流 + 12 仓微单元 + 36 立体终端');
+        cn.innerHTML = `
+          <div class="cn-lead">${lead}</div>
+          <div>${lensNote}</div>
+          <div class="cn-key">
+            <span class="ck"><span class="ck-bar" style="background:${P.gold}"></span>成交订单流</span>
+            <span class="ck"><span class="ck-bar" style="background:${P.copper}"></span>SKU-A 滞压</span>
+            <span class="ck"><span class="ck-bar" style="background:${P.ice}"></span>SKU-B 缺口</span>
+          </div>
+        `;
+
+        document.querySelectorAll('.lens-btn').forEach((b) => b.classList.toggle('active', b.dataset.lens === activeLens));
+        renderMinardCanvas();
+        renderLandscape();
+      }
+
+      function updateInspector() {
+        const el = document.getElementById('microInspector');
+        if (!hoveredItem) { el.classList.remove('show'); return; }
+        el.classList.add('show');
+        const d = hoveredItem.data;
+        if (hoveredItem.kind === 'outlet') {
+          el.innerHTML = `
+            <div class="mi-head">${d.id} · ${d.regionName} ${d.channel}</div>
+            <div class="mi-row"><span>SKU-A 成交 / 需求</span><strong>${d.srvA} / ${d.demA}</strong></div>
+            <div class="mi-row"><span>SKU-B 成交 / 需求</span><strong>${d.srvB} / ${d.demB}</strong></div>
+            <div class="mi-row"><span>未满足缺口</span><strong style="color:${d.totalUnmet > 0 ? 'var(--ice)' : 'var(--mint)'}">${d.totalUnmet}</strong></div>
+            <div class="mi-row"><span>履约率</span><strong>${d.fillPct}%</strong></div>
+          `;
+        } else if (hoveredItem.kind === 'bay') {
+          el.innerHTML = `
+            <div class="mi-head">仓位 ${d.id} (SKU-${d.sku})</div>
+            <div class="mi-row"><span>当前在库微单元</span><strong>${d.units} / ${d.cap}</strong></div>
+            <div class="mi-row"><span>仓容占用率</span><strong>${Math.round((d.units / d.cap) * 100)}%</strong></div>
+          `;
+        } else {
+          el.innerHTML = `
+            <div class="mi-head">${d.name}分销枢纽 (${d.code})</div>
+            <div class="mi-row"><span>区域履约 / 需求</span><strong>${d.srv} / ${d.dem}</strong></div>
+            <div class="mi-row"><span>区域缺货</span><strong>${d.unmet}</strong></div>
+            <div class="mi-row"><span>区域履约率</span><strong>${d.fillPct}%</strong></div>
+          `;
+        }
+      }
+
+      // Wire events
+      document.getElementById('btnMismatch').addEventListener('click', () => { ctrl.updateParams({ plan: 'mismatch' }); updateHUD(); });
+      document.getElementById('btnBalanced').addEventListener('click', () => { ctrl.updateParams({ plan: 'balanced' }); updateHUD(); });
+      document.getElementById('btnShock').addEventListener('click', () => { ctrl.updateParams({ demandShock: !ctrl.getParams().demandShock }); updateHUD(); });
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        archivalMode = !archivalMode;
+        document.body.classList.toggle('archival', archivalMode);
+        updateHUD();
+      });
+      document.querySelectorAll('.lens-btn').forEach((b) => b.addEventListener('click', () => { activeLens = b.dataset.lens; updateHUD(); }));
+
+      function togglePlay() {
+        playing = !playing;
+        const btn = document.getElementById('btnPlay');
+        btn.classList.toggle('playing', playing);
+        btn.textContent = playing ? '⏸' : '▶';
+        if (playing) {
+          let day = ctrl.getParams().day >= 30 ? 1 : ctrl.getParams().day;
+          playTimer = setInterval(() => {
+            ctrl.updateParams({ day });
+            updateHUD();
+            day = day >= 30 ? 1 : day + 1;
+          }, 160);
+        } else if (playTimer) {
+          clearInterval(playTimer);
+          playTimer = null;
+        }
+      }
+      document.getElementById('btnPlay').addEventListener('click', togglePlay);
+      document.getElementById('btnDayReset').addEventListener('click', () => { if (playing) togglePlay(); ctrl.updateParams({ day: 1 }); updateHUD(); });
+
+      // Scrub Minard 30-day bar directly
+      let scrubbing = false;
+      function scrubFromEvent(e) {
+        const r = minardCanvas.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (e.clientX - r.left - 8) / (r.width - 16)));
+        ctrl.updateParams({ day: Math.max(1, Math.min(30, Math.round(1 + frac * 29))) });
+        updateHUD();
+      }
+      const mWrap = document.getElementById('minardWrap');
+      mWrap.addEventListener('pointerdown', (e) => { scrubbing = true; if (playing) togglePlay(); scrubFromEvent(e); });
+      window.addEventListener('pointermove', (e) => { if (scrubbing) scrubFromEvent(e); });
+      window.addEventListener('pointerup', () => { scrubbing = false; });
+
+      // Hover hit-testing across all 12 bays, 4 hubs, 36 outlets
+      mainCanvas.addEventListener('pointermove', (e) => {
+        const rect = mainCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        let best = null, bestD = 999;
+        for (let i = 0; i < hitTargets.length; i++) {
+          const t = hitTargets[i];
+          const d = Math.hypot(mx - t.x, my - t.y);
+          if (d <= t.r && d < bestD) { best = t; bestD = d; }
+        }
+        if ((best?.id || null) !== (hoveredItem?.id || null)) {
+          hoveredItem = best;
+          updateInspector();
+          renderLandscape();
+        }
+      });
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        mainCanvas.width = Math.round(W * dpr);
+        mainCanvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        updateHUD();
+      }
+      window.addEventListener('resize', resize);
+
+      // Gentle inline pulse loop (zero jitter, pure calm instrument motion)
+      function frame() {
+        animPhase = (animPhase + 0.85) % 194;
+        renderLandscape();
+        requestAnimationFrame(frame);
+      }
+
+      window.__SCENE_INSPECT__ = () => {
+        const st = ctrl.evaluate();
+        return { engine: 'micro-macro-channel-landscape', lens: activeLens, archivalMode, planId: st.planId, day: st.day, totals: st.totals, conservedAll30Days: st.conservedAll30Days, outletsCount: OUTLETS.length, baysCount: BAYS.length };
+      };
+      window.__SCENE_API__ = {
+        setPlan: (p) => { ctrl.updateParams({ plan: p }); updateHUD(); },
+        setDay: (d) => { ctrl.updateParams({ day: d }); updateHUD(); },
+        setLens: (l) => { activeLens = l; updateHUD(); },
+        setArchival: (flag) => { archivalMode = Boolean(flag); document.body.classList.toggle('archival', archivalMode); updateHUD(); },
+        hoverOutlet: (idOrIdx) => {
+          if (idOrIdx === null || idOrIdx === undefined) {
+            hoveredItem = null;
+          } else if (typeof idOrIdx === 'number') {
+            const outs = hitTargets.filter((t) => t.kind === 'outlet');
+            hoveredItem = outs[idOrIdx] || null;
+          } else {
+            hoveredItem = hitTargets.find((t) => t.id === idOrIdx) || null;
+          }
+          updateInspector();
+          renderLandscape();
+        }
+      };
+
+      resize();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

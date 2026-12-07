@@ -30,3 +30,22 @@ Then read **only the single tier file** returned in `decision.loadOnly` (`refere
 - **Inherit one Iconic Visual World (`theme-pack.mjs`)** — e.g., `imhof-atlas` for historical/geospatial cartography, `ft-editorial` / `braun-instrument` for business/engineering sandboxes, `nature-plate` for scientific mechanisms. Never default to generic neon-on-black game chrome.
 - **No live CDN gamble:** Tier 1a ships as a zero-dependency single-file offline HTML. Tier 1b/2/3 may ship as a **self-contained local directory** (`index.html`, `model.js`, `styles.css`, `vendor/*`) that works directly via `file://` with local vendor files.
 - **Visual verification:** Capture and inspect desktop (`1400×900`) and mobile (`390×844`) screenshots across key chapters and counterfactual states before handoff (and share screenshots when the user wants quick mobile/chat review).
+
+## 3. Spatial "Spirit vs. Form" Grammar (神似不固化 · Anti-Template Guardrail)
+
+Backed by `repo:docs/foundations/six-spatial-benchmarks-reverse-engineering.md`. Strictly separate **Invariant Laws (神)** from **Swappable Encoding Primitives (形)** so M4 scenes escape Office/PPT shells **without** fossilizing into one cloned template:
+
+- **Five Invariant Laws (神 — Must Hold Across All Domains):**
+  1. **Data IS the Geometry:** Core quantities directly drive area, ribbon width, micro-cell count, elevation, or contour — never uniform boxes with pasted numbers.
+  2. **Micro/Macro Reading Density:** Clear system structure at 1m + real data-bearing micro-units at 10cm (individual cells, trajectories, strata, or survey ticks — zero fake decorative noise).
+  3. **Space Carries Meaning:** Continuous terrain, stepped thermal/density field, coordinate plane, or naturally bundled trajectories — never isolated boxes floating on blank voids or random ant-dots.
+  4. **Restrained Material Palette (2–3 Mineral/Ink Tones):** Choose paper/stone/instrument materiality by domain & mood (linen copperplate, drafting vellum, matte slate, etc.) — crisp hairlines, zero rainbow neon soup.
+  5. **Whisper-Quiet Edge Instrument Chrome:** ≤10–12% perimeter rails (`9–11px` tabular numerals, `1px` rules) — zero oversized rounded pill buttons or heavy cards covering the data stage.
+- **Swappable Encoding Primitives (形 — Must Vary by Subject, NEVER Hardcode):**
+  - **No single glyph, layout, or dark/light theme is mandatory.** For example, 3D extruded prisms (`Deck.gl` massing) fit urban/building/capacity-density contexts, but feel out-of-place (*出戏*) on non-urban topics — freely swap to **2D etched micro-cell matrices** (Tufte/waffle bays), **concentric radial instruments** (NASA Eyes), **proportional braided rivers/ribbons** (Minard/Fisk), **stepped isoline fields** (Frostpunk), or **domain-native silhouettes**.
+  - **Never clone a previous prototype's skin** (e.g., never default every business scene to "dark background + 4-column Bezier + 3D blocks").
+- **Four Falsifiable Visual Gates (Self-Check on Rendered Screenshots):**
+  - **Gate A (Delete-the-Labels):** Mentally strip all text/numbers — does the geometry still convey the core contradiction or trend?
+  - **Gate B (Domain-Native Glyph Fit):** Does every primitive belong naturally to *this* subject (zero jarring/out-of-place props)?
+  - **Gate C (1m Macro + 10cm Micro):** Clear hierarchy from afar + authentic fine-grained data units up close?
+  - **Gate D (Anti-Office & Anti-Clone):** Neither an HTML-ized Word/PPT/Excel grid nor a mechanical copy-paste of another scene's template?

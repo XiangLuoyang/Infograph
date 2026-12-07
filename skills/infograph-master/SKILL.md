@@ -44,6 +44,7 @@ Use `references/metaphor-craft.md` (backed by `repo:docs/foundations/metaphor-vi
 Use `references/scene-contract.md` whenever persistent spatial context, multi-actor time evolution, camera choreography, or counterfactual sandbox exploration materially improves understanding (across science, engineering, history/geography, education, or business):
 1. Do **not** pick rendering libraries by guesswork — run `node scripts/route-scene.mjs --entities <N> --spatial <2d-diagram|2.5d-world|3d-geometry> --flow <true|false> --timeline <true|false>` and load **only** the single tier doc returned (`references/scene-tier1.md` | `references/scene-tier2.md` | `references/scene-tier3.md`).
 2. Keep deterministic domain rules/calculations in pure JS (`model.js`, R0/R1/R2 tagged), separate Simulation Clock from Narrative Clock (seek/reverse restores real state), inherit one Iconic Visual World, and expose `window.__SCENE_INSPECT__()` for automated Playwright parity & desktop/mobile screenshot verification (local vendor dir allowed for Tier 1b/2/3; never gamble on live CDNs or claim silent fallback as engine success).
+3. Enforce the **Spatial "Spirit vs. Form" Grammar & 4 Anti-Template Gates** in `references/scene-contract.md` (data-as-geometry, micro/macro density, whisper-quiet edge chrome, domain-native swappable glyphs — vary geometry and materiality per subject instead of cloning one fixed dark-block template).
 
 ## Six-Dimensional Aesthetic Foundations (Load by Design Decision)
 

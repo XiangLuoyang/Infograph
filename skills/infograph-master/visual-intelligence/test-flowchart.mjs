@@ -227,4 +227,81 @@ const curvedOverride = compileFlowchart(presets['channel-governance'], { theme: 
 assert.equal(curvedOverride.grammar.connectorStyle, 'curved');
 assert.ok(curvedOverride.svg.includes('fc-conn-curved'));
 
-console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + 6 SVG grammars + 4 connectors + 4 layout spines + XML-safety + edge cases).`);
+// 12. Unified fan-out shared stems + same-role collector fan-in buses (DOWN & RIGHT, all 4 connectors)
+const busTestIR = {
+  meta: { id: 'bus-merge-regression', title: 'Fan-Out & Same-Role Collector Bus Test' },
+  lanes: [
+    { id: 'u', code: 'L1', label: 'Client' },
+    { id: 's', code: 'L2', label: 'Service' },
+    { id: 'd', code: 'L3', label: 'Audit' }
+  ],
+  nodes: [
+    { id: 'n0', lane: 'u', type: 'start', label: 'Start' },
+    { id: 'n1', lane: 'u', type: 'decision', label: 'Route Gate' },
+    { id: 'n2', lane: 'u', type: 'step', label: 'Path A' },
+    { id: 'n3', lane: 's', type: 'step', label: 'Path B' },
+    { id: 'n4', lane: 'd', type: 'step', label: 'Path C' },
+    { id: 'n5', lane: 's', type: 'step', label: 'Merge Primary' },
+    { id: 'n6', lane: 'd', type: 'step', label: 'Async Logger' },
+    { id: 'n7', lane: 's', type: 'end', label: 'Done' }
+  ],
+  edges: [
+    { id: 'e0', source: 'n0', target: 'n1', role: 'primary' },
+    { id: 'e1', source: 'n1', target: 'n2', role: 'primary', label: 'A' },
+    { id: 'e2', source: 'n1', target: 'n3', role: 'primary', label: 'B' },
+    { id: 'e3', source: 'n1', target: 'n4', role: 'branch', label: 'C' },
+    { id: 'e4', source: 'n1', target: 'n6', role: 'async', label: 'log' },
+    { id: 'e5', source: 'n2', target: 'n5', role: 'primary' },
+    { id: 'e6', source: 'n3', target: 'n5', role: 'primary' },
+    { id: 'e7', source: 'n4', target: 'n5', role: 'handoff' },
+    { id: 'e8', source: 'n2', target: 'n6', role: 'async' },
+    { id: 'e9', source: 'n3', target: 'n6', role: 'async' },
+    { id: 'e10', source: 'n5', target: 'n7', role: 'primary' },
+    { id: 'e11', source: 'n6', target: 'n7', role: 'async' }
+  ]
+};
+
+for (const dir of ['DOWN', 'RIGHT']) {
+  for (const conn of ['orthogonal', 'chamfer', 'curved', 'rail']) {
+    const res = compileFlowchart(busTestIR, { theme: 'beck-transit', themes: unifiedThemes, direction: dir, connector: conn });
+    assert.equal(res.audit.hardPass, true, `bus ${dir}/${conn} failed: ${res.audit.hardFailures.join(', ')}`);
+
+    // Unified fan-out: all 4 outgoing edges from n1 (3 adjacent + 1 multi-stage e4) exit from one center port
+    const n1 = res.nodes.find(n => n.id === 'n1');
+    const n1Outs = res.edges.filter(e => e.source === 'n1');
+    assert.equal(n1Outs.length, 4);
+    for (const oe of n1Outs) {
+      assert.equal(oe.bundledStemKey, 'src:n1', `bus ${dir}/${conn} edge ${oe.id} should share fan-out stem`);
+      if (dir === 'DOWN') assert.equal(oe.points[0].x, n1.cx, `bus DOWN/${conn} edge ${oe.id} should exit from n1.cx`);
+      else assert.equal(oe.points[0].y, n1.cy, `bus RIGHT/${conn} edge ${oe.id} should exit from n1.cy`);
+    }
+
+    // Same-role collector fan-in: n5 merges e5+e6 (primary) while keeping e7 (handoff) separate; n6 merges e4+e8+e9 (async)
+    assert.equal(res.collectors.length, 2, `bus ${dir}/${conn} should create 2 same-role collectors`);
+    const primaryCol = res.collectors.find(c => c.targetId === 'n5' && c.role === 'primary');
+    const asyncCol = res.collectors.find(c => c.targetId === 'n6' && c.role === 'async');
+    assert.ok(primaryCol && primaryCol.edgeIds.length === 2, `bus ${dir}/${conn} missing n5 primary collector`);
+    assert.ok(asyncCol && asyncCol.edgeIds.length === 3, `bus ${dir}/${conn} missing n6 async collector`);
+
+    // Mixed-role separation on n5: e7 (handoff) must NOT be in primary collector and must enter at a distinct port
+    const e7 = res.edges.find(e => e.id === 'e7');
+    assert.equal(e7.collectorGroupKey, null, `bus ${dir}/${conn} handoff edge e7 must stay separate from primary collector`);
+    const e7End = e7.points[e7.points.length - 1];
+    if (dir === 'DOWN') assert.notEqual(e7End.x, primaryCol.portX, `bus DOWN/${conn} handoff port should differ from primary collector port`);
+    else assert.notEqual(e7End.y, primaryCol.portY, `bus RIGHT/${conn} handoff port should differ from primary collector port`);
+
+    // Member edges inside a collector must NOT emit individual marker-end arrowheads; collector emits exactly 1 arrowhead
+    const e8GroupMatch = res.svg.match(/<g class="fc-edge fc-edge-async" data-edge-id="e8"[\s\S]*?<\/g>/);
+    assert.ok(e8GroupMatch && !e8GroupMatch[0].includes('marker-end='), `bus ${dir}/${conn} collector member e8 must omit marker-end`);
+    const asyncColMatch = res.svg.match(/<g class="fc-collector fc-edge-async" data-collector-key="in:n6:async"[\s\S]*?<\/g>/);
+    assert.ok(asyncColMatch, `bus ${dir}/${conn} missing rendered async collector group`);
+    const colArrows = asyncColMatch[0].match(/marker-end=/g) || [];
+    assert.equal(colArrows.length, 1, `bus ${dir}/${conn} async collector should emit exactly 1 arrowhead`);
+  }
+}
+
+const busHtml = renderFlowchartHtml(busTestIR, { theme: 'beck-transit', themes: unifiedThemes, direction: 'DOWN' });
+assert.ok(busHtml.includes('data-collector-edges='), 'HTML shell should preserve collector data attributes');
+assert.ok(busHtml.includes('.fc-collector.is-related'), 'HTML shell CSS should support collector highlight states');
+
+console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + 6 SVG grammars + 4 connectors + 4 layout spines + unified fan-out/fan-in buses + XML-safety + edge cases).`);

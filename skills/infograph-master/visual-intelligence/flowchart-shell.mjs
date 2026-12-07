@@ -921,9 +921,9 @@ export function renderFlowchartHtml(ir, options = {}) {
   .fc-node:focus-visible .fc-shape,
   .fc-node.is-active .fc-shape { stroke: var(--accent); stroke-width: 3.2; }
   .fc-node.is-dimmed { opacity: 0.18; }
-  .fc-edge, .fc-edge-label { transition: opacity .16s ease; }
-  .fc-edge.is-related .fc-edge-path { stroke-width: 4; }
-  .fc-edge.is-dimmed, .fc-edge-label.is-dimmed { opacity: 0.12; }
+  .fc-edge, .fc-collector, .fc-edge-label { transition: opacity .16s ease; }
+  .fc-edge.is-related .fc-edge-path, .fc-collector.is-related .fc-edge-path { stroke-width: 4; }
+  .fc-edge.is-dimmed, .fc-collector.is-dimmed, .fc-edge-label.is-dimmed { opacity: 0.12; }
 
   /* Native Step-Flow View */
   .step-flow { display: none; padding: 14px; background: var(--viewport); border-bottom: 1px solid var(--border); }
@@ -1254,6 +1254,10 @@ export function renderFlowchartHtml(ir, options = {}) {
     if (!edgeGroups.has(id)) edgeGroups.set(id, []);
     edgeGroups.get(id).push(el);
   });
+  const collectorEls = [...svg.querySelectorAll(".fc-collector")].map(el => ({
+    el,
+    edgeIds: (el.getAttribute("data-collector-edges") || "").split(",").filter(Boolean)
+  }));
 
   const typeLabel = { start: "开始", end: "结束", step: "处理步骤", decision: "判断关口", gateway: "网关", milestone: "里程碑", metric: "指标", artifact: "产物" };
   const statusLabel = { normal: "常规", watch: "待判断", alert: "异常 / 拒绝", done: "正向完成" };
@@ -1319,6 +1323,7 @@ export function renderFlowchartHtml(ir, options = {}) {
     if (laneId === "all") {
       nodeEls.forEach(el => el.classList.remove("is-active", "is-dimmed"));
       edgeGroups.forEach(els => els.forEach(el => el.classList.remove("is-related", "is-dimmed")));
+      collectorEls.forEach(c => c.el.classList.remove("is-related", "is-dimmed"));
       stepFlow.querySelectorAll(".step-card").forEach(c => { c.style.display = ""; });
       return;
     }
@@ -1327,13 +1332,20 @@ export function renderFlowchartHtml(ir, options = {}) {
       el.classList.remove("is-active");
       el.classList.toggle("is-dimmed", !laneNodes.has(nid));
     });
+    const keptEdgeIds = new Set();
     edgeGroups.forEach((els, eid) => {
       const e = IR.edges.find(x => x.id === eid);
       const keep = e && (laneNodes.has(e.source) || laneNodes.has(e.target));
+      if (keep) keptEdgeIds.add(eid);
       els.forEach(el => {
         el.classList.toggle("is-related", Boolean(keep));
         el.classList.toggle("is-dimmed", !keep);
       });
+    });
+    collectorEls.forEach(c => {
+      const keep = c.edgeIds.some(eid => keptEdgeIds.has(eid));
+      c.el.classList.toggle("is-related", keep);
+      c.el.classList.toggle("is-dimmed", !keep);
     });
     stepFlow.querySelectorAll(".step-card").forEach(c => {
       c.style.display = c.getAttribute("data-lane") === laneId ? "" : "none";
@@ -1357,6 +1369,11 @@ export function renderFlowchartHtml(ir, options = {}) {
         el.classList.toggle("is-related", relEdges.has(eid));
         el.classList.toggle("is-dimmed", !relEdges.has(eid));
       });
+    });
+    collectorEls.forEach(c => {
+      const active = c.edgeIds.some(eid => relEdges.has(eid));
+      c.el.classList.toggle("is-related", active);
+      c.el.classList.toggle("is-dimmed", !active);
     });
     stepFlow.querySelectorAll(".step-card").forEach(c => {
       c.classList.toggle("is-active", c.getAttribute("data-node-id") === id);

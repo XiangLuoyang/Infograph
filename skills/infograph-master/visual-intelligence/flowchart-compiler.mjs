@@ -617,6 +617,154 @@ function resolveDirection(rawDir, stageCount, laneCount) {
   return 'RIGHT';
 }
 
+const EDGE_ROLE_PRIORITY = { primary: 4, handoff: 3, branch: 2, return: 1, async: 0 };
+
+function pickDominantRole(edges) {
+  let best = edges[0]?.role || 'primary';
+  let bestP = EDGE_ROLE_PRIORITY[best] ?? 1;
+  for (const e of edges) {
+    const p = EDGE_ROLE_PRIORITY[e.role] ?? 1;
+    if (p > bestP) {
+      bestP = p;
+      best = e.role;
+    }
+  }
+  return best;
+}
+
+function finalizeCollectors(collectorGroupMeta, routedEdges, grammar, theme) {
+  const edgeById = new Map(routedEdges.map(e => [e.id, e]));
+  const isChamfer = grammar.connectorStyle === 'chamfer' || grammar.connectorStyle === 'rail';
+  const baseCornerR = grammar.connectorStyle === 'curved'
+    ? 16
+    : (isChamfer ? (grammar.connectorStyle === 'rail' ? 12 : 10) : (theme.edge.cornerRadius ?? 8));
+
+  const collectors = [];
+  for (const c of collectorGroupMeta.values()) {
+    if (!c.entries || c.entries.length < 2) continue;
+    const isDown = c.direction === 'DOWN';
+    const targetAxis = isDown ? c.portX : c.portY;
+    const makePt = (axis, rail) => (isDown ? { x: axis, y: rail } : { x: rail, y: axis });
+    const sorted = [...c.entries].sort((a, b) => a.coord - b.coord);
+    const minEntry = sorted[0];
+    const maxEntry = sorted[sorted.length - 1];
+    const minAxis = minEntry.coord;
+    const maxAxis = maxEntry.coord;
+
+    // Smooth outer low elbow if a single entry sits strictly below targetAxis
+    const uniqueLow = sorted.filter(en => Math.abs(en.coord - minAxis) < 6).length === 1;
+    const nextLowLandmark = Math.min(targetAxis, sorted.find(en => en.coord > minAxis + 5)?.coord ?? targetAxis);
+    const lowApproachLen = Math.abs(c.railCoord - minEntry.prevCoord);
+    let lowTrim = (uniqueLow && minAxis < targetAxis)
+      ? Math.min(baseCornerR, (nextLowLandmark - minAxis) / 2 - 2, lowApproachLen / 2 - 1)
+      : 0;
+    if (lowTrim < 4) lowTrim = 0;
+
+    if (lowTrim >= 4) {
+      const lowEdge = edgeById.get(minEntry.edgeId);
+      if (lowEdge) {
+        lowEdge.terminalElbow = {
+          cornerPt: makePt(minAxis, c.railCoord),
+          endPt: makePt(minAxis + lowTrim, c.railCoord),
+          trim: lowTrim
+        };
+      }
+    }
+
+    // Smooth outer high elbow if a single entry sits strictly above targetAxis
+    const uniqueHigh = sorted.filter(en => Math.abs(en.coord - maxAxis) < 6).length === 1;
+    const prevHighLandmark = Math.max(targetAxis, [...sorted].reverse().find(en => en.coord < maxAxis - 5)?.coord ?? targetAxis);
+    const highApproachLen = Math.abs(c.railCoord - maxEntry.prevCoord);
+    let highTrim = (uniqueHigh && maxAxis > targetAxis)
+      ? Math.min(baseCornerR, (maxAxis - prevHighLandmark) / 2 - 2, highApproachLen / 2 - 1)
+      : 0;
+    if (highTrim < 4) highTrim = 0;
+
+    if (highTrim >= 4) {
+      const highEdge = edgeById.get(maxEntry.edgeId);
+      if (highEdge) {
+        highEdge.terminalElbow = {
+          cornerPt: makePt(maxAxis, c.railCoord),
+          endPt: makePt(maxAxis - highTrim, c.railCoord),
+          trim: highTrim
+        };
+      }
+    }
+
+    const railDrawStart = minAxis + lowTrim;
+    const railDrawEnd = maxAxis - highTrim;
+    const paths = [];
+    let mergeDot = null;
+    const tapDots = [];
+
+    const seenTap = [];
+    for (const en of sorted) {
+      if (lowTrim >= 4 && Math.abs(en.coord - minAxis) < 1) continue;
+      if (highTrim >= 4 && Math.abs(en.coord - maxAxis) < 1) continue;
+      if (Math.abs(en.coord - targetAxis) < 2) continue;
+      if (seenTap.some(v => Math.abs(v - en.coord) < 4)) continue;
+      seenTap.push(en.coord);
+      tapDots.push(makePt(en.coord, c.railCoord));
+    }
+
+    if (Math.abs(minAxis - targetAxis) <= 1 && Math.abs(maxAxis - targetAxis) <= 1) {
+      // All incoming branches align directly on targetAxis — pure merged stem
+      paths.push({
+        segKey: `${c.key}:stem`,
+        points: [makePt(targetAxis, c.railCoord), { x: c.portX, y: c.portY }],
+        hasArrow: true
+      });
+      mergeDot = makePt(targetAxis, c.railCoord);
+    } else if (maxAxis < targetAxis - (baseCornerR + 2)) {
+      // All entries strictly on the low side — one continuous smooth L-path into target
+      paths.push({
+        segKey: `${c.key}:lpath`,
+        points: [makePt(railDrawStart, c.railCoord), makePt(targetAxis, c.railCoord), { x: c.portX, y: c.portY }],
+        hasArrow: true
+      });
+    } else if (minAxis > targetAxis + (baseCornerR + 2)) {
+      // All entries strictly on the high side — one continuous smooth L-path into target
+      paths.push({
+        segKey: `${c.key}:lpath`,
+        points: [makePt(railDrawEnd, c.railCoord), makePt(targetAxis, c.railCoord), { x: c.portX, y: c.portY }],
+        hasArrow: true
+      });
+    } else {
+      // Spanning or touching targetAxis — rail + single target stem + central merge junction dot
+      const spanStart = Math.min(railDrawStart, targetAxis);
+      const spanEnd = Math.max(railDrawEnd, targetAxis);
+      if (spanEnd - spanStart > 1) {
+        paths.push({
+          segKey: `${c.key}:rail`,
+          points: [makePt(spanStart, c.railCoord), makePt(spanEnd, c.railCoord)],
+          hasArrow: false
+        });
+      }
+      paths.push({
+        segKey: `${c.key}:stem`,
+        points: [makePt(targetAxis, c.railCoord), { x: c.portX, y: c.portY }],
+        hasArrow: true
+      });
+      mergeDot = makePt(targetAxis, c.railCoord);
+    }
+
+    collectors.push({
+      key: c.key,
+      direction: c.direction,
+      targetId: c.targetId,
+      role: c.role,
+      edgeIds: c.edgeIds,
+      portX: c.portX,
+      portY: c.portY,
+      railCoord: c.railCoord,
+      paths,
+      mergeDot,
+      tapDots
+    });
+  }
+  return collectors;
+}
+
 export function compileFlowchart(ir, options = {}) {
   const validation = validateProcessIR(ir);
   if (!validation.ok) {
@@ -669,10 +817,26 @@ export function compileFlowchart(ir, options = {}) {
   const layoutLanes = [];
   const routedEdges = [];
   const junctionDots = [];
+  const collectorGroupMeta = new Map();
   let diagramTop = pad + headerH;
   let diagramBottom = diagramTop;
   let contentRight = pad + 400;
   let laneOrientation = 'horizontal';
+
+  // Detect corridors feeding a same-role fan-in collector (>= 2 forward edges of same role into same target)
+  const collectorStages = new Set();
+  if (options.allowBundling !== false) {
+    const inRoleCounts = new Map();
+    for (const e of forwardEdges) {
+      const sr = rank.get(e.source), tr = rank.get(e.target);
+      if (tr > sr) {
+        const k = `${e.target}:${e.role}`;
+        const next = (inRoleCounts.get(k) || 0) + 1;
+        inRoleCounts.set(k, next);
+        if (next >= 2 && tr > 0) collectorStages.add(tr - 1);
+      }
+    }
+  }
 
   if (direction === 'DOWN') {
     laneOrientation = 'vertical';
@@ -717,7 +881,8 @@ export function compileFlowchart(ir, options = {}) {
     for (let i = 0; i < rowGaps.length; i++) {
       rowGaps[i] = Math.max(
         rowGaps[i],
-        baseRowGap + Math.max(0, corridorCrossLaneCount[i] - 1) * 14 + Math.max(0, corridorEdgeCount[i] - 3) * 10
+        baseRowGap + Math.max(0, corridorCrossLaneCount[i] - 1) * 14 + Math.max(0, corridorEdgeCount[i] - 3) * 10,
+        collectorStages.has(i) ? (compact ? 62 : 70) : 0
       );
     }
 
@@ -900,8 +1065,60 @@ export function compileFlowchart(ir, options = {}) {
     };
 
     const sourceTrunkY = new Map();
+    const incomingSlotByEdge = new Map();
     let leftReturnIdx = 0;
     let rightReturnIdx = 0;
+
+    // Build incoming port slots per target: same-role >= 2 forward edges merge into ONE collector bus slot
+    for (const tgt of layoutNodes) {
+      const inList = inEdgesByNode.get(tgt.id) || [];
+      if (!inList.length) continue;
+      const byRole = new Map();
+      for (const e of inList) {
+        if (!byRole.has(e.role)) byRole.set(e.role, []);
+        byRole.get(e.role).push(e);
+      }
+      const slots = [];
+      for (const [role, members] of byRole.entries()) {
+        if (options.allowBundling !== false && members.length >= 2) {
+          const avgX = members.reduce((s, m) => s + nodeById.get(m.source).cx, 0) / members.length;
+          slots.push({ isCollector: true, role, edges: members, avgCoord: avgX, key: `in:${tgt.id}:${role}` });
+        } else {
+          for (const m of members) {
+            slots.push({ isCollector: false, role, edges: [m], avgCoord: nodeById.get(m.source).cx, key: `edge:${m.id}` });
+          }
+        }
+      }
+      slots.sort((a, b) => a.avgCoord - b.avgCoord);
+      const maxSpan = slots.length > 1 ? Math.min(tgt.w * 0.56, (slots.length - 1) * 20) : 0;
+      const startX = tgt.cx - maxSpan / 2;
+      const stepX = slots.length > 1 ? maxSpan / (slots.length - 1) : 0;
+
+      slots.forEach((slot, idx) => {
+        const portX = slots.length === 1 ? tgt.cx : Math.round(startX + idx * stepX);
+        if (slot.isCollector && tgt.stage > 0) {
+          const xs = [portX, ...slot.edges.map(m => nodeById.get(m.source).cx)];
+          const railY = allocateRowCorridorY(tgt.stage - 1, Math.min(...xs) - 48, Math.max(...xs) + 48, 0.72);
+          collectorGroupMeta.set(slot.key, {
+            key: slot.key,
+            direction: 'DOWN',
+            targetId: tgt.id,
+            role: slot.role,
+            portX,
+            portY: tgt.y,
+            railCoord: railY,
+            edgeIds: slot.edges.map(m => m.id),
+            entries: []
+          });
+        }
+        for (const m of slot.edges) {
+          incomingSlotByEdge.set(m.id, {
+            portX,
+            collectorKey: slot.isCollector && tgt.stage > 0 ? slot.key : null
+          });
+        }
+      });
+    }
 
     for (const e of edgesRaw) {
       const src = nodeById.get(e.source);
@@ -909,7 +1126,10 @@ export function compileFlowchart(ir, options = {}) {
       const exclude = new Set([src.id, tgt.id]);
       const feedback = isFeedbackEdge.get(e.id);
       let points = [];
+      let approachPoints = null;
       let bundledStemKey = null;
+      let sourceTrunkCoord = null;
+      let collectorGroupKey = null;
 
       if (feedback) {
         const useLeft = resolveDownReturnSide(e) === 'left';
@@ -967,74 +1187,113 @@ export function compileFlowchart(ir, options = {}) {
             { x: tgt.cx, y: tgt.y + tgt.h }
           ];
         }
-      } else if (tgt.stage === src.stage + 1) {
-        const outList = outEdgesByNode.get(src.id);
-        const inList = inEdgesByNode.get(tgt.id);
-        const adjOuts = outList.filter(o => nodeById.get(o.target).stage === src.stage + 1);
-        const useBundle = adjOuts.length >= 2 && options.allowBundling !== false;
-
-        const sx = getPortX(src, e, outList, useBundle);
-        const tx = getPortX(tgt, e, inList, false);
-        const sy = src.y + src.h;
-        const ty = tgt.y;
-
-        if (Math.abs(sx - tx) <= 1 && !useBundle) {
-          points = [{ x: sx, y: sy }, { x: tx, y: ty }];
-        } else {
-          let trackY;
-          if (useBundle) {
-            if (!sourceTrunkY.has(src.id)) {
-              const minX = Math.min(sx, ...adjOuts.map(o => nodeById.get(o.target).cx));
-              const maxX = Math.max(sx, ...adjOuts.map(o => nodeById.get(o.target).cx));
-              const tyBundle = allocateRowCorridorY(src.stage, minX, maxX, 0.38);
-              sourceTrunkY.set(src.id, tyBundle);
-              junctionDots.push({ x: sx, y: tyBundle, role: adjOuts[0].role });
-            }
-            trackY = sourceTrunkY.get(src.id);
-            bundledStemKey = `src:${src.id}`;
-          } else {
-            trackY = allocateRowCorridorY(src.stage, sx, tx, 0.5);
-          }
-          points = [
-            { x: sx, y: sy },
-            { x: sx, y: trackY },
-            { x: tx, y: trackY },
-            { x: tx, y: ty }
-          ];
-        }
       } else {
         const outList = outEdgesByNode.get(src.id);
-        const inList = inEdgesByNode.get(tgt.id);
-        const sx = getPortX(src, e, outList, false);
-        const tx = getPortX(tgt, e, inList, false);
+        const useSourceBundle = outList.length >= 2 && options.allowBundling !== false;
+        const sx = getPortX(src, e, outList, useSourceBundle);
         const sy = src.y + src.h;
+        const inSlot = incomingSlotByEdge.get(e.id);
+        const tx = inSlot ? inSlot.portX : tgt.cx;
         const ty = tgt.y;
+        const collector = inSlot?.collectorKey ? collectorGroupMeta.get(inSlot.collectorKey) : null;
 
-        if (Math.abs(sx - tx) <= 1 && isVerticalClear(sx, sy, ty, layoutNodes, exclude)) {
-          points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+        if (useSourceBundle) {
+          if (!sourceTrunkY.has(src.id)) {
+            const minX = Math.min(sx, ...outList.map(o => nodeById.get(o.target).cx));
+            const maxX = Math.max(sx, ...outList.map(o => nodeById.get(o.target).cx));
+            const tyBundle = allocateRowCorridorY(src.stage, minX, maxX, 0.30);
+            sourceTrunkY.set(src.id, tyBundle);
+            junctionDots.push({ x: sx, y: tyBundle, role: pickDominantRole(outList) });
+          }
+          bundledStemKey = `src:${src.id}`;
+          sourceTrunkCoord = sourceTrunkY.get(src.id);
+        }
+
+        if (tgt.stage === src.stage + 1) {
+          if (collector) {
+            const railY = collector.railCoord;
+            points = [
+              { x: sx, y: sy },
+              { x: sx, y: railY },
+              { x: tx, y: railY },
+              { x: tx, y: ty }
+            ];
+            approachPoints = simplifyPolyline([{ x: sx, y: sy }, { x: sx, y: railY }]);
+            collectorGroupKey = collector.key;
+            collector.entries.push({ edgeId: e.id, coord: sx, prevCoord: approachPoints[approachPoints.length - 2].y });
+          } else if (Math.abs(sx - tx) <= 1 && !useSourceBundle) {
+            points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+          } else {
+            const trackY = useSourceBundle ? sourceTrunkY.get(src.id) : allocateRowCorridorY(src.stage, sx, tx, 0.5);
+            points = [
+              { x: sx, y: sy },
+              { x: sx, y: trackY },
+              { x: tx, y: trackY },
+              { x: tx, y: ty }
+            ];
+          }
         } else {
-          const srcCorrY = allocateRowCorridorY(src.stage, sx, tx, 0.36);
-          const tgtCorrY = allocateRowCorridorY(tgt.stage - 1, sx, tx, 0.64);
-          const preferGutterX = src.laneIndex === tgt.laneIndex && hasLanes
-            ? (layoutLanes[src.laneIndex].x + layoutLanes[src.laneIndex].w - 11)
-            : (sx + tx) / 2;
-          const gutterX = allocateVerticalGutterX(srcCorrY, tgtCorrY, preferGutterX, exclude);
-          points = [
-            { x: sx, y: sy },
-            { x: sx, y: srcCorrY },
-            { x: gutterX, y: srcCorrY },
-            { x: gutterX, y: tgtCorrY },
-            { x: tx, y: tgtCorrY },
-            { x: tx, y: ty }
-          ];
+          // Multi-stage forward edge (tgt.stage > src.stage + 1)
+          if (collector) {
+            const railY = collector.railCoord;
+            if (Math.abs(sx - tx) <= 1 && isVerticalClear(sx, sy, railY, layoutNodes, exclude)) {
+              points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+              approachPoints = simplifyPolyline([{ x: sx, y: sy }, { x: sx, y: railY }]);
+              collectorGroupKey = collector.key;
+              collector.entries.push({ edgeId: e.id, coord: sx, prevCoord: approachPoints[approachPoints.length - 2].y });
+            } else {
+              const srcCorrY = useSourceBundle ? sourceTrunkY.get(src.id) : allocateRowCorridorY(src.stage, sx, tx, 0.34);
+              const preferGutterX = src.laneIndex === tgt.laneIndex && hasLanes
+                ? (layoutLanes[src.laneIndex].x + layoutLanes[src.laneIndex].w - 11)
+                : (sx + tx) / 2;
+              const gutterX = allocateVerticalGutterX(srcCorrY, railY, preferGutterX, exclude);
+              points = [
+                { x: sx, y: sy },
+                { x: sx, y: srcCorrY },
+                { x: gutterX, y: srcCorrY },
+                { x: gutterX, y: railY },
+                { x: tx, y: railY },
+                { x: tx, y: ty }
+              ];
+              approachPoints = simplifyPolyline([
+                { x: sx, y: sy },
+                { x: sx, y: srcCorrY },
+                { x: gutterX, y: srcCorrY },
+                { x: gutterX, y: railY }
+              ]);
+              collectorGroupKey = collector.key;
+              collector.entries.push({ edgeId: e.id, coord: gutterX, prevCoord: approachPoints[approachPoints.length - 2].y });
+            }
+          } else if (Math.abs(sx - tx) <= 1 && isVerticalClear(sx, sy, ty, layoutNodes, exclude)) {
+            points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+          } else {
+            const srcCorrY = useSourceBundle ? sourceTrunkY.get(src.id) : allocateRowCorridorY(src.stage, sx, tx, 0.36);
+            const tgtCorrY = allocateRowCorridorY(tgt.stage - 1, sx, tx, 0.64);
+            const preferGutterX = src.laneIndex === tgt.laneIndex && hasLanes
+              ? (layoutLanes[src.laneIndex].x + layoutLanes[src.laneIndex].w - 11)
+              : (sx + tx) / 2;
+            const gutterX = allocateVerticalGutterX(srcCorrY, tgtCorrY, preferGutterX, exclude);
+            points = [
+              { x: sx, y: sy },
+              { x: sx, y: srcCorrY },
+              { x: gutterX, y: srcCorrY },
+              { x: gutterX, y: tgtCorrY },
+              { x: tx, y: tgtCorrY },
+              { x: tx, y: ty }
+            ];
+          }
         }
       }
 
+      const simplifiedPts = simplifyPolyline(points);
       routedEdges.push({
         ...e,
         feedback,
         bundledStemKey,
-        points: simplifyPolyline(points)
+        sourceTrunkCoord,
+        collectorGroupKey,
+        points: simplifiedPts,
+        approachPoints: approachPoints || simplifiedPts
       });
     }
   } else {
@@ -1059,7 +1318,11 @@ export function compileFlowchart(ir, options = {}) {
       }
     }
     for (let i = 0; i < colGaps.length; i++) {
-      colGaps[i] = Math.max(colGaps[i], baseColGap + Math.max(0, corridorEdgeCount[i] - 2) * 14);
+      colGaps[i] = Math.max(
+        colGaps[i],
+        baseColGap + Math.max(0, corridorEdgeCount[i] - 2) * 14,
+        collectorStages.has(i) ? (compact ? 72 : 84) : 0
+      );
     }
 
     const topReturnCount = feedbackEdges.filter(e => e.returnSide !== 'bottom').length;
@@ -1248,13 +1511,67 @@ export function compileFlowchart(ir, options = {}) {
       return Math.round(base);
     };
 
+    const incomingSlotByEdge = new Map();
+    for (const tgt of layoutNodes) {
+      const inList = inEdgesByNode.get(tgt.id) || [];
+      if (!inList.length) continue;
+      const byRole = new Map();
+      for (const e of inList) {
+        if (!byRole.has(e.role)) byRole.set(e.role, []);
+        byRole.get(e.role).push(e);
+      }
+      const slots = [];
+      for (const [role, members] of byRole.entries()) {
+        if (options.allowBundling !== false && members.length >= 2) {
+          const avgY = members.reduce((s, m) => s + nodeById.get(m.source).cy, 0) / members.length;
+          slots.push({ isCollector: true, role, edges: members, avgCoord: avgY, key: `in:${tgt.id}:${role}` });
+        } else {
+          for (const m of members) {
+            slots.push({ isCollector: false, role, edges: [m], avgCoord: nodeById.get(m.source).cy, key: `edge:${m.id}` });
+          }
+        }
+      }
+      slots.sort((a, b) => a.avgCoord - b.avgCoord);
+      const maxSpan = slots.length > 1 ? Math.min(tgt.h * 0.54, (slots.length - 1) * 16) : 0;
+      const startY = tgt.cy - maxSpan / 2;
+      const stepY = slots.length > 1 ? maxSpan / (slots.length - 1) : 0;
+
+      slots.forEach((slot, idx) => {
+        const portY = slots.length === 1 ? tgt.cy : Math.round(startY + idx * stepY);
+        if (slot.isCollector && tgt.stage > 0) {
+          const ys = [portY, ...slot.edges.map(m => nodeById.get(m.source).cy)];
+          const railX = allocateCorridorX(tgt.stage - 1, Math.min(...ys) - 40, Math.max(...ys) + 40, 0.72);
+          collectorGroupMeta.set(slot.key, {
+            key: slot.key,
+            direction: 'RIGHT',
+            targetId: tgt.id,
+            role: slot.role,
+            portX: tgt.x,
+            portY,
+            railCoord: railX,
+            edgeIds: slot.edges.map(m => m.id),
+            entries: []
+          });
+        }
+        for (const m of slot.edges) {
+          incomingSlotByEdge.set(m.id, {
+            portY,
+            collectorKey: slot.isCollector && tgt.stage > 0 ? slot.key : null
+          });
+        }
+      });
+    }
+
     for (const e of edgesRaw) {
       const src = nodeById.get(e.source);
       const tgt = nodeById.get(e.target);
       const exclude = new Set([src.id, tgt.id]);
       const feedback = isFeedbackEdge.get(e.id);
       let points = [];
+      let approachPoints = null;
       let bundledStemKey = null;
+      let sourceTrunkCoord = null;
+      let collectorGroupKey = null;
 
       if (feedback) {
         const preferBottom = e.returnSide === 'bottom' || (e.returnSide !== 'top' && (src.cy + tgt.cy) / 2 > (diagramTop + diagramBottom) / 2 && bottomReturnCount > 0);
@@ -1318,68 +1635,108 @@ export function compileFlowchart(ir, options = {}) {
             { x: tgt.x + tgt.w, y: tgt.cy }
           ];
         }
-      } else if (tgt.stage === src.stage + 1) {
-        const outList = outEdgesByNode.get(src.id);
-        const inList = inEdgesByNode.get(tgt.id);
-        const adjOuts = outList.filter(o => nodeById.get(o.target).stage === src.stage + 1);
-        const useBundle = adjOuts.length >= 2 && options.allowBundling !== false;
-
-        const sy = getPortY(src, e, outList, useBundle);
-        const ty = getPortY(tgt, e, inList, false);
-        const sx = src.x + src.w;
-        const tx = tgt.x;
-
-        if (Math.abs(sy - ty) <= 1 && !useBundle) {
-          points = [{ x: sx, y: sy }, { x: tx, y: ty }];
-        } else {
-          let trackX;
-          if (useBundle) {
-            if (!sourceTrunkX.has(src.id)) {
-              const minY = Math.min(sy, ...adjOuts.map(o => nodeById.get(o.target).cy));
-              const maxY = Math.max(sy, ...adjOuts.map(o => nodeById.get(o.target).cy));
-              const txBundle = allocateCorridorX(src.stage, minY, maxY, 0.36);
-              sourceTrunkX.set(src.id, txBundle);
-              junctionDots.push({ x: txBundle, y: sy, role: adjOuts[0].role });
-            }
-            trackX = sourceTrunkX.get(src.id);
-            bundledStemKey = `src:${src.id}`;
-          } else {
-            trackX = allocateCorridorX(src.stage, sy, ty, 0.5);
-          }
-          points = [
-            { x: sx, y: sy },
-            { x: trackX, y: sy },
-            { x: trackX, y: ty },
-            { x: tx, y: ty }
-          ];
-        }
       } else {
         const outList = outEdgesByNode.get(src.id);
-        const inList = inEdgesByNode.get(tgt.id);
-        const sy = getPortY(src, e, outList, false);
-        const ty = getPortY(tgt, e, inList, false);
+        const useSourceBundle = outList.length >= 2 && options.allowBundling !== false;
+        const sy = getPortY(src, e, outList, useSourceBundle);
         const sx = src.x + src.w;
+        const inSlot = incomingSlotByEdge.get(e.id);
+        const ty = inSlot ? inSlot.portY : tgt.cy;
         const tx = tgt.x;
+        const collector = inSlot?.collectorKey ? collectorGroupMeta.get(inSlot.collectorKey) : null;
 
-        const srcCorrX = allocateCorridorX(src.stage, sy, ty, 0.38);
-        const tgtCorrX = allocateCorridorX(tgt.stage - 1, sy, ty, 0.62);
-        const gutterY = allocateGutterY(srcCorrX, tgtCorrX, (sy + ty) / 2, exclude);
+        if (useSourceBundle) {
+          if (!sourceTrunkX.has(src.id)) {
+            const minY = Math.min(sy, ...outList.map(o => nodeById.get(o.target).cy));
+            const maxY = Math.max(sy, ...outList.map(o => nodeById.get(o.target).cy));
+            const txBundle = allocateCorridorX(src.stage, minY, maxY, 0.30);
+            sourceTrunkX.set(src.id, txBundle);
+            junctionDots.push({ x: txBundle, y: sy, role: pickDominantRole(outList) });
+          }
+          bundledStemKey = `src:${src.id}`;
+          sourceTrunkCoord = sourceTrunkX.get(src.id);
+        }
 
-        points = [
-          { x: sx, y: sy },
-          { x: srcCorrX, y: sy },
-          { x: srcCorrX, y: gutterY },
-          { x: tgtCorrX, y: gutterY },
-          { x: tgtCorrX, y: ty },
-          { x: tx, y: ty }
-        ];
+        if (tgt.stage === src.stage + 1) {
+          if (collector) {
+            const railX = collector.railCoord;
+            points = [
+              { x: sx, y: sy },
+              { x: railX, y: sy },
+              { x: railX, y: ty },
+              { x: tx, y: ty }
+            ];
+            approachPoints = simplifyPolyline([{ x: sx, y: sy }, { x: railX, y: sy }]);
+            collectorGroupKey = collector.key;
+            collector.entries.push({ edgeId: e.id, coord: sy, prevCoord: approachPoints[approachPoints.length - 2].x });
+          } else if (Math.abs(sy - ty) <= 1 && !useSourceBundle) {
+            points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+          } else {
+            const trackX = useSourceBundle ? sourceTrunkX.get(src.id) : allocateCorridorX(src.stage, sy, ty, 0.5);
+            points = [
+              { x: sx, y: sy },
+              { x: trackX, y: sy },
+              { x: trackX, y: ty },
+              { x: tx, y: ty }
+            ];
+          }
+        } else {
+          // Multi-stage forward edge (tgt.stage > src.stage + 1)
+          if (collector) {
+            const railX = collector.railCoord;
+            if (Math.abs(sy - ty) <= 1 && isHorizontalClear(sy, sx, railX, layoutNodes, exclude)) {
+              points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+              approachPoints = simplifyPolyline([{ x: sx, y: sy }, { x: railX, y: sy }]);
+              collectorGroupKey = collector.key;
+              collector.entries.push({ edgeId: e.id, coord: sy, prevCoord: approachPoints[approachPoints.length - 2].x });
+            } else {
+              const srcCorrX = useSourceBundle ? sourceTrunkX.get(src.id) : allocateCorridorX(src.stage, sy, ty, 0.34);
+              const gutterY = allocateGutterY(srcCorrX, railX, (sy + ty) / 2, exclude);
+              points = [
+                { x: sx, y: sy },
+                { x: srcCorrX, y: sy },
+                { x: srcCorrX, y: gutterY },
+                { x: railX, y: gutterY },
+                { x: railX, y: ty },
+                { x: tx, y: ty }
+              ];
+              approachPoints = simplifyPolyline([
+                { x: sx, y: sy },
+                { x: srcCorrX, y: sy },
+                { x: srcCorrX, y: gutterY },
+                { x: railX, y: gutterY }
+              ]);
+              collectorGroupKey = collector.key;
+              collector.entries.push({ edgeId: e.id, coord: gutterY, prevCoord: approachPoints[approachPoints.length - 2].x });
+            }
+          } else if (Math.abs(sy - ty) <= 1 && isHorizontalClear(sy, sx, tx, layoutNodes, exclude)) {
+            points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+          } else {
+            const srcCorrX = useSourceBundle ? sourceTrunkX.get(src.id) : allocateCorridorX(src.stage, sy, ty, 0.38);
+            const tgtCorrX = allocateCorridorX(tgt.stage - 1, sy, ty, 0.62);
+            const gutterY = allocateGutterY(srcCorrX, tgtCorrX, (sy + ty) / 2, exclude);
+
+            points = [
+              { x: sx, y: sy },
+              { x: srcCorrX, y: sy },
+              { x: srcCorrX, y: gutterY },
+              { x: tgtCorrX, y: gutterY },
+              { x: tgtCorrX, y: ty },
+              { x: tx, y: ty }
+            ];
+          }
+        }
       }
 
+      const simplifiedPts = simplifyPolyline(points);
       routedEdges.push({
         ...e,
         feedback,
         bundledStemKey,
-        points: simplifyPolyline(points)
+        sourceTrunkCoord,
+        collectorGroupKey,
+        points: simplifiedPts,
+        approachPoints: approachPoints || simplifiedPts
       });
     }
   }
@@ -1403,44 +1760,58 @@ export function compileFlowchart(ir, options = {}) {
     };
   });
 
-  // Detect perpendicular crossings across distinct edges (excluding shared trunk stems)
+  // Finalize same-role fan-in collectors (outer elbows, rail/stem paths, merge & tap dots)
+  const collectors = finalizeCollectors(collectorGroupMeta, routedEdges, grammar, theme);
+
+  // Detect perpendicular crossings across distinct rendered paths (excluding shared fan-out stems & collector rails)
   const hSegs = [];
   const vSegs = [];
   const allSegs = [];
-  for (const re of routedEdges) {
-    for (let i = 0; i < re.points.length - 1; i++) {
-      const a = re.points[i], b = re.points[i + 1];
+  const pushRenderedSegs = (pts, ownerId, bundledStemKey, collectorGroupKey, sourceId) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
       const isHoriz = Math.abs(a.y - b.y) < 0.5;
-      allSegs.push({ edge: re, edgeId: re.id, segIdx: i, a, b, isHoriz });
+      allSegs.push({ ownerId, edgeId: ownerId, segIdx: i, a, b, isHoriz, collectorGroupKey });
       if (isHoriz) {
-        hSegs.push({ edge: re, segIdx: i, y: a.y, x1: Math.min(a.x, b.x), x2: Math.max(a.x, b.x) });
+        hSegs.push({ ownerId, bundledStemKey, collectorGroupKey, sourceId, segIdx: i, y: a.y, x1: Math.min(a.x, b.x), x2: Math.max(a.x, b.x) });
       } else if (Math.abs(a.x - b.x) < 0.5) {
-        vSegs.push({ edge: re, segIdx: i, x: a.x, y1: Math.min(a.y, b.y), y2: Math.max(a.y, b.y) });
+        vSegs.push({ ownerId, bundledStemKey, collectorGroupKey, sourceId, segIdx: i, x: a.x, y1: Math.min(a.y, b.y), y2: Math.max(a.y, b.y) });
       }
+    }
+  };
+
+  for (const re of routedEdges) {
+    const renderPts = re.approachPoints || re.points;
+    pushRenderedSegs(renderPts, re.id, re.bundledStemKey, re.collectorGroupKey, re.source);
+  }
+  for (const col of collectors) {
+    for (const p of col.paths) {
+      pushRenderedSegs(p.points, p.segKey, null, col.key, null);
     }
   }
 
   const crossings = [];
   const seenCrossingKeys = new Set();
-  const jumpsByEdgeSeg = new Map(); // `${edgeId}:${segIdx}` -> [x1, x2, ...]
+  const jumpsByEdgeSeg = new Map(); // `${ownerId}:${segIdx}` -> [x1, x2, ...]
   for (const h of hSegs) {
     for (const v of vSegs) {
-      if (h.edge.id === v.edge.id) continue;
-      if (h.edge.bundledStemKey && h.edge.bundledStemKey === v.edge.bundledStemKey) continue;
-      if (h.edge.source === v.edge.source && Math.abs(v.x - h.x1) < 2) continue;
+      if (h.ownerId === v.ownerId) continue;
+      if (h.bundledStemKey && h.bundledStemKey === v.bundledStemKey) continue;
+      if (h.collectorGroupKey && h.collectorGroupKey === v.collectorGroupKey) continue;
+      if (h.sourceId && h.sourceId === v.sourceId && Math.abs(v.x - h.x1) < 2) continue;
       if (v.x > h.x1 + 8 && v.x < h.x2 - 8 && h.y > v.y1 + 8 && h.y < v.y2 - 8) {
-        const key = `${h.edge.id}:${h.segIdx}`;
+        const key = `${h.ownerId}:${h.segIdx}`;
         const dedupeKey = `${key}:${Math.round(v.x * 2)}:${Math.round(h.y * 2)}`;
         if (seenCrossingKeys.has(dedupeKey)) continue;
         seenCrossingKeys.add(dedupeKey);
-        crossings.push({ x: v.x, y: h.y, hEdge: h.edge.id, vEdge: v.edge.id });
+        crossings.push({ x: v.x, y: h.y, hEdge: h.ownerId, vEdge: v.ownerId });
         if (!jumpsByEdgeSeg.has(key)) jumpsByEdgeSeg.set(key, []);
         jumpsByEdgeSeg.get(key).push(v.x);
       }
     }
   }
 
-  // Place edge labels cleanly: decision-anchored near source exit + avoiding nodes, other labels, and other edges
+  // Place edge labels cleanly: anchored on each edge's own approach branch, past any shared fan-out stem
   const placedLabels = [];
   for (const re of routedEdges) {
     if (!re.label) {
@@ -1452,11 +1823,12 @@ export function compileFlowchart(ir, options = {}) {
     const src = nodeById.get(re.source);
     const tgt = nodeById.get(re.target);
     const isDecisionOut = !re.feedback && (src.type === 'decision' || src.type === 'gateway');
-    const exitPt = re.points[0];
+    const labelPts = (re.approachPoints && re.approachPoints.length >= 2) ? re.approachPoints : re.points;
+    const exitPt = labelPts[0];
 
     const segs = [];
-    for (let i = 0; i < re.points.length - 1; i++) {
-      const a = re.points[i], b = re.points[i + 1];
+    for (let i = 0; i < labelPts.length - 1; i++) {
+      const a = labelPts[i], b = labelPts[i + 1];
       const len = Math.hypot(b.x - a.x, b.y - a.y);
       const isHoriz = Math.abs(a.y - b.y) < 0.5;
       segs.push({ idx: i, a, b, len, isHoriz });
@@ -1503,10 +1875,17 @@ export function compileFlowchart(ir, options = {}) {
       if (placedLabels.some(l => rectsOverlap(box, l, 4))) continue;
 
       let cost = 0;
-      // Strongly avoid colliding with OTHER edges' segments
+      // Strongly avoid colliding with OTHER edges' segments (and collector rails)
       for (const s of allSegs) {
         if (s.edgeId === re.id) continue;
         if (segmentIntersectsRect(s.a, s.b, box, -1)) cost += 240;
+      }
+      // Avoid placing branch labels on the shared pre-fork fan-out trunk
+      if (re.bundledStemKey && re.sourceTrunkCoord != null) {
+        const onSharedTrunk = direction === 'DOWN'
+          ? (box.cy <= re.sourceTrunkCoord + 6 && Math.abs(box.cx - exitPt.x) < lw / 2 + 12)
+          : (box.cx <= re.sourceTrunkCoord + 6 && Math.abs(box.cy - exitPt.y) < lh / 2 + 12);
+        if (onSharedTrunk) cost += 180;
       }
       // Mild penalty for hugging an unrelated node's border
       for (const n of layoutNodes) {
@@ -1514,8 +1893,8 @@ export function compileFlowchart(ir, options = {}) {
         if (rectsOverlap(box, n, 9)) cost += 38;
       }
       // Mild penalty for sitting directly on top of own interior corners
-      for (let k = 1; k < re.points.length - 1; k++) {
-        const pt = re.points[k];
+      for (let k = 1; k < labelPts.length - 1; k++) {
+        const pt = labelPts[k];
         if (pt.x >= box.x - 2 && pt.x <= box.x + box.w + 2 && pt.y >= box.y - 2 && pt.y <= box.y + box.h + 2) {
           cost += 22;
         }
@@ -1593,9 +1972,36 @@ export function compileFlowchart(ir, options = {}) {
     for (const z of layoutZones) { z.x += shiftX; z.y += shiftY; }
     for (const d of junctionDots) { d.x += shiftX; d.y += shiftY; }
     for (const c of crossings) { c.x += shiftX; c.y += shiftY; }
+    if (shiftX > 0) {
+      for (const [k, xs] of jumpsByEdgeSeg.entries()) {
+        jumpsByEdgeSeg.set(k, xs.map(x => x + shiftX));
+      }
+    }
     for (const re of routedEdges) {
       for (const p of re.points) { p.x += shiftX; p.y += shiftY; }
+      if (re.approachPoints && re.approachPoints !== re.points) {
+        for (const p of re.approachPoints) { p.x += shiftX; p.y += shiftY; }
+      }
+      if (re.terminalElbow) {
+        re.terminalElbow.cornerPt.x += shiftX;
+        re.terminalElbow.cornerPt.y += shiftY;
+        re.terminalElbow.endPt.x += shiftX;
+        re.terminalElbow.endPt.y += shiftY;
+      }
+      if (re.sourceTrunkCoord != null) {
+        re.sourceTrunkCoord += (direction === 'DOWN' ? shiftY : shiftX);
+      }
       if (re.labelBox) { re.labelBox.x += shiftX; re.labelBox.cx += shiftX; re.labelBox.y += shiftY; re.labelBox.cy += shiftY; }
+    }
+    for (const col of collectors) {
+      col.portX += shiftX;
+      col.portY += shiftY;
+      col.railCoord += (col.direction === 'DOWN' ? shiftY : shiftX);
+      for (const p of col.paths) {
+        for (const pt of p.points) { pt.x += shiftX; pt.y += shiftY; }
+      }
+      if (col.mergeDot) { col.mergeDot.x += shiftX; col.mergeDot.y += shiftY; }
+      for (const td of col.tapDots) { td.x += shiftX; td.y += shiftY; }
     }
     maxXBound += shiftX;
     maxYBound += shiftY;
@@ -1622,6 +2028,7 @@ export function compileFlowchart(ir, options = {}) {
     zones: layoutZones,
     nodes: layoutNodes,
     edges: routedEdges,
+    collectors,
     junctionDots,
     crossings,
     jumpsByEdgeSeg,
@@ -1809,7 +2216,9 @@ export function auditFlowchart(compiled) {
       direction,
       distinctNodeTypes,
       distinctEdgeRoles,
-      perimeterReturnCompliant
+      perimeterReturnCompliant,
+      mergedFanOutCount: new Set(edges.filter(e => e.bundledStemKey).map(e => e.bundledStemKey)).size,
+      mergedCollectorCount: (compiled.collectors || []).length
     },
     tasteScore: score,
     critique
@@ -1821,14 +2230,14 @@ export function auditFlowchart(compiled) {
 // - chamfer: 45-degree octilinear PCB / transit bevel turns
 // - rail: bold 45-degree metro trunk rail
 // - curved: fluid cubic Bezier S-curves on clean 4-point transitions & generous organic bends
-function buildEdgePathD(edge, theme, jumpsByEdgeSeg, connectorStyle = 'orthogonal') {
-  const pts = edge.points;
+function buildEdgePathD(edge, theme, jumpsByEdgeSeg, connectorStyle = 'orthogonal', pointsOverride = null) {
+  const pts = pointsOverride || edge.points;
   if (pts.length < 2) return '';
   const doJump = Boolean(theme.edge.lineJump);
   const jumpR = theme.edge.jumpRadius ?? 5.5;
 
-  // Fluid S-curve Bezier for clean crossing-free 4-point S-bends in curved mode
-  if (connectorStyle === 'curved' && pts.length === 4 && !edge.feedback) {
+  // Fluid S-curve Bezier for clean crossing-free 1-to-1 4-point S-bends in curved mode
+  if (connectorStyle === 'curved' && pts.length === 4 && !edge.feedback && !edge.bundledStemKey && !edge.collectorGroupKey && !edge.isCollector) {
     const hasAnyJump = [0, 1, 2].some(idx => (jumpsByEdgeSeg.get(`${edge.id}:${idx}`) || []).length > 0);
     if (!hasAnyJump) {
       const [p0, p1, p2, p3] = pts;
@@ -1850,6 +2259,7 @@ function buildEdgePathD(edge, theme, jumpsByEdgeSeg, connectorStyle = 'orthogona
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1];
     const hasNext = i < pts.length - 2;
+    const isLast = i === pts.length - 2;
     const isHoriz = Math.abs(a.y - b.y) < 0.5;
     const segLen = Math.hypot(b.x - a.x, b.y - a.y);
 
@@ -1858,6 +2268,8 @@ function buildEdgePathD(edge, theme, jumpsByEdgeSeg, connectorStyle = 'orthogona
       const nextLen = Math.hypot(pts[i + 2].x - b.x, pts[i + 2].y - b.y);
       endTrim = Math.min(cornerR, segLen / 2 - 1, nextLen / 2 - 1);
       if (endTrim < 0) endTrim = 0;
+    } else if (isLast && edge.terminalElbow && edge.terminalElbow.trim > 0) {
+      endTrim = Math.min(edge.terminalElbow.trim, Math.max(0, segLen - 2));
     }
     const dirX = segLen > 0 ? (b.x - a.x) / segLen : 0;
     const dirY = segLen > 0 ? (b.y - a.y) / segLen : 0;
@@ -1897,6 +2309,13 @@ function buildEdgePathD(edge, theme, jumpsByEdgeSeg, connectorStyle = 'orthogona
         d.push(`L ${afterX.toFixed(1)} ${afterY.toFixed(1)}`);
       } else {
         d.push(`Q ${b.x} ${b.y} ${afterX.toFixed(1)} ${afterY.toFixed(1)}`);
+      }
+    } else if (isLast && edge.terminalElbow && endTrim > 0) {
+      const { cornerPt, endPt } = edge.terminalElbow;
+      if (isChamfer) {
+        d.push(`L ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)}`);
+      } else {
+        d.push(`Q ${cornerPt.x} ${cornerPt.y} ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)}`);
       }
     }
   }
@@ -2273,7 +2692,7 @@ function renderNodeSvg(n, theme, uid, grammar) {
 }
 
 export function renderFlowchartSvg(compiled) {
-  const { meta, theme: t, canvas, lanes, zones, nodes, edges, junctionDots, jumpsByEdgeSeg } = compiled;
+  const { meta, theme: t, canvas, lanes, zones, nodes, edges, collectors = [], junctionDots, jumpsByEdgeSeg } = compiled;
   const g = compiled.grammar || resolveVisualGrammar(t, meta.connector);
   const uid = `fc-${(meta.id || 'g').replace(/[^a-z0-9]/gi, '').slice(0, 10)}-${t.id.replace(/[^a-z0-9]/gi, '').slice(0, 8)}`;
   const svg = [];
@@ -2502,41 +2921,92 @@ export function renderFlowchartSvg(compiled) {
     svg.push('</g>');
   }
 
-  // Edges (render secondary/return/async first, primary spine on top)
+  // Edges & Same-Role Collector Buses (render secondary/return/async first, primary spine on top)
   const roleOrder = { async: 0, branch: 1, return: 2, handoff: 3, primary: 4 };
-  const sortedEdges = [...edges].sort((a, b) => (roleOrder[a.role] ?? 1) - (roleOrder[b.role] ?? 1));
-  svg.push('<g class="fc-edges">');
-  for (const e of sortedEdges) {
-    const spec = t.edge.roles[e.role] || t.edge.roles.primary;
-    const d = buildEdgePathD(e, t, jumpsByEdgeSeg, g.connectorStyle);
-    const dashAttr = spec.dash ? ` stroke-dasharray="${spec.dash}"` : '';
-    const start = e.points[0];
-    const isGlowPrimary = g.nodeStyle === 'obsidian' && e.role === 'primary';
-    const isMetroRailPrimary = g.connectorStyle === 'rail' && e.role === 'primary';
-    const strokeW = isMetroRailPrimary ? Math.max(4.0, spec.width + 0.8) : spec.width;
+  const renderItems = [
+    ...edges.map(e => ({ kind: 'edge', role: e.role, item: e })),
+    ...collectors.map(c => ({ kind: 'collector', role: c.role, item: c }))
+  ].sort((a, b) => {
+    const rDiff = (roleOrder[a.role] ?? 1) - (roleOrder[b.role] ?? 1);
+    if (rDiff !== 0) return rDiff;
+    return a.kind === b.kind ? 0 : (a.kind === 'edge' ? -1 : 1);
+  });
 
-    svg.push(`<g class="fc-edge fc-edge-${escXml(e.role)}" data-edge-id="${escXml(e.id)}" data-source="${escXml(e.source)}" data-target="${escXml(e.target)}" data-role="${escXml(e.role)}">`);
-    if (isGlowPrimary) {
-      svg.push(`<path d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW + 2.2}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.22" filter="url(#${uid}-glow)"/>`);
-    }
-    if (isMetroRailPrimary) {
-      svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}" marker-end="url(#${uid}-arr-${escXml(e.role)})"/>`);
-      svg.push(`<path d="${d}" fill="none" stroke="${t.canvas.bg}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.32" pointer-events="none"/>`);
-    } else {
-      svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}"${dashAttr} marker-end="url(#${uid}-arr-${escXml(e.role)})"/>`);
-    }
-    if (t.edge.originDot && start) {
-      if (g.nodeStyle === 'swiss' || g.nodeStyle === 'instrument') {
-        svg.push(`<rect x="${start.x - 2.4}" y="${start.y - 2.4}" width="4.8" height="4.8" fill="${t.canvas.bg}" stroke="${spec.stroke}" stroke-width="1.4"/>`);
-      } else {
-        svg.push(`<circle cx="${start.x}" cy="${start.y}" r="2.6" fill="${t.canvas.bg}" stroke="${spec.stroke}" stroke-width="1.5"/>`);
+  // Deduplicate origin dots per shared source exit coordinate (highest priority role wins)
+  const originDotOwner = new Map();
+  for (const ri of renderItems) {
+    if (ri.kind !== 'edge') continue;
+    const start = (ri.item.approachPoints || ri.item.points)[0];
+    if (!start) continue;
+    originDotOwner.set(`${Math.round(start.x)}:${Math.round(start.y)}`, ri.item.id);
+  }
+
+  svg.push('<g class="fc-edges">');
+  for (const ri of renderItems) {
+    if (ri.kind === 'edge') {
+      const e = ri.item;
+      const spec = t.edge.roles[e.role] || t.edge.roles.primary;
+      const renderPts = e.approachPoints || e.points;
+      const d = buildEdgePathD(e, t, jumpsByEdgeSeg, g.connectorStyle, renderPts);
+      const dashAttr = spec.dash ? ` stroke-dasharray="${spec.dash}"` : '';
+      const markerAttr = e.collectorGroupKey ? '' : ` marker-end="url(#${uid}-arr-${escXml(e.role)})"`;
+      const start = renderPts[0];
+      const isGlowPrimary = g.nodeStyle === 'obsidian' && e.role === 'primary';
+      const isMetroRailPrimary = g.connectorStyle === 'rail' && e.role === 'primary';
+      const strokeW = isMetroRailPrimary ? Math.max(4.0, spec.width + 0.8) : spec.width;
+
+      svg.push(`<g class="fc-edge fc-edge-${escXml(e.role)}" data-edge-id="${escXml(e.id)}" data-source="${escXml(e.source)}" data-target="${escXml(e.target)}" data-role="${escXml(e.role)}">`);
+      if (isGlowPrimary) {
+        svg.push(`<path d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW + 2.2}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.22" filter="url(#${uid}-glow)"/>`);
       }
+      if (isMetroRailPrimary) {
+        svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}"${markerAttr}/>`);
+        svg.push(`<path d="${d}" fill="none" stroke="${t.canvas.bg}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.32" pointer-events="none"/>`);
+      } else {
+        svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}"${dashAttr}${markerAttr}/>`);
+      }
+      if (t.edge.originDot && start && originDotOwner.get(`${Math.round(start.x)}:${Math.round(start.y)}`) === e.id) {
+        if (g.nodeStyle === 'swiss' || g.nodeStyle === 'instrument') {
+          svg.push(`<rect x="${start.x - 2.4}" y="${start.y - 2.4}" width="4.8" height="4.8" fill="${t.canvas.bg}" stroke="${spec.stroke}" stroke-width="1.4"/>`);
+        } else {
+          svg.push(`<circle cx="${start.x}" cy="${start.y}" r="2.6" fill="${t.canvas.bg}" stroke="${spec.stroke}" stroke-width="1.5"/>`);
+        }
+      }
+      svg.push('</g>');
+    } else {
+      const col = ri.item;
+      const spec = t.edge.roles[col.role] || t.edge.roles.primary;
+      const dashAttr = spec.dash ? ` stroke-dasharray="${spec.dash}"` : '';
+      const isGlowPrimary = g.nodeStyle === 'obsidian' && col.role === 'primary';
+      const isMetroRailPrimary = g.connectorStyle === 'rail' && col.role === 'primary';
+      const strokeW = isMetroRailPrimary ? Math.max(4.0, spec.width + 0.8) : spec.width;
+
+      svg.push(`<g class="fc-collector fc-edge-${escXml(col.role)}" data-collector-key="${escXml(col.key)}" data-collector-edges="${escXml(col.edgeIds.join(','))}" data-target="${escXml(col.targetId)}" data-role="${escXml(col.role)}">`);
+      for (const p of col.paths) {
+        const d = buildEdgePathD({ id: p.segKey, points: p.points, feedback: false, isCollector: true }, t, jumpsByEdgeSeg, g.connectorStyle);
+        const markerAttr = p.hasArrow ? ` marker-end="url(#${uid}-arr-${escXml(col.role)})"` : '';
+        if (isGlowPrimary) {
+          svg.push(`<path d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW + 2.2}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.22" filter="url(#${uid}-glow)"/>`);
+        }
+        if (isMetroRailPrimary) {
+          svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}"${markerAttr}/>`);
+          svg.push(`<path d="${d}" fill="none" stroke="${t.canvas.bg}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.32" pointer-events="none"/>`);
+        } else {
+          svg.push(`<path class="fc-edge-path" d="${d}" fill="none" stroke="${spec.stroke}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${spec.opacity}"${dashAttr}${markerAttr}/>`);
+        }
+      }
+      if (col.mergeDot) {
+        svg.push(`<circle cx="${col.mergeDot.x}" cy="${col.mergeDot.y}" r="3.1" fill="${spec.stroke}" stroke="${t.canvas.bg}" stroke-width="1"/>`);
+      }
+      for (const td of col.tapDots) {
+        svg.push(`<circle cx="${td.x}" cy="${td.y}" r="2.4" fill="${spec.stroke}" stroke="${t.canvas.bg}" stroke-width="0.9"/>`);
+      }
+      svg.push('</g>');
     }
-    svg.push('</g>');
   }
   for (const dot of junctionDots) {
     const spec = t.edge.roles[dot.role] || t.edge.roles.primary;
-    svg.push(`<circle cx="${dot.x}" cy="${dot.y}" r="3.2" fill="${spec.stroke}"/>`);
+    svg.push(`<circle cx="${dot.x}" cy="${dot.y}" r="3.2" fill="${spec.stroke}" stroke="${t.canvas.bg}" stroke-width="1"/>`);
   }
   svg.push('</g>');
 

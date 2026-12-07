@@ -304,4 +304,68 @@ const busHtml = renderFlowchartHtml(busTestIR, { theme: 'beck-transit', themes: 
 assert.ok(busHtml.includes('data-collector-edges='), 'HTML shell should preserve collector data attributes');
 assert.ok(busHtml.includes('.fc-collector.is-related'), 'HTML shell CSS should support collector highlight states');
 
-console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + 6 SVG grammars + 4 connectors + 4 layout spines + unified fan-out/fan-in buses + XML-safety + edge cases).`);
+// 13. Wrapped & Multi-Act Horizontal Swimlanes (RIGHT-WRAP): auto-wrap + explicit ir.phases + cross-band collector + return loop
+const longHorizIR = {
+  meta: { id: 'wrapped-multi-act-test', title: 'Wrapped Multi-Act Horizontal Swimlane Test' },
+  lanes: [
+    { id: 'u', code: 'L1', label: 'Applicant' },
+    { id: 's', code: 'L2', label: 'System' },
+    { id: 'r', code: 'L3', label: 'Reviewer' },
+    { id: 'f', code: 'L4', label: 'Finance' }
+  ],
+  nodes: [
+    { id: 'n0', lane: 'u', stage: 0, type: 'start', label: 'Submit' },
+    { id: 'n1', lane: 's', stage: 1, type: 'decision', label: 'Validate' },
+    { id: 'n2', lane: 's', stage: 2, type: 'step', label: 'Auto Path' },
+    { id: 'n3', lane: 'r', stage: 2, type: 'step', label: 'Manual Path' },
+    { id: 'n4', lane: 'r', stage: 3, type: 'decision', label: 'Docs Complete' },
+    { id: 'n5', lane: 'u', stage: 4, type: 'step', label: 'Resubmit Docs' },
+    { id: 'n6', lane: 'r', stage: 5, type: 'step', label: 'Approve' },
+    { id: 'n7', lane: 'f', stage: 6, type: 'step', label: 'Payout' },
+    { id: 'n8', lane: 's', stage: 7, type: 'step', label: 'Notify' },
+    { id: 'n9', lane: 's', stage: 8, type: 'end', status: 'done', label: 'Closed' }
+  ],
+  edges: [
+    { id: 'e0', source: 'n0', target: 'n1', role: 'primary' },
+    { id: 'e1', source: 'n1', target: 'n2', role: 'primary', label: 'Fast' },
+    { id: 'e2', source: 'n1', target: 'n3', role: 'branch', label: 'Manual' },
+    { id: 'e3', source: 'n3', target: 'n4', role: 'primary' },
+    { id: 'e4', source: 'n4', target: 'n5', role: 'branch', label: 'Missing' },
+    { id: 'e5', source: 'n5', target: 'n4', role: 'return', label: 'Re-check' },
+    { id: 'e6', source: 'n4', target: 'n6', role: 'primary', label: 'OK' },
+    { id: 'e7', source: 'n2', target: 'n7', role: 'primary' },
+    { id: 'e8', source: 'n6', target: 'n7', role: 'primary' },
+    { id: 'e9', source: 'n7', target: 'n8', role: 'async' },
+    { id: 'e10', source: 'n2', target: 'n8', role: 'async' },
+    { id: 'e11', source: 'n8', target: 'n9', role: 'primary' }
+  ]
+};
+
+// Auto-wrapped into balanced horizontal acts
+const autoWrap = compileFlowchart(longHorizIR, { theme: 'swiss-blueprint', themes: unifiedThemes, direction: 'RIGHT-WRAP', maxStagesPerBand: 4 });
+assert.equal(autoWrap.canvas.direction, 'RIGHT-WRAP');
+assert.equal(autoWrap.audit.hardPass, true, `auto RIGHT-WRAP failed: ${autoWrap.audit.hardFailures.join(', ')}`);
+assert.ok(autoWrap.bands.length >= 2, `auto RIGHT-WRAP should create >= 2 horizontal bands (got ${autoWrap.bands.length})`);
+assert.ok(autoWrap.svg.includes('class="fc-bands"'), 'RIGHT-WRAP SVG should render .fc-bands');
+assert.equal(autoWrap.audit.metrics.perimeterReturnCompliant, true, 'RIGHT-WRAP return loop should be perimeter compliant');
+assert.ok(autoWrap.collectors.length >= 2, 'RIGHT-WRAP should preserve cross-band same-role collector buses');
+
+// Explicit named Acts via ir.phases
+const multiActIR = {
+  ...longHorizIR,
+  phases: [
+    { code: 'ACT 01', label: 'Intake & Validation', fromStage: 0, toStage: 2 },
+    { code: 'ACT 02', label: 'Review & Supplement', fromStage: 3, toStage: 5 },
+    { code: 'ACT 03', label: 'Payout & Close', fromStage: 6, toStage: 8 }
+  ]
+};
+const namedActs = compileFlowchart(multiActIR, { theme: 'beck-transit', themes: unifiedThemes, direction: 'ACTS', compact: true });
+assert.equal(namedActs.canvas.direction, 'RIGHT-WRAP');
+assert.equal(namedActs.bands.length, 3, 'explicit 3 phases should produce 3 named Acts');
+assert.equal(namedActs.audit.hardPass, true, `named multi-act failed: ${namedActs.audit.hardFailures.join(', ')}`);
+assert.ok(namedActs.svg.includes('Intake &amp; Validation') && namedActs.svg.includes('Payout &amp; Close'), 'named Act titles must render in SVG');
+
+const wrapHtml = renderFlowchartHtml(multiActIR, { theme: 'beck-transit', themes: unifiedThemes, direction: 'RIGHT-WRAP', compact: true });
+assert.ok(wrapHtml.includes('3 ACTS'), 'HTML shell KPI should reflect multi-act band count');
+
+console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + 6 SVG grammars + 4 connectors + 4 layout spines + unified fan-out/fan-in buses + RIGHT-WRAP multi-act + XML-safety + edge cases).`);

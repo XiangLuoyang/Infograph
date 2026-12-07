@@ -407,10 +407,14 @@ function buildMetrics(compiled, ir) {
     },
     {
       label: 'STAGES / LAYOUT',
-      value: `${stageCount} · ${compiled.canvas.direction}`,
+      value: compiled.bands?.length > 1
+        ? `${stageCount} · ${compiled.bands.length} ACTS`
+        : `${stageCount} · ${compiled.canvas.direction}`,
       detail: compiled.canvas.direction === 'DOWN'
         ? '纵向泳道布局，桌面端单屏宽度直读，移动端自动切换步骤卡片视图。'
-        : '横向分层布局，支持缩放、适应宽度与节点链路高亮。',
+        : compiled.canvas.direction === 'RIGHT-WRAP'
+          ? `横向分幕折行泳道（共 ${compiled.bands?.length || 1} 幕），每幕从左到右一屏直读，幕间自动折行衔接。`
+          : '横向分层布局，支持缩放、适应宽度与节点链路高亮。',
       tone: 'normal'
     },
     {
@@ -438,6 +442,8 @@ export function renderFlowchartHtml(ir, options = {}) {
     : Boolean(ir.meta?.compact ?? (resolvedLayout === 'sidebar-inspector' || resolvedLayout === 'cockpit-stage'));
 
   const connector = options.connector ?? ir.meta?.connector ?? 'auto';
+  const maxStagesPerBand = options.maxStagesPerBand ?? ir.meta?.maxStagesPerBand;
+  const showEmptyLanes = options.showEmptyLanes ?? ir.meta?.showEmptyLanes;
   // Compile embedded SVG (no redundant header/legend) AND standalone SVG (for Download SVG export)
   const embedded = compileFlowchart(ir, {
     theme: themeId,
@@ -445,6 +451,8 @@ export function renderFlowchartHtml(ir, options = {}) {
     direction,
     connector,
     compact,
+    maxStagesPerBand,
+    showEmptyLanes,
     header: false,
     legend: false
   });
@@ -454,6 +462,8 @@ export function renderFlowchartHtml(ir, options = {}) {
     direction,
     connector,
     compact,
+    maxStagesPerBand,
+    showEmptyLanes,
     header: true,
     legend: true
   });

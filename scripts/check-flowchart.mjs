@@ -52,6 +52,7 @@ function parseArgs(argv) {
     direction: null,
     layout: 'auto',
     connector: 'auto',
+    maxStagesPerBand: undefined,
     compact: false,
     embed: false,
     header: undefined,
@@ -69,6 +70,7 @@ function parseArgs(argv) {
     if (a === '--direction' && argv[i + 1]) { opts.direction = argv[++i]; continue; }
     if (a === '--layout' && argv[i + 1]) { opts.layout = argv[++i]; continue; }
     if (a === '--connector' && argv[i + 1]) { opts.connector = argv[++i]; continue; }
+    if (a === '--max-stages-per-band' && argv[i + 1]) { opts.maxStagesPerBand = Number(argv[++i]); continue; }
     if (a === '--compact') { opts.compact = true; continue; }
     if (a === '--embed') { opts.embed = true; continue; }
     if (a === '--no-header') { opts.header = false; continue; }
@@ -88,8 +90,8 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(`Usage:
-  node scripts/check-flowchart.mjs <process-ir.json> [--theme <id>] [--direction <right|down|auto>] [--layout <auto|sidebar-inspector|dossier-grid|cockpit-stage|editorial-scroll>] [--compact] [--embed|--no-header|--no-legend] [--svg <out.svg>] [--html <out.html>] [--json]
-  node scripts/check-flowchart.mjs --preset <channel-governance|agent-orchestration|editorial-newsroom|clinical-triage> [--theme <id>] [--direction <right|down|auto>] [--layout <auto|sidebar-inspector|dossier-grid|cockpit-stage|editorial-scroll>] [--svg <out.svg>] [--html <out.html>]
+  node scripts/check-flowchart.mjs <process-ir.json> [--theme <id>] [--direction <right|right-wrap|down|auto>] [--max-stages-per-band <n>] [--layout <auto|sidebar-inspector|dossier-grid|cockpit-stage|editorial-scroll>] [--compact] [--embed|--no-header|--no-legend] [--svg <out.svg>] [--html <out.html>] [--json]
+  node scripts/check-flowchart.mjs --preset <channel-governance|agent-orchestration|editorial-newsroom|clinical-triage> [--theme <id>] [--direction <right|right-wrap|down|auto>] [--layout <auto|sidebar-inspector|dossier-grid|cockpit-stage|editorial-scroll>] [--svg <out.svg>] [--html <out.html>]
   node scripts/check-flowchart.mjs --build-studio`);
     return;
   }
@@ -129,6 +131,7 @@ async function main() {
     themes,
     direction: opts.direction ?? undefined,
     connector: opts.connector,
+    maxStagesPerBand: opts.maxStagesPerBand,
     compact: opts.compact,
     embed: opts.embed,
     header: opts.header,
@@ -146,6 +149,7 @@ async function main() {
       direction: opts.direction ?? 'AUTO',
       layout: opts.layout,
       connector: opts.connector,
+      maxStagesPerBand: opts.maxStagesPerBand,
       compact: opts.compact
     });
     await mkdir(dirname(opts.htmlOut), { recursive: true });

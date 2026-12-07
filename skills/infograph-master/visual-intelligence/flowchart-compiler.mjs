@@ -610,11 +610,110 @@ function isHorizontalClear(y, x1, x2, allNodes, excludeIds) {
 function resolveDirection(rawDir, stageCount, laneCount) {
   const norm = String(rawDir || 'RIGHT').trim().toUpperCase();
   if (norm === 'DOWN' || norm === 'TB' || norm === 'TD' || norm === 'VERTICAL') return 'DOWN';
+  if (norm === 'RIGHT-WRAP' || norm === 'WRAP' || norm === 'ACTS' || norm === 'BANDED' || norm === 'HORIZONTAL-WRAP') {
+    return 'RIGHT-WRAP';
+  }
   if (norm === 'AUTO') {
     if (stageCount >= 9 || (stageCount >= 7 && laneCount >= 4)) return 'DOWN';
     return 'RIGHT';
   }
   return 'RIGHT';
+}
+
+function partitionStagesIntoBands(stageCount, phases, forwardEdges, rank, maxStagesPerBand) {
+  // 1. Respect explicit ir.phases when >= 2 valid phase ranges are authored
+  if (Array.isArray(phases) && phases.length >= 2) {
+    const sorted = [...phases]
+      .filter(p => Number.isFinite(p.fromStage) && Number.isFinite(p.toStage))
+      .sort((a, b) => a.fromStage - b.fromStage);
+    const covered = new Set();
+    const bands = [];
+    for (const ph of sorted) {
+      const from = Math.max(0, Math.floor(ph.fromStage));
+      const to = Math.min(stageCount - 1, Math.floor(ph.toStage));
+      const stages = [];
+      for (let s = from; s <= to; s++) {
+        if (!covered.has(s)) {
+          covered.add(s);
+          stages.push(s);
+        }
+      }
+      if (stages.length > 0) {
+        bands.push({
+          index: bands.length,
+          code: ph.code || `ACT ${String(bands.length + 1).padStart(2, '0')}`,
+          label: ph.label || `STAGE ${String(stages[0] + 1).padStart(2, '0')}–${String(stages[stages.length - 1] + 1).padStart(2, '0')}`,
+          stageRange: `S${String(stages[0] + 1).padStart(2, '0')}–S${String(stages[stages.length - 1] + 1).padStart(2, '0')}`,
+          stages
+        });
+      }
+    }
+    const leftover = [];
+    for (let s = 0; s < stageCount; s++) if (!covered.has(s)) leftover.push(s);
+    if (leftover.length > 0) {
+      bands.push({
+        index: bands.length,
+        code: `ACT ${String(bands.length + 1).padStart(2, '0')}`,
+        label: `STAGE ${String(leftover[0] + 1).padStart(2, '0')}–${String(leftover[leftover.length - 1] + 1).padStart(2, '0')}`,
+        stageRange: `S${String(leftover[0] + 1).padStart(2, '0')}–S${String(leftover[leftover.length - 1] + 1).padStart(2, '0')}`,
+        stages: leftover
+      });
+    }
+    if (bands.length >= 2) return bands;
+  }
+
+  // 2. Automatic balanced horizontal wrap with minimum-cut boundary selection
+  const cap = Math.max(3, Math.min(8, maxStagesPerBand || 5));
+  if (stageCount <= cap) {
+    return [{
+      index: 0,
+      code: 'ACT 01',
+      label: `STAGE 01–${String(stageCount).padStart(2, '0')}`,
+      stageRange: `S01–S${String(stageCount).padStart(2, '0')}`,
+      stages: Array.from({ length: stageCount }, (_, i) => i)
+    }];
+  }
+
+  const bandCount = Math.ceil(stageCount / cap);
+  const boundaryCross = Array.from({ length: Math.max(0, stageCount - 1) }, () => 0);
+  for (const e of forwardEdges) {
+    const sr = rank.get(e.source), tr = rank.get(e.target);
+    for (let s = sr; s < tr; s++) boundaryCross[s]++;
+  }
+
+  const cuts = [0];
+  for (let b = 1; b < bandCount; b++) {
+    const ideal = Math.round((stageCount * b) / bandCount);
+    const prevCut = cuts[b - 1];
+    const remainingBands = bandCount - b;
+    const minCut = Math.max(prevCut + 2, stageCount - remainingBands * cap);
+    const maxCut = Math.min(prevCut + cap, stageCount - remainingBands * 2);
+    let bestCut = Math.max(minCut, Math.min(maxCut, ideal));
+    let bestScore = Infinity;
+    for (let c = minCut; c <= maxCut; c++) {
+      const score = (boundaryCross[c - 1] || 0) * 3 + Math.abs(c - ideal) * 2.2;
+      if (score < bestScore) {
+        bestScore = score;
+        bestCut = c;
+      }
+    }
+    cuts.push(bestCut);
+  }
+  cuts.push(stageCount);
+
+  const bands = [];
+  for (let b = 0; b < bandCount; b++) {
+    const stages = [];
+    for (let s = cuts[b]; s < cuts[b + 1]; s++) stages.push(s);
+    bands.push({
+      index: b,
+      code: `ACT ${String(b + 1).padStart(2, '0')}`,
+      label: `STAGE ${String(stages[0] + 1).padStart(2, '0')}–${String(stages[stages.length - 1] + 1).padStart(2, '0')}`,
+      stageRange: `S${String(stages[0] + 1).padStart(2, '0')}–S${String(stages[stages.length - 1] + 1).padStart(2, '0')}`,
+      stages
+    });
+  }
+  return bands;
 }
 
 const EDGE_ROLE_PRIORITY = { primary: 4, handoff: 3, branch: 2, return: 1, async: 0 };
@@ -815,6 +914,7 @@ export function compileFlowchart(ir, options = {}) {
 
   const layoutNodes = [];
   const layoutLanes = [];
+  const layoutBands = [];
   const routedEdges = [];
   const junctionDots = [];
   const collectorGroupMeta = new Map();
@@ -1296,6 +1396,737 @@ export function compileFlowchart(ir, options = {}) {
         approachPoints: approachPoints || simplifiedPts
       });
     }
+  } else if (direction === 'RIGHT-WRAP') {
+    // Wrapped / Multi-Act Horizontal Swimlanes (left-to-right bands stacked vertically)
+    laneOrientation = 'horizontal';
+    const maxPerBand = options.maxStagesPerBand ?? ir.meta?.maxStagesPerBand ?? (compact ? 6 : 5);
+    const rawBands = partitionStagesIntoBands(stageCount, ir.phases, forwardEdges, rank, maxPerBand);
+    const stageToBand = new Map();
+    const stageToLocalCol = new Map();
+    for (const b of rawBands) {
+      b.stages.forEach((s, ci) => {
+        stageToBand.set(s, b.index);
+        stageToLocalCol.set(s, ci);
+      });
+    }
+
+    const stageWidths = Array.from({ length: stageCount }, () => 136);
+    for (const n of nodesRaw) {
+      const s = rank.get(n.id);
+      stageWidths[s] = Math.max(stageWidths[s], measured.get(n.id).w);
+    }
+
+    // Count cross-band transitions to size inter-band corridors & outer highways
+    const interBandCounts = Array.from({ length: rawBands.length + 1 }, () => 0);
+    let multiBandSkipCount = 0;
+    let crossBandReturnCount = 0;
+    let topFirstBandReturns = 0;
+    let bottomLastBandReturns = 0;
+
+    for (const e of edgesRaw) {
+      const sb = stageToBand.get(rank.get(e.source));
+      const tb = stageToBand.get(rank.get(e.target));
+      const fb = isFeedbackEdge.get(e.id);
+      if (fb) {
+        if (sb === tb) {
+          const preferBot = e.returnSide === 'bottom';
+          if (sb === 0 && !preferBot) topFirstBandReturns++;
+          else if (sb === rawBands.length - 1 && preferBot) bottomLastBandReturns++;
+          else interBandCounts[preferBot ? sb + 1 : sb]++;
+        } else {
+          crossBandReturnCount++;
+          interBandCounts[sb < rawBands.length - 1 ? sb + 1 : sb]++;
+          interBandCounts[tb]++;
+        }
+      } else if (tb === sb + 1) {
+        interBandCounts[sb + 1]++;
+      } else if (tb > sb + 1) {
+        multiBandSkipCount++;
+        interBandCounts[sb + 1]++;
+        interBandCounts[tb]++;
+      }
+    }
+
+    const leftPerimeterReserve = (crossBandReturnCount > 0 ? 42 + crossBandReturnCount * 24 : 16) + (hasZones ? 14 : 0);
+    const rightPerimeterReserve = (multiBandSkipCount > 0 ? 44 + multiBandSkipCount * 24 : 24) + (hasZones ? 14 : 0);
+    const topBandReserve = (topFirstBandReturns > 0 || interBandCounts[0] > 0 ? 34 + Math.max(topFirstBandReturns, interBandCounts[0]) * 20 : 12) + (hasZones ? 18 : 0);
+    const bottomBandReserve = (bottomLastBandReturns > 0 || interBandCounts[rawBands.length] > 0 ? 34 + Math.max(bottomLastBandReturns, interBandCounts[rawBands.length]) * 20 : 16) + (hasZones ? 14 : 0);
+
+    const laneHeaderW = hasLanes ? theme.lane.headerWidth : 0;
+    const bandLeft = pad + leftPerimeterReserve;
+    const bandHeaderH = 30;
+    const baseColGap = compact ? Math.round(theme.layout.colGap * 0.68) : Math.round(theme.layout.colGap * 0.84);
+    const lanePadY = compact ? Math.max(16, Math.round(theme.layout.lanePadY * 0.68)) : Math.max(18, Math.round(theme.layout.lanePadY * 0.84));
+    const showEmptyLanes = Boolean(options.showEmptyLanes ?? ir.meta?.showEmptyLanes);
+
+    // Precompute per-band horizontal column geometry and stack bands vertically
+    const stageX = Array.from({ length: stageCount }, () => 0);
+    let bandCursorY = pad + headerH + topBandReserve;
+    diagramTop = bandCursorY;
+
+    // Track logical lanes once for compiled.lanes metadata (canonical order)
+    for (const l of lanes) {
+      layoutLanes.push({ ...l, x: bandLeft, y: bandCursorY, w: 0, h: 0, orientation: 'horizontal' });
+    }
+
+    const interBandBounds = []; // gapIdx 0..rawBands.length -> { top, bottom }
+    interBandBounds.push({ top: pad + headerH + 8, bottom: bandCursorY - 8 });
+
+    for (let bi = 0; bi < rawBands.length; bi++) {
+      const rb = rawBands[bi];
+      const stageSet = new Set(rb.stages);
+      const bandNodesRaw = nodesRaw.filter(n => stageSet.has(rank.get(n.id)));
+      const k = rb.stages.length;
+
+      // Determine left entry chute width (extra space if col 0 has a collector or >= 2 incoming cross-band edges)
+      const firstStage = rb.stages[0];
+      const firstStageCrossIns = forwardEdges.filter(e => rank.get(e.target) === firstStage && stageToBand.get(rank.get(e.source)) < bi).length;
+      const firstStageHasCollector = firstStage > 0 && collectorStages.has(firstStage - 1);
+      const entryChuteW = (firstStageHasCollector || firstStageCrossIns >= 2) ? 62 : 44;
+
+      // Inter-stage gaps inside this band
+      const bandColGaps = Array.from({ length: Math.max(0, k - 1) }, () => baseColGap);
+      const localCorridorCount = Array.from({ length: Math.max(0, k - 1) }, () => 0);
+      for (const e of forwardEdges) {
+        const sr = rank.get(e.source), tr = rank.get(e.target);
+        if (stageSet.has(sr) && stageSet.has(tr) && tr === sr + 1) {
+          const ci = stageToLocalCol.get(sr);
+          localCorridorCount[ci]++;
+          if (e.label) {
+            const lw = estimateTextWidth(e.label, 10.5) + (compact ? 24 : 32);
+            const needed = collectorStages.has(sr) ? Math.ceil(lw / 0.68) + 12 : lw;
+            bandColGaps[ci] = Math.max(bandColGaps[ci], needed);
+          }
+        }
+      }
+      for (let ci = 0; ci < bandColGaps.length; ci++) {
+        const s = rb.stages[ci];
+        bandColGaps[ci] = Math.max(
+          bandColGaps[ci],
+          baseColGap + Math.max(0, localCorridorCount[ci] - 2) * 12,
+          collectorStages.has(s) ? (compact ? 68 : 78) : 0
+        );
+      }
+
+      const lastStage = rb.stages[k - 1];
+      const lastStageCrossOuts = forwardEdges.filter(e => rank.get(e.source) === lastStage && stageToBand.get(rank.get(e.target)) > bi).length;
+      const exitChuteW = lastStageCrossOuts >= 2 ? 52 : 38;
+
+      let cx = bandLeft + laneHeaderW + entryChuteW;
+      const chuteBounds = []; // 0..k -> { left, right }
+      chuteBounds.push({ left: bandLeft + laneHeaderW + 10, right: cx - 12 });
+      for (let ci = 0; ci < k; ci++) {
+        const s = rb.stages[ci];
+        stageX[s] = cx;
+        const colEnd = cx + stageWidths[s];
+        if (ci < k - 1) {
+          const nextStart = colEnd + bandColGaps[ci];
+          chuteBounds.push({ left: colEnd + 14, right: nextStart - 14 });
+          cx = nextStart;
+        } else {
+          chuteBounds.push({ left: colEnd + 14, right: colEnd + exitChuteW - 10 });
+          cx = colEnd + exitChuteW;
+        }
+      }
+
+      const bandY = bandCursorY;
+      const bandLaneTop = bandY + bandHeaderH;
+      const bandLanes = [];
+      const bandCandidateGutters = [];
+      let laneCursorY = bandLaneTop;
+
+      if (hasLanes) {
+        const activeLanes = showEmptyLanes
+          ? lanes
+          : lanes.filter(l => bandNodesRaw.some(n => n.lane === l.id));
+        const usedLanes = activeLanes.length > 0 ? activeLanes : lanes;
+
+        for (let pos = 0; pos < usedLanes.length; pos++) {
+          const lane = usedLanes[pos];
+          const laneNodes = bandNodesRaw.filter(n => n.lane === lane.id);
+          const byStage = new Map();
+          for (const n of laneNodes) {
+            const s = rank.get(n.id);
+            if (!byStage.has(s)) byStage.set(s, []);
+            byStage.get(s).push(n);
+          }
+          let maxStackH = 62;
+          for (const list of byStage.values()) {
+            const stackH = list.reduce((sum, n) => sum + measured.get(n.id).h, 0) + Math.max(0, list.length - 1) * 20;
+            maxStackH = Math.max(maxStackH, stackH);
+          }
+          const laneH = maxStackH + lanePadY * 2;
+          bandLanes.push({
+            ...lane,
+            bandIndex: bi,
+            bandRowPos: pos,
+            x: bandLeft,
+            y: Math.round(laneCursorY),
+            w: 0,
+            h: Math.round(laneH),
+            orientation: 'horizontal'
+          });
+
+          for (const [s, list] of byStage.entries()) {
+            const totalH = list.reduce((sum, n) => sum + measured.get(n.id).h, 0) + Math.max(0, list.length - 1) * 20;
+            let ny = laneCursorY + (laneH - totalH) / 2;
+            for (const n of list) {
+              const { w, h } = measured.get(n.id);
+              const nx = stageX[s] + (stageWidths[s] - w) / 2;
+              layoutNodes.push({
+                ...n,
+                stage: s,
+                bandIndex: bi,
+                localCol: stageToLocalCol.get(s),
+                laneIndex: lane.index,
+                x: Math.round(nx),
+                y: Math.round(ny),
+                w,
+                h,
+                cx: Math.round(nx + w / 2),
+                cy: Math.round(ny + h / 2)
+              });
+              ny += h + 20;
+            }
+          }
+          bandCandidateGutters.push(Math.round(laneCursorY + 10));
+          bandCandidateGutters.push(Math.round(laneCursorY + laneH - 10));
+          laneCursorY += laneH;
+        }
+      } else {
+        const rowGap = compact ? 22 : 28;
+        const cols = rb.stages.map(s => bandNodesRaw.filter(n => rank.get(n.id) === s));
+        const colHeights = cols.map(col =>
+          col.reduce((sum, n) => sum + measured.get(n.id).h, 0) + Math.max(0, col.length - 1) * rowGap
+        );
+        const maxColH = Math.max(...colHeights, 96);
+        const spineY = bandLaneTop + maxColH / 2 + 12;
+        for (let ci = 0; ci < k; ci++) {
+          const s = rb.stages[ci];
+          const col = cols[ci];
+          const totalH = colHeights[ci];
+          let ny = spineY - totalH / 2;
+          for (const n of col) {
+            const { w, h } = measured.get(n.id);
+            const nx = stageX[s] + (stageWidths[s] - w) / 2;
+            layoutNodes.push({
+              ...n,
+              stage: s,
+              bandIndex: bi,
+              localCol: ci,
+              laneIndex: -1,
+              x: Math.round(nx),
+              y: Math.round(ny),
+              w,
+              h,
+              cx: Math.round(nx + w / 2),
+              cy: Math.round(ny + h / 2)
+            });
+            bandCandidateGutters.push(Math.round(ny - rowGap / 2));
+            bandCandidateGutters.push(Math.round(ny + h + rowGap / 2));
+            ny += h + rowGap;
+          }
+        }
+        laneCursorY = bandLaneTop + maxColH + 24;
+      }
+
+      const bandLaneBottom = Math.round(laneCursorY);
+      layoutBands.push({
+        ...rb,
+        x: bandLeft,
+        y: Math.round(bandY),
+        headerH: bandHeaderH,
+        laneTop: Math.round(bandLaneTop),
+        laneBottom: bandLaneBottom,
+        w: Math.round(cx - bandLeft),
+        contentRight: Math.round(cx),
+        lanes: bandLanes,
+        chuteBounds,
+        candidateGutters: bandCandidateGutters,
+        nodeCount: bandNodesRaw.length
+      });
+
+      if (bi < rawBands.length - 1) {
+        const gapH = (compact ? 48 : 58) + Math.min(7, interBandCounts[bi + 1]) * 12;
+        const nextBandY = bandLaneBottom + gapH;
+        interBandBounds.push({ top: bandLaneBottom + 12, bottom: nextBandY - 12 });
+        bandCursorY = nextBandY;
+      } else {
+        interBandBounds.push({ top: bandLaneBottom + 12, bottom: bandLaneBottom + bottomBandReserve - 8 });
+        diagramBottom = bandLaneBottom + bottomBandReserve;
+      }
+    }
+
+    // Align all bands to one uniform outer right edge for Swiss-plate precision
+    const uniformBandRight = Math.max(...layoutBands.map(b => b.contentRight), bandLeft + 620);
+    for (const b of layoutBands) {
+      b.w = uniformBandRight - bandLeft;
+      const lastChute = b.chuteBounds[b.chuteBounds.length - 1];
+      if (lastChute) lastChute.right = Math.max(lastChute.right, uniformBandRight - 10);
+      for (const bl of b.lanes) bl.w = b.w;
+    }
+    contentRight = uniformBandRight + rightPerimeterReserve;
+
+    const nodeById = new Map(layoutNodes.map(n => [n.id, n]));
+    const leftHighwayBase = bandLeft - 24 - (hasZones ? 10 : 0);
+    const rightHighwayBase = uniformBandRight + 24 + (hasZones ? 10 : 0);
+
+    // Chute & inter-band allocators
+    const bandChuteTracks = layoutBands.map(b => b.chuteBounds.map(() => []));
+    const allocateBandChuteX = (bandIdx, chuteIdx, yA, yB, preferRatio = 0.5, maxXCap = Infinity) => {
+      const b = layoutBands[bandIdx];
+      const ci = Math.max(0, Math.min(b.chuteBounds.length - 1, chuteIdx));
+      const bounds = b.chuteBounds[ci];
+      const leftBound = bounds.left;
+      const rightBound = Math.min(bounds.right, maxXCap);
+      const span = Math.max(8, rightBound - leftBound);
+      const center = leftBound + span * preferRatio;
+      const lo = Math.min(yA, yB) - 6, hi = Math.max(yA, yB) + 6;
+      const existing = bandChuteTracks[bandIdx][ci];
+
+      for (let step = 0; step < 10; step++) {
+        const offs = step === 0 ? [0] : [step * 10, -step * 10];
+        for (const dx of offs) {
+          const x = Math.round(center + dx);
+          if (x < leftBound || x > rightBound) continue;
+          const clash = existing.some(t => Math.abs(t.x - x) < 9 && !(hi < t.lo || lo > t.hi));
+          if (!clash) {
+            existing.push({ x, lo, hi });
+            return x;
+          }
+        }
+      }
+      const fallback = Math.round(Math.max(leftBound, Math.min(rightBound, center)));
+      existing.push({ x: fallback, lo, hi });
+      return fallback;
+    };
+
+    const interBandTracks = interBandBounds.map(() => []);
+    const allocateInterBandY = (gapIdx, xA, xB, preferRatio = 0.5) => {
+      const gi = Math.max(0, Math.min(interBandBounds.length - 1, gapIdx));
+      const bounds = interBandBounds[gi];
+      const topBound = bounds.top;
+      const botBound = Math.max(topBound + 8, bounds.bottom);
+      const center = topBound + (botBound - topBound) * preferRatio;
+      const lo = Math.min(xA, xB) - 6, hi = Math.max(xA, xB) + 6;
+      const existing = interBandTracks[gi];
+
+      for (let step = 0; step < 12; step++) {
+        const offs = step === 0 ? [0] : [step * 11, -step * 11];
+        for (const dy of offs) {
+          const y = Math.round(center + dy);
+          if (y < topBound || y > botBound) continue;
+          const clash = existing.some(t => Math.abs(t.y - y) < 9 && !(hi < t.lo || lo > t.hi));
+          if (!clash) {
+            existing.push({ y, lo, hi });
+            return y;
+          }
+        }
+      }
+      const fallback = Math.round(center);
+      existing.push({ y: fallback, lo, hi });
+      return fallback;
+    };
+
+    const bandGutterTracks = layoutBands.map(() => []);
+    const allocateBandGutterY = (bandIdx, x1, x2, preferredY, excludeIds) => {
+      const b = layoutBands[bandIdx];
+      const bandNodes = layoutNodes.filter(n => n.bandIndex === bandIdx);
+      const base = findClearHorizontalY(Math.min(x1, x2), Math.max(x1, x2), preferredY, bandNodes, excludeIds, b.candidateGutters);
+      const lo = Math.min(x1, x2) - 4, hi = Math.max(x1, x2) + 4;
+      const existing = bandGutterTracks[bandIdx];
+      for (let step = 0; step < 6; step++) {
+        const offs = step === 0 ? [0] : [step * 10, -step * 10];
+        for (const dy of offs) {
+          const y = Math.round(base + dy);
+          if (y < b.laneTop + 4 || y > b.laneBottom - 4) continue;
+          const blocked = bandNodes.some(n => !excludeIds.has(n.id) && n.x + n.w >= lo && n.x <= hi && y > n.y - 8 && y < n.y + n.h + 8);
+          if (blocked) continue;
+          const clash = existing.some(t => Math.abs(t.y - y) < 9 && !(hi < t.lo || lo > t.hi));
+          if (!clash) {
+            existing.push({ y, lo, hi });
+            return y;
+          }
+        }
+      }
+      const clamped = Math.round(Math.max(b.laneTop + 6, Math.min(b.laneBottom - 6, base)));
+      existing.push({ y: clamped, lo, hi });
+      return clamped;
+    };
+
+    // Outgoing & incoming forward edges per node
+    const outEdgesByNode = new Map(layoutNodes.map(n => [n.id, []]));
+    const inEdgesByNode = new Map(layoutNodes.map(n => [n.id, []]));
+    for (const e of edgesRaw) {
+      if (!isFeedbackEdge.get(e.id)) {
+        const s = nodeById.get(e.source), t = nodeById.get(e.target);
+        if (s.stage !== t.stage) {
+          outEdgesByNode.get(e.source).push(e);
+          inEdgesByNode.get(e.target).push(e);
+        }
+      }
+    }
+    for (const list of outEdgesByNode.values()) list.sort((a, b) => nodeById.get(a.target).cy - nodeById.get(b.target).cy);
+    for (const list of inEdgesByNode.values()) list.sort((a, b) => nodeById.get(a.source).cy - nodeById.get(b.source).cy);
+
+    const getPortY = (node, edge, list, bundleSameSource) => {
+      if (bundleSameSource || list.length <= 1) return node.cy;
+      const idx = list.indexOf(edge);
+      const maxSpan = Math.min(node.h * 0.54, (list.length - 1) * 14);
+      const start = node.cy - maxSpan / 2;
+      const step = list.length > 1 ? maxSpan / (list.length - 1) : 0;
+      return Math.round(start + idx * step);
+    };
+
+    // Pre-allocate same-role fan-in collector rails in each target's incoming chute
+    const incomingSlotByEdge = new Map();
+    for (const tgt of layoutNodes) {
+      const inList = inEdgesByNode.get(tgt.id) || [];
+      if (!inList.length) continue;
+      const byRole = new Map();
+      for (const e of inList) {
+        if (!byRole.has(e.role)) byRole.set(e.role, []);
+        byRole.get(e.role).push(e);
+      }
+      const slots = [];
+      for (const [role, members] of byRole.entries()) {
+        if (options.allowBundling !== false && members.length >= 2) {
+          const avgY = members.reduce((s, m) => s + nodeById.get(m.source).cy, 0) / members.length;
+          slots.push({ isCollector: true, role, edges: members, avgCoord: avgY, key: `in:${tgt.id}:${role}` });
+        } else {
+          for (const m of members) {
+            slots.push({ isCollector: false, role, edges: [m], avgCoord: nodeById.get(m.source).cy, key: `edge:${m.id}` });
+          }
+        }
+      }
+      slots.sort((a, b) => a.avgCoord - b.avgCoord);
+      const maxSpan = slots.length > 1 ? Math.min(tgt.h * 0.54, (slots.length - 1) * 16) : 0;
+      const startY = tgt.cy - maxSpan / 2;
+      const stepY = slots.length > 1 ? maxSpan / (slots.length - 1) : 0;
+
+      slots.forEach((slot, idx) => {
+        const portY = slots.length === 1 ? tgt.cy : Math.round(startY + idx * stepY);
+        if (slot.isCollector) {
+          const tb = layoutBands[tgt.bandIndex];
+          const railX = allocateBandChuteX(tgt.bandIndex, tgt.localCol, tb.laneTop, tb.laneBottom, 0.76);
+          collectorGroupMeta.set(slot.key, {
+            key: slot.key,
+            direction: 'RIGHT',
+            targetId: tgt.id,
+            role: slot.role,
+            portX: tgt.x,
+            portY,
+            railCoord: railX,
+            edgeIds: slot.edges.map(m => m.id),
+            crossEntryIdx: 0,
+            entries: []
+          });
+        }
+        for (const m of slot.edges) {
+          incomingSlotByEdge.set(m.id, {
+            portY,
+            collectorKey: slot.isCollector ? slot.key : null
+          });
+        }
+      });
+    }
+
+    const sourceTrunkX = new Map();
+    let leftReturnIdx = 0;
+    let rightSkipIdx = 0;
+
+    for (const e of edgesRaw) {
+      const src = nodeById.get(e.source);
+      const tgt = nodeById.get(e.target);
+      const exclude = new Set([src.id, tgt.id]);
+      const feedback = isFeedbackEdge.get(e.id);
+      const sb = src.bandIndex;
+      const tb = tgt.bandIndex;
+      let points = [];
+      let approachPoints = null;
+      let bundledStemKey = null;
+      let sourceTrunkCoord = null;
+      let collectorGroupKey = null;
+
+      if (feedback) {
+        if (sb === tb) {
+          // Local intra-band return loop using top/bottom margin corridor of its band
+          const band = layoutBands[sb];
+          const preferBottom = e.returnSide === 'bottom' || (e.returnSide !== 'top' && (src.cy + tgt.cy) / 2 > (band.laneTop + band.laneBottom) / 2);
+          const gapIdx = preferBottom ? sb + 1 : sb;
+          const railY = allocateInterBandY(gapIdx, src.cx, tgt.cx, preferBottom ? 0.35 : 0.65);
+          const bandNodes = layoutNodes.filter(n => n.bandIndex === sb);
+          const srcPortY = preferBottom ? src.y + src.h : src.y;
+          const tgtPortY = preferBottom ? tgt.y + tgt.h : tgt.y;
+          const srcClear = isVerticalClear(src.cx, srcPortY, railY, bandNodes, exclude);
+          const tgtClear = isVerticalClear(tgt.cx, tgtPortY, railY, bandNodes, exclude);
+          if (srcClear && tgtClear) {
+            points = [
+              { x: src.cx, y: srcPortY },
+              { x: src.cx, y: railY },
+              { x: tgt.cx, y: railY },
+              { x: tgt.cx, y: tgtPortY }
+            ];
+          } else {
+            const sCorrX = allocateBandChuteX(sb, src.localCol + 1, src.cy, railY, 0.35);
+            const tCorrX = allocateBandChuteX(tb, tgt.localCol, tgt.cy, railY, 0.65);
+            const sy = src.cy + (preferBottom ? Math.min(12, src.h * 0.25) : -Math.min(12, src.h * 0.25));
+            const ty = tgt.cy + (preferBottom ? Math.min(12, tgt.h * 0.25) : -Math.min(12, tgt.h * 0.25));
+            points = [
+              { x: src.x + src.w, y: sy },
+              { x: sCorrX, y: sy },
+              { x: sCorrX, y: railY },
+              { x: tCorrX, y: railY },
+              { x: tCorrX, y: ty },
+              { x: tgt.x, y: ty }
+            ];
+          }
+        } else {
+          // Cross-band return loop: exit into local corridor -> left perimeter highway -> climb up -> target band chute
+          const railX = Math.round(leftHighwayBase - leftReturnIdx++ * 24);
+          const srcExitX = allocateBandChuteX(sb, src.localCol + 1, src.cy, layoutBands[sb].laneBottom, 0.45);
+          const sGapIdx = sb < layoutBands.length - 1 ? sb + 1 : sb;
+          const sWrapY = allocateInterBandY(sGapIdx, railX, srcExitX, 0.5);
+          const tWrapY = allocateInterBandY(tb, railX, tgt.x, 0.5);
+          const tDropX = allocateBandChuteX(tb, tgt.localCol, tWrapY, tgt.cy, 0.35);
+          const sy = src.cy + Math.min(10, src.h * 0.2);
+          const ty = tgt.cy - Math.min(10, tgt.h * 0.2);
+          points = [
+            { x: src.x + src.w, y: sy },
+            { x: srcExitX, y: sy },
+            { x: srcExitX, y: sWrapY },
+            { x: railX, y: sWrapY },
+            { x: railX, y: tWrapY },
+            { x: tDropX, y: tWrapY },
+            { x: tDropX, y: ty },
+            { x: tgt.x, y: ty }
+          ];
+        }
+      } else if (src.stage === tgt.stage) {
+        const bandNodes = layoutNodes.filter(n => n.bandIndex === sb);
+        const downward = tgt.cy >= src.cy;
+        const sy = downward ? src.y + src.h : src.y;
+        const ty = downward ? tgt.y : tgt.y + tgt.h;
+        if (isVerticalClear(src.cx, sy, ty, bandNodes, exclude)) {
+          points = [{ x: src.cx, y: sy }, { x: tgt.cx, y: ty }];
+        } else {
+          const corrX = allocateBandChuteX(sb, src.localCol + 1, src.cy, tgt.cy, 0.32);
+          points = [
+            { x: src.x + src.w, y: src.cy },
+            { x: corrX, y: src.cy },
+            { x: corrX, y: tgt.cy },
+            { x: tgt.x + tgt.w, y: tgt.cy }
+          ];
+        }
+      } else {
+        const outList = outEdgesByNode.get(src.id);
+        const useSourceBundle = outList.length >= 2 && options.allowBundling !== false;
+        const sy = getPortY(src, e, outList, useSourceBundle);
+        const sx = src.x + src.w;
+        const inSlot = incomingSlotByEdge.get(e.id);
+        const ty = inSlot ? inSlot.portY : tgt.cy;
+        const tx = tgt.x;
+        const collector = inSlot?.collectorKey ? collectorGroupMeta.get(inSlot.collectorKey) : null;
+
+        if (useSourceBundle) {
+          if (!sourceTrunkX.has(src.id)) {
+            const sBand = layoutBands[sb];
+            const txBundle = allocateBandChuteX(sb, src.localCol + 1, sBand.laneTop, sBand.laneBottom, 0.28);
+            sourceTrunkX.set(src.id, txBundle);
+            junctionDots.push({ x: txBundle, y: sy, role: pickDominantRole(outList) });
+          }
+          bundledStemKey = `src:${src.id}`;
+          sourceTrunkCoord = sourceTrunkX.get(src.id);
+        }
+
+        if (sb === tb) {
+          // Intra-band forward edge
+          const bandNodes = layoutNodes.filter(n => n.bandIndex === sb);
+          if (tgt.stage === src.stage + 1) {
+            if (collector) {
+              const railX = collector.railCoord;
+              points = [
+                { x: sx, y: sy },
+                { x: railX, y: sy },
+                { x: railX, y: ty },
+                { x: tx, y: ty }
+              ];
+              approachPoints = simplifyPolyline([{ x: sx, y: sy }, { x: railX, y: sy }]);
+              collectorGroupKey = collector.key;
+              collector.entries.push({ edgeId: e.id, coord: sy, prevCoord: approachPoints[approachPoints.length - 2].x });
+            } else if (Math.abs(sy - ty) <= 1 && !useSourceBundle) {
+              points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+            } else {
+              const trackX = useSourceBundle ? sourceTrunkX.get(src.id) : allocateBandChuteX(sb, src.localCol + 1, sy, ty, 0.5);
+              points = [
+                { x: sx, y: sy },
+                { x: trackX, y: sy },
+                { x: trackX, y: ty },
+                { x: tx, y: ty }
+              ];
+            }
+          } else {
+            // Multi-stage intra-band edge
+            if (collector) {
+              const railX = collector.railCoord;
+              if (Math.abs(sy - ty) <= 1 && isHorizontalClear(sy, sx, railX, bandNodes, exclude)) {
+                points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+                approachPoints = simplifyPolyline([{ x: sx, y: sy }, { x: railX, y: sy }]);
+                collectorGroupKey = collector.key;
+                collector.entries.push({ edgeId: e.id, coord: sy, prevCoord: approachPoints[approachPoints.length - 2].x });
+              } else {
+                const srcCorrX = useSourceBundle ? sourceTrunkX.get(src.id) : allocateBandChuteX(sb, src.localCol + 1, sy, ty, 0.34);
+                const gutterY = allocateBandGutterY(sb, srcCorrX, railX, (sy + ty) / 2, exclude);
+                points = [
+                  { x: sx, y: sy },
+                  { x: srcCorrX, y: sy },
+                  { x: srcCorrX, y: gutterY },
+                  { x: railX, y: gutterY },
+                  { x: railX, y: ty },
+                  { x: tx, y: ty }
+                ];
+                approachPoints = simplifyPolyline([
+                  { x: sx, y: sy },
+                  { x: srcCorrX, y: sy },
+                  { x: srcCorrX, y: gutterY },
+                  { x: railX, y: gutterY }
+                ]);
+                collectorGroupKey = collector.key;
+                collector.entries.push({ edgeId: e.id, coord: gutterY, prevCoord: approachPoints[approachPoints.length - 2].x });
+              }
+            } else if (Math.abs(sy - ty) <= 1 && isHorizontalClear(sy, sx, tx, bandNodes, exclude)) {
+              points = [{ x: sx, y: sy }, { x: tx, y: ty }];
+            } else {
+              const srcCorrX = useSourceBundle ? sourceTrunkX.get(src.id) : allocateBandChuteX(sb, src.localCol + 1, sy, ty, 0.36);
+              const tgtCorrX = allocateBandChuteX(tb, tgt.localCol, sy, ty, 0.64);
+              const gutterY = allocateBandGutterY(sb, srcCorrX, tgtCorrX, (sy + ty) / 2, exclude);
+              points = [
+                { x: sx, y: sy },
+                { x: srcCorrX, y: sy },
+                { x: srcCorrX, y: gutterY },
+                { x: tgtCorrX, y: gutterY },
+                { x: tgtCorrX, y: ty },
+                { x: tx, y: ty }
+              ];
+            }
+          }
+        } else {
+          // Cross-band forward transition (adjacent wrap tb === sb + 1 OR multi-band skip tb > sb + 1)
+          const sBand = layoutBands[sb];
+          const tBand = layoutBands[tb];
+          const srcExitX = useSourceBundle
+            ? sourceTrunkX.get(src.id)
+            : allocateBandChuteX(sb, src.localCol + 1, sy, sBand.laneBottom, 0.45);
+
+          // Determine target drop X and entry Y inside target band's incoming chute
+          let dropX;
+          let entryY;
+          if (collector) {
+            const maxDropX = collector.railCoord - 12;
+            dropX = allocateBandChuteX(tb, tgt.localCol, tBand.laneTop, ty, 0.28, maxDropX);
+            if (dropX > maxDropX) dropX = Math.max(tBand.chuteBounds[tgt.localCol].left, maxDropX);
+            const cIdx = collector.crossEntryIdx++;
+            // Enter collector cleanly from the top portion of target's band (or target.cy if target is top-aligned)
+            const topCandidate = Math.round(tBand.laneTop + 12 + cIdx * 13);
+            entryY = Math.min(ty, Math.max(tBand.laneTop + 10, topCandidate));
+          } else {
+            dropX = allocateBandChuteX(tb, tgt.localCol, tBand.laneTop, ty, 0.50);
+            entryY = ty;
+          }
+
+          if (tb === sb + 1) {
+            // Signature S-Wrap through inter-band corridor sb + 1
+            const wrapY = allocateInterBandY(sb + 1, srcExitX, dropX, 0.50);
+            if (collector) {
+              const railX = collector.railCoord;
+              points = [
+                { x: sx, y: sy },
+                { x: srcExitX, y: sy },
+                { x: srcExitX, y: wrapY },
+                { x: dropX, y: wrapY },
+                { x: dropX, y: entryY },
+                { x: railX, y: entryY },
+                { x: railX, y: ty },
+                { x: tx, y: ty }
+              ];
+              approachPoints = simplifyPolyline([
+                { x: sx, y: sy },
+                { x: srcExitX, y: sy },
+                { x: srcExitX, y: wrapY },
+                { x: dropX, y: wrapY },
+                { x: dropX, y: entryY },
+                { x: railX, y: entryY }
+              ]);
+              collectorGroupKey = collector.key;
+              collector.entries.push({ edgeId: e.id, coord: entryY, prevCoord: approachPoints[approachPoints.length - 2].x });
+            } else {
+              points = [
+                { x: sx, y: sy },
+                { x: srcExitX, y: sy },
+                { x: srcExitX, y: wrapY },
+                { x: dropX, y: wrapY },
+                { x: dropX, y: ty },
+                { x: tx, y: ty }
+              ];
+            }
+          } else {
+            // Multi-band skip (tb > sb + 1): exit -> inter-band corridor -> right perimeter highway -> target top inter-band corridor -> chute
+            const hwX = Math.round(rightHighwayBase + rightSkipIdx++ * 22);
+            const wrapY1 = allocateInterBandY(sb + 1, srcExitX, hwX, 0.55);
+            const wrapY2 = allocateInterBandY(tb, dropX, hwX, 0.45);
+            if (collector) {
+              const railX = collector.railCoord;
+              points = [
+                { x: sx, y: sy },
+                { x: srcExitX, y: sy },
+                { x: srcExitX, y: wrapY1 },
+                { x: hwX, y: wrapY1 },
+                { x: hwX, y: wrapY2 },
+                { x: dropX, y: wrapY2 },
+                { x: dropX, y: entryY },
+                { x: railX, y: entryY },
+                { x: railX, y: ty },
+                { x: tx, y: ty }
+              ];
+              approachPoints = simplifyPolyline([
+                { x: sx, y: sy },
+                { x: srcExitX, y: sy },
+                { x: srcExitX, y: wrapY1 },
+                { x: hwX, y: wrapY1 },
+                { x: hwX, y: wrapY2 },
+                { x: dropX, y: wrapY2 },
+                { x: dropX, y: entryY },
+                { x: railX, y: entryY }
+              ]);
+              collectorGroupKey = collector.key;
+              collector.entries.push({ edgeId: e.id, coord: entryY, prevCoord: approachPoints[approachPoints.length - 2].x });
+            } else {
+              points = [
+                { x: sx, y: sy },
+                { x: srcExitX, y: sy },
+                { x: srcExitX, y: wrapY1 },
+                { x: hwX, y: wrapY1 },
+                { x: hwX, y: wrapY2 },
+                { x: dropX, y: wrapY2 },
+                { x: dropX, y: ty },
+                { x: tx, y: ty }
+              ];
+            }
+          }
+        }
+      }
+
+      const simplifiedPts = simplifyPolyline(points);
+      routedEdges.push({
+        ...e,
+        feedback,
+        bundledStemKey,
+        sourceTrunkCoord,
+        collectorGroupKey,
+        points: simplifiedPts,
+        approachPoints: approachPoints || simplifiedPts
+      });
+    }
   } else {
     // RIGHT (horizontal) layered / swimlane layout
     const stageWidths = Array.from({ length: stageCount }, () => 140);
@@ -1313,7 +2144,8 @@ export function compileFlowchart(ir, options = {}) {
         corridorEdgeCount[sr]++;
         if (e.label) {
           const lw = estimateTextWidth(e.label, 10.5) + (compact ? 24 : 34);
-          colGaps[sr] = Math.max(colGaps[sr], lw);
+          const needed = collectorStages.has(sr) ? Math.ceil(lw / 0.68) + 12 : lw;
+          colGaps[sr] = Math.max(colGaps[sr], needed);
         }
       }
     }
@@ -1936,10 +2768,18 @@ export function compileFlowchart(ir, options = {}) {
   let maxYBound = diagramBottom;
   let maxXBound = contentRight + 18;
   for (const l of layoutLanes) {
-    minXBound = Math.min(minXBound, l.x);
-    minYBound = Math.min(minYBound, l.y);
-    maxXBound = Math.max(maxXBound, l.x + l.w);
-    maxYBound = Math.max(maxYBound, l.y + l.h);
+    if (l.w > 0 && l.h > 0) {
+      minXBound = Math.min(minXBound, l.x);
+      minYBound = Math.min(minYBound, l.y);
+      maxXBound = Math.max(maxXBound, l.x + l.w);
+      maxYBound = Math.max(maxYBound, l.y + l.h);
+    }
+  }
+  for (const b of layoutBands) {
+    minXBound = Math.min(minXBound, b.x);
+    minYBound = Math.min(minYBound, b.y);
+    maxXBound = Math.max(maxXBound, b.x + b.w);
+    maxYBound = Math.max(maxYBound, b.laneBottom);
   }
   for (const z of layoutZones) {
     minXBound = Math.min(minXBound, z.x - 14);
@@ -1969,6 +2809,13 @@ export function compileFlowchart(ir, options = {}) {
   if (shiftX > 0 || shiftY > 0) {
     for (const n of layoutNodes) { n.x += shiftX; n.cx += shiftX; n.y += shiftY; n.cy += shiftY; }
     for (const l of layoutLanes) { l.x += shiftX; l.y += shiftY; }
+    for (const b of layoutBands) {
+      b.x += shiftX;
+      b.y += shiftY;
+      b.laneTop += shiftY;
+      b.laneBottom += shiftY;
+      for (const bl of b.lanes) { bl.x += shiftX; bl.y += shiftY; }
+    }
     for (const z of layoutZones) { z.x += shiftX; z.y += shiftY; }
     for (const d of junctionDots) { d.x += shiftX; d.y += shiftY; }
     for (const c of crossings) { c.x += shiftX; c.y += shiftY; }
@@ -2011,7 +2858,13 @@ export function compileFlowchart(ir, options = {}) {
   const canvasHeight = Math.max(380, Math.ceil(maxYBound + footerH + pad));
 
   // Stretch swimlanes cleanly to outer diagram edge
-  if (laneOrientation === 'horizontal') {
+  if (layoutBands.length > 0) {
+    const rightLimit = canvasWidth - pad;
+    for (const b of layoutBands) {
+      b.w = Math.max(b.w, rightLimit - b.x - (rightLimit - (b.x + b.w) > 36 ? 28 : 0));
+      for (const bl of b.lanes) bl.w = b.w;
+    }
+  } else if (laneOrientation === 'horizontal') {
     for (const l of layoutLanes) l.w = canvasWidth - pad * 2;
   } else {
     const laneBottom = canvasHeight - footerH - pad;
@@ -2025,6 +2878,7 @@ export function compileFlowchart(ir, options = {}) {
     phases: Array.isArray(ir.phases) ? ir.phases : [],
     canvas: { width: canvasWidth, height: canvasHeight, pad, headerH, footerH, direction },
     lanes: layoutLanes,
+    bands: layoutBands,
     zones: layoutZones,
     nodes: layoutNodes,
     edges: routedEdges,
@@ -2129,11 +2983,23 @@ export function auditFlowchart(compiled) {
   const nodeMaxX = Math.max(...nodes.map(n => n.x + n.w));
   const nodeMinY = Math.min(...nodes.map(n => n.y));
   const nodeMaxY = Math.max(...nodes.map(n => n.y + n.h));
-  const perimeterReturnCompliant = returnEdges.every(e =>
-    direction === 'DOWN'
-      ? e.points.some(p => p.x <= nodeMinX - 12 || p.x >= nodeMaxX + 12)
-      : e.points.some(p => p.y <= nodeMinY - 12 || p.y >= nodeMaxY + 12)
-  );
+  const perimeterReturnCompliant = returnEdges.every(e => {
+    if (direction === 'DOWN') {
+      return e.points.some(p => p.x <= nodeMinX - 12 || p.x >= nodeMaxX + 12);
+    }
+    if (direction === 'RIGHT-WRAP') {
+      const sNode = nodeById.get(e.source);
+      const tNode = nodeById.get(e.target);
+      if (sNode && tNode && sNode.bandIndex !== tNode.bandIndex) {
+        return e.points.some(p => p.x <= nodeMinX - 12 || p.x >= nodeMaxX + 12);
+      }
+      const bandNodes = nodes.filter(n => n.bandIndex === (sNode?.bandIndex ?? 0));
+      const bMinY = Math.min(...bandNodes.map(n => n.y));
+      const bMaxY = Math.max(...bandNodes.map(n => n.y + n.h));
+      return e.points.some(p => p.y <= bMinY - 10 || p.y >= bMaxY + 10);
+    }
+    return e.points.some(p => p.y <= nodeMinY - 12 || p.y >= nodeMaxY + 12);
+  });
 
   const hardFailures = [];
   if (nodeOverlaps.length) hardFailures.push(`node-overlaps:${nodeOverlaps.length}`);
@@ -2217,6 +3083,7 @@ export function auditFlowchart(compiled) {
       distinctNodeTypes,
       distinctEdgeRoles,
       perimeterReturnCompliant,
+      bandCount: (compiled.bands || []).length,
       mergedFanOutCount: new Set(edges.filter(e => e.bundledStemKey).map(e => e.bundledStemKey)).size,
       mergedCollectorCount: (compiled.collectors || []).length
     },
@@ -2692,7 +3559,7 @@ function renderNodeSvg(n, theme, uid, grammar) {
 }
 
 export function renderFlowchartSvg(compiled) {
-  const { meta, theme: t, canvas, lanes, zones, nodes, edges, collectors = [], junctionDots, jumpsByEdgeSeg } = compiled;
+  const { meta, theme: t, canvas, lanes, bands = [], zones, nodes, edges, collectors = [], junctionDots, jumpsByEdgeSeg } = compiled;
   const g = compiled.grammar || resolveVisualGrammar(t, meta.connector);
   const uid = `fc-${(meta.id || 'g').replace(/[^a-z0-9]/gi, '').slice(0, 10)}-${t.id.replace(/[^a-z0-9]/gi, '').slice(0, 8)}`;
   const svg = [];
@@ -2752,34 +3619,33 @@ export function renderFlowchartSvg(compiled) {
   }
 
   // Swimlanes — 5 Distinct Spatial Architectures (hairline / track / blueprint / channel / organic)
-  if (lanes.length > 0) {
+  const laneStroke = t.lane.divider;
+  const primaryAccent = t.edge.roles.primary.stroke;
+  const renderLaneStrip = (laneList) => {
+    if (!laneList || laneList.length === 0) return;
+    const isVert = laneList[0].orientation === 'vertical';
     svg.push(`<g class="fc-lanes fc-lane-${escXml(g.laneStyle)}">`);
-    const isVert = lanes[0].orientation === 'vertical';
-    const laneStroke = t.lane.divider;
-    const primaryAccent = t.edge.roles.primary.stroke;
-
-    for (const l of lanes) {
-      const bg = l.index % 2 === 0 ? t.lane.evenBg : t.lane.oddBg;
+    for (let pos = 0; pos < laneList.length; pos++) {
+      const l = laneList[pos];
+      const bg = pos % 2 === 0 ? t.lane.evenBg : t.lane.oddBg;
       svg.push(`<g data-lane-id="${escXml(l.id)}">`);
 
       if (g.laneStyle === 'hairline') {
-        // Editorial open columns: NO gray spreadsheet stripes, pure paper + crisp hairlines + ink-ruled title
         if (isVert) {
           const hh = l.headerH || 52;
-          if (l.index > 0) {
+          if (pos > 0) {
             svg.push(`<line x1="${l.x}" y1="${l.y + 8}" x2="${l.x}" y2="${l.y + l.h}" stroke="${laneStroke}" stroke-width="0.9" stroke-dasharray="2 3" opacity="0.85"/>`);
           }
           svg.push(`<line x1="${l.x + 12}" y1="${l.y + hh - 2}" x2="${l.x + l.w - 12}" y2="${l.y + hh - 2}" stroke="${t.text.primary}" stroke-width="1.6"/>`);
           svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 19}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="9.8" font-weight="700" letter-spacing="0.1em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
           svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 39}" text-anchor="middle" font-family="${svgFont(t.fonts.display)}" font-size="14.5" font-weight="700" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
         } else {
-          if (l.index > 0) svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${laneStroke}" stroke-width="0.9" stroke-dasharray="2 3"/>`);
+          if (pos > 0) svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${laneStroke}" stroke-width="0.9" stroke-dasharray="2 3"/>`);
           svg.push(`<line x1="${l.x + t.lane.headerWidth}" y1="${l.y + 10}" x2="${l.x + t.lane.headerWidth}" y2="${l.y + l.h - 10}" stroke="${t.text.primary}" stroke-width="1.5"/>`);
           svg.push(`<text x="${l.x + 12}" y="${l.y + l.h / 2 - 5}" font-family="${svgFont(t.fonts.mono)}" font-size="9.8" font-weight="700" letter-spacing="0.09em" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
           svg.push(`<text x="${l.x + 12}" y="${l.y + l.h / 2 + 14}" font-family="${svgFont(t.fonts.display)}" font-size="14" font-weight="700" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
         }
       } else if (g.laneStyle === 'track') {
-        // Transit diagram: NO spreadsheet boxes — pill line badges + subtle dashed center alignment guide rail!
         if (isVert) {
           const hh = l.headerH || 52;
           const cx = Math.round(l.x + l.w / 2);
@@ -2798,7 +3664,6 @@ export function renderFlowchartSvg(compiled) {
           svg.push(`<text x="${l.x + 30}" y="${cy + 4.5}" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="700" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
         }
       } else if (g.laneStyle === 'channel') {
-        // Instrument / Dark Telemetry Channel Rack: recessed bands + LED channel indicator bezel
         svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${bg}"/>`);
         if (isVert) {
           const hh = l.headerH || 52;
@@ -2815,22 +3680,20 @@ export function renderFlowchartSvg(compiled) {
           svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 + 14}" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
         }
       } else if (g.laneStyle === 'organic') {
-        // Sketchbook / Data Humanism: soft translucent lane tint + stitched dashed dividers + tab headers
         svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${bg}" opacity="0.72"/>`);
         if (isVert) {
           const hh = l.headerH || 52;
-          if (l.index > 0) svg.push(`<line x1="${l.x}" y1="${l.y + 8}" x2="${l.x}" y2="${l.y + l.h}" stroke="${laneStroke}" stroke-width="1" stroke-dasharray="5 5"/>`);
+          if (pos > 0) svg.push(`<line x1="${l.x}" y1="${l.y + 8}" x2="${l.x}" y2="${l.y + l.h}" stroke="${laneStroke}" stroke-width="1" stroke-dasharray="5 5"/>`);
           svg.push(`<rect x="${l.x + 10}" y="${l.y + 8}" width="${l.w - 20}" height="${hh - 14}" rx="10" fill="${t.node.fill}" stroke="${laneStroke}" stroke-width="1"/>`);
           svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 22}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="650" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
           svg.push(`<text x="${l.x + l.w / 2}" y="${l.y + 39}" text-anchor="middle" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
         } else {
-          if (l.index > 0) svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${laneStroke}" stroke-width="1" stroke-dasharray="5 5"/>`);
+          if (pos > 0) svg.push(`<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.w}" y2="${l.y}" stroke="${laneStroke}" stroke-width="1" stroke-dasharray="5 5"/>`);
           svg.push(`<rect x="${l.x + 6}" y="${l.y + 8}" width="${t.lane.headerWidth - 12}" height="${l.h - 16}" rx="10" fill="${t.node.fill}" stroke="${laneStroke}" stroke-width="1"/>`);
           svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 - 4}" font-family="${svgFont(t.fonts.mono)}" font-size="9.5" font-weight="650" fill="${t.lane.codeColor}">${escXml(l.code)}</text>`);
           svg.push(`<text x="${l.x + 14}" y="${l.y + l.h / 2 + 13}" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="650" fill="${t.lane.labelColor}">${escXml(l.label)}</text>`);
         }
       } else {
-        // Blueprint CAD Grid: crisp drafting bands + tick-marked specification header
         svg.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${bg}"/>`);
         if (isVert) {
           const hh = l.headerH || 52;
@@ -2852,17 +3715,52 @@ export function renderFlowchartSvg(compiled) {
       svg.push('</g>');
     }
 
-    const last = lanes[lanes.length - 1];
+    const last = laneList[laneList.length - 1];
     if (g.laneStyle === 'blueprint' || g.laneStyle === 'channel') {
       if (isVert) {
         svg.push(`<line x1="${last.x + last.w}" y1="${last.y}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${laneStroke}" stroke-width="1"/>`);
-        svg.push(`<line x1="${lanes[0].x}" y1="${last.y + last.h}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${laneStroke}" stroke-width="1"/>`);
+        svg.push(`<line x1="${laneList[0].x}" y1="${last.y + last.h}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${laneStroke}" stroke-width="1"/>`);
       } else {
         svg.push(`<line x1="${last.x}" y1="${last.y + last.h}" x2="${last.x + last.w}" y2="${last.y + last.h}" stroke="${laneStroke}" stroke-width="1"/>`);
       }
     }
     svg.push('</g>');
+  };
 
+  if (bands.length > 0) {
+    // Multi-Act / Wrapped Horizontal Swimlanes: render each Act header bar + its active horizontal lanes
+    svg.push('<g class="fc-bands">');
+    for (const b of bands) {
+      svg.push(`<g class="fc-band" data-band-index="${b.index}">`);
+      const bh = b.headerH || 30;
+      const pillW = Math.max(58, estimateTextWidth(b.code, 10) + 18);
+      if (g.laneStyle === 'blueprint' || g.laneStyle === 'channel') {
+        svg.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${bh}" fill="${t.lane.headerBg}" stroke="${laneStroke}" stroke-width="1"/>`);
+        svg.push(`<rect x="${b.x}" y="${b.y}" width="4" height="${bh}" fill="${primaryAccent}"/>`);
+        svg.push(`<text x="${b.x + 14}" y="${b.y + 19}" font-family="${svgFont(t.fonts.mono)}" font-size="10.5" font-weight="750" letter-spacing="0.09em" fill="${primaryAccent}">${escXml(b.code)}</text>`);
+        svg.push(`<text x="${b.x + 14 + pillW}" y="${b.y + 19.5}" font-family="${svgFont(t.fonts.sans)}" font-size="12.5" font-weight="700" fill="${t.text.primary}">${escXml(b.label)}</text>`);
+        svg.push(`<text x="${b.x + b.w - 12}" y="${b.y + 19}" text-anchor="end" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="600" fill="${t.text.muted}">${escXml(b.stageRange)} · ${b.nodeCount} NODES</text>`);
+        svg.push(`<rect x="${b.x}" y="${b.laneTop}" width="${b.w}" height="${b.laneBottom - b.laneTop}" fill="none" stroke="${laneStroke}" stroke-width="0.9"/>`);
+      } else if (g.laneStyle === 'track') {
+        svg.push(`<line x1="${b.x}" y1="${b.y + bh - 4}" x2="${b.x + b.w}" y2="${b.y + bh - 4}" stroke="${laneStroke}" stroke-width="1"/>`);
+        svg.push(`<rect x="${b.x}" y="${b.y + 3}" width="${pillW}" height="20" rx="10" fill="${primaryAccent}"/>`);
+        svg.push(`<text x="${b.x + pillW / 2}" y="${b.y + 16.5}" text-anchor="middle" font-family="${svgFont(t.fonts.mono)}" font-size="9.8" font-weight="750" letter-spacing="0.07em" fill="${t.node.startText || '#FFFFFF'}">${escXml(b.code)}</text>`);
+        svg.push(`<text x="${b.x + pillW + 10}" y="${b.y + 17.5}" font-family="${svgFont(t.fonts.sans)}" font-size="13" font-weight="700" fill="${t.text.primary}">${escXml(b.label)}</text>`);
+        svg.push(`<text x="${b.x + b.w - 4}" y="${b.y + 17}" text-anchor="end" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="650" fill="${t.text.muted}">${escXml(b.stageRange)} · ${b.nodeCount} NODES</text>`);
+      } else {
+        // Editorial / Organic band rule
+        svg.push(`<line x1="${b.x}" y1="${b.y + bh - 3}" x2="${b.x + b.w}" y2="${b.y + bh - 3}" stroke="${t.text.primary}" stroke-width="1.4"/>`);
+        svg.push(`<text x="${b.x + 2}" y="${b.y + 19}" font-family="${svgFont(t.fonts.mono)}" font-size="10.2" font-weight="750" letter-spacing="0.1em" fill="${primaryAccent}">${escXml(b.code)}</text>`);
+        svg.push(`<text x="${b.x + 12 + pillW}" y="${b.y + 19.5}" font-family="${svgFont(t.fonts.display)}" font-size="13.5" font-weight="700" fill="${t.text.primary}">${escXml(b.label)}</text>`);
+        svg.push(`<text x="${b.x + b.w - 2}" y="${b.y + 19}" text-anchor="end" font-family="${svgFont(t.fonts.mono)}" font-size="10" font-weight="600" fill="${t.text.muted}">${escXml(b.stageRange)} · ${b.nodeCount} NODES</text>`);
+      }
+      renderLaneStrip(b.lanes);
+      svg.push('</g>');
+    }
+    svg.push('</g>');
+  } else if (lanes.length > 0) {
+    renderLaneStrip(lanes);
+    const isVert = lanes[0].orientation === 'vertical';
     // Subtle CAD / Channel stage ruler index ticks on outer left edge in DOWN mode
     if (isVert && (g.laneStyle === 'blueprint' || g.laneStyle === 'channel')) {
       const stageCenters = new Map();
@@ -2883,8 +3781,8 @@ export function renderFlowchartSvg(compiled) {
     }
   }
 
-  // Optional Macro Phase Brackets (ir.phases: [{ label, fromStage, toStage }])
-  if (Array.isArray(compiled.phases) && compiled.phases.length > 0 && nodes.length > 0) {
+  // Optional Macro Phase Brackets (ir.phases: [{ label, fromStage, toStage }]) — skipped in RIGHT-WRAP since each Act bar displays them
+  if (bands.length === 0 && Array.isArray(compiled.phases) && compiled.phases.length > 0 && nodes.length > 0) {
     svg.push('<g class="fc-phases">');
     const isDown = canvas.direction === 'DOWN';
     for (const ph of compiled.phases) {

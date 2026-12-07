@@ -1839,7 +1839,15 @@ function renderNodeSvg(n, theme, uid) {
     fill = t.node.startFill; stroke = t.node.startStroke; titleColor = t.node.startText; subColor = t.node.startText;
     rx = Math.min(22, n.h / 2);
   } else if (type === 'end') {
-    fill = t.node.endFill; stroke = t.node.endStroke; titleColor = t.node.endText; subColor = t.node.endText;
+    if (n.status === 'alert') {
+      const isDarkTheme = t.mode === 'dark' || t.id === 'linear-obsidian' || t.id === 'feltron-nocturne';
+      fill = st.dot;
+      stroke = st.dot;
+      titleColor = isDarkTheme ? t.canvas.bg : '#FFFFFF';
+      subColor = titleColor;
+    } else {
+      fill = t.node.endFill; stroke = t.node.endStroke; titleColor = t.node.endText; subColor = t.node.endText;
+    }
     rx = Math.min(22, n.h / 2);
     strokeW = Math.max(strokeW, 1.5);
   } else if (type === 'decision' || type === 'gateway') {

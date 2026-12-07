@@ -6,24 +6,30 @@ Use this playbook whenever creating **flowcharts, swimlane governance processes,
 
 Separate **topology semantics** from **visual rendering**:
 1. Define clean `ProcessIR` JSON: `lanes` (only when role/department ownership matters), `zones` (for logical/system boundaries), `nodes` (`start` / `end` / `step` / `decision` / `gateway` / `milestone` / `metric`), and `edges` (`primary` / `handoff` / `branch` / `return` / `async`). Differentiate repeated node titles (avoid identical labels across lanes) and keep optional domain callouts in `meta.kpis` / `meta.rules`.
+   - **Modeling Discipline (Concise Graph)**: Target **14–28 nodes** for typical business SOPs. Merge an action and its immediate binary outcome into one crisp `decision` node (e.g. `校验预算是否充足` instead of two serial boxes `校验预算` → `预算是否充足`), omit hollow pass-through relay nodes (`移交 XX 受理`), assign every gate to the role that actually executes it, mark rejection/timeout end pills with `type: "end", status: "alert"`, and reserve `gateway` strictly for true branching gates (not pass-through actions).
 2. Explicitly mark every rejection, retry, or escalation loop with `"role": "return"` so the router elevates it onto a **perimeter highway** instead of piercing the core flow.
 3. Choose the right **layout direction** (`meta.direction` or `--direction <right|down|auto>`):
    - Use **`RIGHT`** for compact flows (`<= 8` serial stages, `width <= 2200px`, `aspectRatio <= 3.0`).
    - Use **`DOWN`** (vertical swimlanes, top-to-bottom stages) or **`AUTO`** whenever a cross-functional flow has **`>= 9` stages** (or `>= 7` stages with `>= 4` lanes). Never ship a 3500–4500px ultra-wide horizontal ribbon that shrinks labels below 9px at desktop fit-width!
 4. Compile via the deterministic engine (`visual-intelligence/flowchart-compiler.mjs` or `node scripts/check-flowchart.mjs`):
-   - Standalone interactive HTML page (recommended for process maps — single-source-of-truth KPIs, theme-synced legend, role filtering, path inspector, and native mobile Step-Flow view):
-     `node scripts/check-flowchart.mjs <ir.json> --theme <id> --direction auto --html <out.html>`
+   - Standalone interactive HTML page (recommended — authentic per-world materiality, 4 distinct layout spines via `--layout`, single-source-of-truth KPIs & legend, role filtering, path inspector, and native mobile Step-Flow view):
+     `node scripts/check-flowchart.mjs <ir.json> --theme <id> --direction auto --layout auto --html <out.html>`
    - Embedding inside a larger multi-section report (prevents duplicate header/legend):
      `node scripts/check-flowchart.mjs <ir.json> --theme <id> --direction auto --embed --svg <out.svg>`
 
-## 2. Select One Intentional Visual Lineage (Unified with 10 Iconic Visual Worlds)
+## 2. Select One Intentional Visual Lineage + Distinct Layout Spine (Avoid Cookie-Cutter Blue-Gray)
 
-`check-flowchart.mjs` and `buildFlowchartThemesFromWorlds()` natively accept **any of the 10 unified Iconic Visual Worlds** from `visual-intelligence/report-themes.json` (`nature-plate`, `ft-editorial`, `tufte-unigrid`, `feltron-nocturne`, `imhof-atlas`, `pandemic-ledger`, `scmp-cutaway`, `data-humanism`, `beck-transit`, `braun-instrument`) so flowcharts share the exact canvas, typography, surface pattern, and semantic palette of the surrounding report and charts — as well as the 5 standalone legacy flowchart themes in `visual-intelligence/flowchart-themes.json`:
-- **`editorial-print`** — Warm archival paper (`#F6F2EA`), serif headlines, top ink rules, single vermilion focal accent. Best for executive briefings and strategic/narrative stages.
-- **`linear-obsidian`** — Quiet obsidian dark (`#0B0E14`), 1px hairline surfaces, subtle dot matrix, luminous focal path. Best for AI agent pipelines, event-driven & platform architectures.
-- **`vercel-alabaster`** — Pure crisp light (`#FAFAFB`), monochrome precision, inverted ink milestones. Best for product mechanics and modern technical docs.
-- **`swiss-blueprint`** — Cold drafting sheet, sharp 2px corners, 3.5px structural left bars, engineering grid. Best for compliance SOPs, cross-functional governance, compiler pipelines.
-- **`vignelli-transit`** — Bold continuous trunk rail (`3.8px`), station rings & transfer pills. Best for time-critical operations, service journeys, and bottleneck tracking.
+Do **not** default every flowchart to light gray + corporate blue! Match the domain's temperament to one of the **10 unified Iconic Visual Worlds** (`report-themes.json`) or 5 legacy themes AND pair it with a fitting **Layout Spine** (`--layout auto` picks the native spine per theme, or override explicitly):
+
+| Domain Temperament | Recommended Visual World | Native Layout Spine (`--layout`) | Visual Signature |
+| --- | --- | --- | --- |
+| Executive / Finance / Strategy | **`ft-editorial`** or **`editorial-print`** | **`editorial-scroll`** | FT salmon `#FFF1E5` / archival paper, double ink rules, serif headline, plate framing |
+| Compliance / Procurement / Governance SOP | **`swiss-blueprint`** or **`tufte-unigrid`** | **`dossier-grid`** | Cold blueprint grid `#E1E9F2`, razor-sharp `0px` engineering title block & spec table |
+| AI Agent / Event Pipeline / Platform Arch | **`feltron-nocturne`** or **`linear-obsidian`** | **`cockpit-stage`** | Dark obsidian `#0D0F12`, signal orange `#FF5A1F` / ice blue, compact top telemetry + right inspector |
+| Operations / Supply Chain / Hardware SLA | **`braun-instrument`** or **`beck-transit`** | **`sidebar-inspector`** | Warm Braun stone `#ECEAE4` + signal orange (or transit rail), sticky left inspector + full-height stage |
+| Risk / Incident / Policy Audit | **`pandemic-ledger`** or **`imhof-atlas`** | **`editorial-scroll`** | Bold crimson `#C42026` ledger bar or alpine parchment `#F4EFE4` cartographic frame |
+
+Legacy standalone IDs remain supported (`editorial-print`, `linear-obsidian`, `vercel-alabaster`, `swiss-blueprint`, `vignelli-transit`).
 
 ## 3. Anti-Flowchart-Slop Hard Rules
 

@@ -172,4 +172,37 @@ for (const m of jumpCheckRes.svg.matchAll(/d="([^"]+)"/g)) {
   }
 }
 
-console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + DOWN/AUTO/embed/shell/XML-safety + edge cases).`);
+// 10. Distinct per-world materiality + all 4 layout spines + alert-end differentiation
+const alertEndIR = {
+  meta: { id: 'alert-end-test', title: 'Alert End Test', direction: 'DOWN' },
+  lanes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }],
+  nodes: [
+    { id: 's', type: 'start', lane: 'a', stage: 0, label: '开始' },
+    { id: 'd', type: 'decision', lane: 'b', stage: 1, label: '是否合规' },
+    { id: 'ok', type: 'end', lane: 'b', stage: 2, label: '通过闭环', status: 'done' },
+    { id: 'bad', type: 'end', lane: 'a', stage: 2, label: '驳回终止', status: 'alert' }
+  ],
+  edges: [
+    { id: 'e1', source: 's', target: 'd', role: 'primary' },
+    { id: 'e2', source: 'd', target: 'ok', role: 'primary', label: '通过' },
+    { id: 'e3', source: 'd', target: 'bad', role: 'branch', label: '驳回' }
+  ]
+};
+const alertCompiled = compileFlowchart(alertEndIR, { theme: 'swiss-blueprint', themes: unifiedThemes });
+assert.ok(alertCompiled.svg.includes('data-node-id="bad"') && alertCompiled.svg.includes('fill="#D12C2C"'), 'alert end node must use alert red fill rather than positive/navy endFill');
+
+const spineChecks = [
+  { theme: 'ft-editorial', expectedLayout: 'editorial-scroll', expectedBg: '#F5E1CE', marker: 'editorial-masthead' },
+  { theme: 'feltron-nocturne', expectedLayout: 'cockpit-stage', expectedBg: '#07090C', marker: 'cockpit-workspace' },
+  { theme: 'braun-instrument', expectedLayout: 'sidebar-inspector', expectedBg: '#DFDDD5', marker: 'split-layout' },
+  { theme: 'swiss-blueprint', expectedLayout: 'dossier-grid', expectedBg: '#E1E9F2', marker: 'dossier-head' }
+];
+for (const sc of spineChecks) {
+  const pageHtml = renderFlowchartHtml(alertEndIR, { theme: sc.theme, themes: unifiedThemes, layout: 'auto' });
+  assert.ok(pageHtml.includes(`data-layout="${sc.expectedLayout}"`), `${sc.theme} should default to layout ${sc.expectedLayout}`);
+  assert.ok(pageHtml.includes(`--page: ${sc.expectedBg}`), `${sc.theme} should use authentic world pageBg ${sc.expectedBg}`);
+  assert.ok(pageHtml.includes(sc.marker), `${sc.theme} missing distinct spine container ${sc.marker}`);
+  assert.ok(pageHtml.includes('驳回 / 终止'), `${sc.theme} legend should show alert end swatch when alert end exists`);
+}
+
+console.log(`flowchart-compiler tests passed (${compiledCount} legacy + ${worldIds.length} unified visual-world builds + 4 layout spines + DOWN/AUTO/embed/shell/XML-safety + edge cases).`);

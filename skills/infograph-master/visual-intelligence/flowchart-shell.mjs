@@ -1,9 +1,18 @@
 // Single-source-of-truth interactive HTML shell for compiled ProcessIR flowcharts.
-// Automatically derives KPIs, theme-synced legend (only shapes/roles present in the IR),
-// lane filter chips, upstream/downstream path inspector, zoom/pan/export controls,
+// Delivers authentic per-world materiality across all 10 Iconic Visual Worlds + 5 legacy themes,
+// 4 genuinely distinct layout spines (sidebar-inspector, dossier-grid, cockpit-stage, editorial-scroll),
+// auto-computed KPIs, theme-synced single legend, role filters, path inspector, clean SVG export,
 // and a native mobile Step-Flow view (DP03 compliant). Zero external dependencies.
 
 import { compileFlowchart, escXml } from './flowchart-compiler.mjs';
+
+export const VALID_LAYOUTS = new Set([
+  'auto',
+  'sidebar-inspector',
+  'dossier-grid',
+  'cockpit-stage',
+  'editorial-scroll'
+]);
 
 function escHtml(value) {
   return String(value ?? '')
@@ -17,17 +26,278 @@ function safeJsonForScript(obj) {
   return JSON.stringify(obj).replace(/<\//g, '<\\/');
 }
 
+// Per-world materiality tokens so every visual world keeps its authentic paper/dark/instrument/blueprint DNA
+function getWorldShellDNA(theme) {
+  const id = theme.id;
+  const isDark = theme.mode === 'dark' || id === 'linear-obsidian' || id === 'feltron-nocturne';
+
+  const presets = {
+    'ft-editorial': {
+      defaultLayout: 'editorial-scroll',
+      pageBg: '#F5E1CE',
+      cardBg: '#FFF1E5',
+      surfaceBg: '#FFF8F2',
+      viewportBg: '#F9E8D8',
+      radius: '0px',
+      btnRadius: '2px',
+      shadow: 'none',
+      headerRule: 'double',
+      topStripeColor: '#990F3D',
+      topStripeHeight: '4px',
+      patternCss: 'none',
+      chipRadius: '2px'
+    },
+    'editorial-print': {
+      defaultLayout: 'editorial-scroll',
+      pageBg: '#EDE5D8',
+      cardBg: '#F6F2EA',
+      surfaceBg: '#FFFDF9',
+      viewportBg: '#EFE8DC',
+      radius: '2px',
+      btnRadius: '3px',
+      shadow: 'none',
+      headerRule: 'double',
+      topStripeColor: '#C4452B',
+      topStripeHeight: '3px',
+      patternCss: 'none',
+      chipRadius: '3px'
+    },
+    'imhof-atlas': {
+      defaultLayout: 'editorial-scroll',
+      pageBg: '#E7DFCE',
+      cardBg: '#F4EFE4',
+      surfaceBg: '#FAF6EE',
+      viewportBg: '#EDE6D7',
+      radius: '2px',
+      btnRadius: '3px',
+      shadow: 'none',
+      headerRule: 'double',
+      topStripeColor: '#2B5166',
+      topStripeHeight: '3px',
+      patternCss: 'none',
+      chipRadius: '3px'
+    },
+    'pandemic-ledger': {
+      defaultLayout: 'editorial-scroll',
+      pageBg: '#EBE8E2',
+      cardBg: '#F7F6F3',
+      surfaceBg: '#FFFFFF',
+      viewportBg: '#EFECE6',
+      radius: '0px',
+      btnRadius: '2px',
+      shadow: 'none',
+      headerRule: 'double',
+      topStripeColor: '#C42026',
+      topStripeHeight: '5px',
+      patternCss: 'none',
+      chipRadius: '2px'
+    },
+    'scmp-cutaway': {
+      defaultLayout: 'editorial-scroll',
+      pageBg: '#E8E3D8',
+      cardBg: '#F4F1EA',
+      surfaceBg: '#FAF8F3',
+      viewportBg: '#ECE7DC',
+      radius: '2px',
+      btnRadius: '3px',
+      shadow: 'none',
+      headerRule: 'single',
+      topStripeColor: '#1E4E68',
+      topStripeHeight: '4px',
+      patternCss: 'none',
+      chipRadius: '3px'
+    },
+    'swiss-blueprint': {
+      defaultLayout: 'dossier-grid',
+      pageBg: '#E1E9F2',
+      cardBg: '#F3F5F7',
+      surfaceBg: '#FFFFFF',
+      viewportBg: '#E8EFF6',
+      radius: '0px',
+      btnRadius: '2px',
+      shadow: 'none',
+      headerRule: 'blueprint',
+      topStripeColor: '#1D4E89',
+      topStripeHeight: '4px',
+      patternCss: 'linear-gradient(rgba(29, 78, 137, 0.055) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(29, 78, 137, 0.055) 1px, transparent 1px) 0 0 / 24px 24px',
+      chipRadius: '2px'
+    },
+    'tufte-unigrid': {
+      defaultLayout: 'dossier-grid',
+      pageBg: '#F1EDE3',
+      cardBg: '#FAF8F2',
+      surfaceBg: '#FFFFFF',
+      viewportBg: '#F4F1E8',
+      radius: '0px',
+      btnRadius: '2px',
+      shadow: 'none',
+      headerRule: 'hairline',
+      topStripeColor: '#111111',
+      topStripeHeight: '2px',
+      patternCss: 'none',
+      chipRadius: '2px'
+    },
+    'nature-plate': {
+      defaultLayout: 'dossier-grid',
+      pageBg: '#ECEFF3',
+      cardBg: '#FFFFFF',
+      surfaceBg: '#F7F9FB',
+      viewportBg: '#F2F5F8',
+      radius: '0px',
+      btnRadius: '2px',
+      shadow: 'none',
+      headerRule: 'hairline',
+      topStripeColor: '#0072B2',
+      topStripeHeight: '3px',
+      patternCss: 'none',
+      chipRadius: '2px'
+    },
+    'feltron-nocturne': {
+      defaultLayout: 'cockpit-stage',
+      pageBg: '#07090C',
+      cardBg: '#0D0F12',
+      surfaceBg: '#141820',
+      viewportBg: '#090B0F',
+      radius: '2px',
+      btnRadius: '3px',
+      shadow: '0 20px 50px rgba(0, 0, 0, 0.55)',
+      headerRule: 'cockpit',
+      topStripeColor: '#FF5A1F',
+      topStripeHeight: '3px',
+      patternCss: 'radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 20px 20px',
+      chipRadius: '3px'
+    },
+    'linear-obsidian': {
+      defaultLayout: 'cockpit-stage',
+      pageBg: '#06080D',
+      cardBg: '#0B0E14',
+      surfaceBg: '#131823',
+      viewportBg: '#080B10',
+      radius: '8px',
+      btnRadius: '6px',
+      shadow: '0 22px 54px rgba(0, 0, 0, 0.6)',
+      headerRule: 'cockpit',
+      topStripeColor: '#7DD3FC',
+      topStripeHeight: '2px',
+      patternCss: 'radial-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px) 0 0 / 22px 22px',
+      chipRadius: '999px'
+    },
+    'vercel-alabaster': {
+      defaultLayout: 'cockpit-stage',
+      pageBg: '#F2F3F5',
+      cardBg: '#FAFAFB',
+      surfaceBg: '#FFFFFF',
+      viewportBg: '#F4F5F7',
+      radius: '8px',
+      btnRadius: '6px',
+      shadow: '0 12px 32px rgba(17, 24, 39, 0.05)',
+      headerRule: 'single',
+      topStripeColor: '#111827',
+      topStripeHeight: '2px',
+      patternCss: 'none',
+      chipRadius: '999px'
+    },
+    'braun-instrument': {
+      defaultLayout: 'sidebar-inspector',
+      pageBg: '#DFDDD5',
+      cardBg: '#ECEAE4',
+      surfaceBg: '#F6F5F0',
+      viewportBg: '#E5E3DB',
+      radius: '3px',
+      btnRadius: '3px',
+      shadow: 'none',
+      headerRule: 'instrument',
+      topStripeColor: '#AD340C',
+      topStripeHeight: '4px',
+      patternCss: 'radial-gradient(rgba(26, 26, 24, 0.065) 1px, transparent 1px) 0 0 / 18px 18px',
+      chipRadius: '3px'
+    },
+    'data-humanism': {
+      defaultLayout: 'sidebar-inspector',
+      pageBg: '#F2EBE0',
+      cardBg: '#FBF7F0',
+      surfaceBg: '#FFFDF9',
+      viewportBg: '#F5EFE5',
+      radius: '10px',
+      btnRadius: '8px',
+      shadow: '0 14px 36px rgba(36, 32, 38, 0.06)',
+      headerRule: 'single',
+      topStripeColor: '#5C4B73',
+      topStripeHeight: '4px',
+      patternCss: 'none',
+      chipRadius: '999px'
+    },
+    'beck-transit': {
+      defaultLayout: 'sidebar-inspector',
+      pageBg: '#ECECE8',
+      cardBg: '#FFFFFF',
+      surfaceBg: '#F7F7F5',
+      viewportBg: '#F0F1EE',
+      radius: '10px',
+      btnRadius: '8px',
+      shadow: '0 16px 40px rgba(17, 17, 17, 0.07)',
+      headerRule: 'transit',
+      topStripeColor: '#0046A8',
+      topStripeHeight: '6px',
+      patternCss: 'none',
+      chipRadius: '999px'
+    },
+    'vignelli-transit': {
+      defaultLayout: 'sidebar-inspector',
+      pageBg: '#E9EAE5',
+      cardBg: '#FFFFFF',
+      surfaceBg: '#F4F5F1',
+      viewportBg: '#EEEEE9',
+      radius: '10px',
+      btnRadius: '8px',
+      shadow: '0 16px 40px rgba(20, 26, 24, 0.07)',
+      headerRule: 'transit',
+      topStripeColor: '#0F766E',
+      topStripeHeight: '6px',
+      patternCss: 'none',
+      chipRadius: '999px'
+    }
+  };
+
+  return presets[id] || {
+    defaultLayout: isDark ? 'cockpit-stage' : 'editorial-scroll',
+    pageBg: isDark ? '#07090C' : '#EFECE6',
+    cardBg: theme.canvas.bg,
+    surfaceBg: theme.node.fill,
+    viewportBg: isDark ? '#0A0D12' : '#F4F2ED',
+    radius: `${Math.min(10, theme.node.radius ?? 4)}px`,
+    btnRadius: '4px',
+    shadow: isDark ? '0 18px 46px rgba(0, 0, 0, 0.45)' : 'none',
+    headerRule: 'single',
+    topStripeColor: theme.edge.roles.primary.stroke,
+    topStripeHeight: '4px',
+    patternCss: 'none',
+    chipRadius: '999px'
+  };
+}
+
+function resolveLayout(requestedLayout, dna) {
+  const norm = String(requestedLayout || 'auto').trim().toLowerCase();
+  if (norm !== 'auto' && VALID_LAYOUTS.has(norm)) return norm;
+  return dna.defaultLayout || 'editorial-scroll';
+}
+
 function buildLegendData(compiled) {
   const { nodes, edges, theme: t } = compiled;
   const nodeItems = [];
   const hasType = (tp) => nodes.some(n => n.type === tp);
+  const hasNormalEnd = nodes.some(n => n.type === 'end' && n.status !== 'alert');
+  const hasAlertEnd = nodes.some(n => n.type === 'end' && n.status === 'alert');
   const hasStepStatus = (st) => nodes.some(n => (n.type === 'step' || n.type === 'metric' || n.type === 'artifact') && (n.status || 'normal') === st);
 
   if (hasType('start')) {
     nodeItems.push({ key: 'start', label: '开始', kind: 'pill', fill: t.node.startFill, stroke: t.node.startStroke });
   }
-  if (hasType('end')) {
-    nodeItems.push({ key: 'end', label: '结束', kind: 'pill', fill: t.node.endFill, stroke: t.node.endStroke });
+  if (hasNormalEnd) {
+    nodeItems.push({ key: 'end', label: hasAlertEnd ? '正常闭环' : '结束', kind: 'pill', fill: t.node.endFill, stroke: t.node.endStroke });
+  }
+  if (hasAlertEnd) {
+    nodeItems.push({ key: 'end-alert', label: '驳回 / 终止', kind: 'pill', fill: t.status.alert.dot, stroke: t.status.alert.dot });
   }
   if (hasType('decision') || hasType('gateway')) {
     nodeItems.push({
@@ -74,20 +344,20 @@ function buildLegendData(compiled) {
 
 function renderLegendSwatchSvg(item) {
   if (item.kind === 'pill') {
-    return `<svg class="lg-swatch" width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="6" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.4"/></svg>`;
+    return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><rect x="1" y="2" width="26" height="11" rx="5.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.4"/></svg>`;
   }
   if (item.kind === 'chamfer') {
-    return `<svg class="lg-swatch" width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><polygon points="5,1.5 25,1.5 28.5,5 28.5,11 25,14.5 5,14.5 1.5,11 1.5,5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.5"/><polygon points="9,5 12,8 9,11 6,8" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.3"/></svg>`;
+    return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><polygon points="4.5,1.5 23.5,1.5 26.5,4.5 26.5,10.5 23.5,13.5 4.5,13.5 1.5,10.5 1.5,4.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.5"/><polygon points="8.5,4.5 11.5,7.5 8.5,10.5 5.5,7.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.3"/></svg>`;
   }
   if (item.kind === 'decision') {
-    return `<svg class="lg-swatch" width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="13" rx="3" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.4"/><polygon points="22,4.5 25.5,8 22,11.5 18.5,8" fill="none" stroke="${escXml(item.stroke)}" stroke-width="1.3"/></svg>`;
+    return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><rect x="1.5" y="1.5" width="25" height="12" rx="2" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.4"/><polygon points="20.5,4.2 23.8,7.5 20.5,10.8 17.2,7.5" fill="none" stroke="${escXml(item.stroke)}" stroke-width="1.3"/></svg>`;
   }
-  return `<svg class="lg-swatch" width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="13" rx="4" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.5"/>${item.dot ? `<circle cx="8" cy="8" r="2.8" fill="${escXml(item.fill)}" stroke="${escXml(item.dot)}" stroke-width="1.6"/>` : ''}</svg>`;
+  return `<svg class="lg-swatch" width="28" height="15" viewBox="0 0 28 15" aria-hidden="true"><rect x="1.5" y="1.5" width="25" height="12" rx="2.5" fill="${escXml(item.fill)}" stroke="${escXml(item.stroke)}" stroke-width="1.5"/>${item.dot ? `<circle cx="7.5" cy="7.5" r="2.6" fill="${escXml(item.fill)}" stroke="${escXml(item.dot)}" stroke-width="1.5"/>` : ''}</svg>`;
 }
 
 function renderLegendEdgeSvg(item) {
   const dash = item.dash ? ` stroke-dasharray="${escXml(item.dash)}"` : '';
-  return `<svg class="lg-swatch" width="32" height="14" viewBox="0 0 32 14" aria-hidden="true"><line x1="2" y1="7" x2="25" y2="7" stroke="${escXml(item.stroke)}" stroke-width="${item.width}" stroke-linecap="round"${dash}/><path d="M 22 3.5 L 29 7 L 22 10.5 Z" fill="${escXml(item.stroke)}"/></svg>`;
+  return `<svg class="lg-swatch" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><line x1="2" y1="7" x2="23" y2="7" stroke="${escXml(item.stroke)}" stroke-width="${item.width}" stroke-linecap="round"${dash}/><path d="M 20 3.5 L 27 7 L 20 10.5 Z" fill="${escXml(item.stroke)}"/></svg>`;
 }
 
 function buildMetrics(compiled, ir) {
@@ -132,17 +402,21 @@ function buildMetrics(compiled, ir) {
     }
   ];
 
-  const merged = [...customKpis, ...autoKpis].slice(0, 4);
-  return merged;
+  return [...customKpis, ...autoKpis].slice(0, 4);
 }
 
 export function renderFlowchartHtml(ir, options = {}) {
   const themes = options.themes;
   const themeId = options.theme || ir.meta?.theme || 'beck-transit';
   const direction = options.direction ?? ir.meta?.direction ?? 'AUTO';
-  const compact = Boolean(options.compact ?? ir.meta?.compact);
+  const previewTheme = (themes && themes[themeId]) || { id: themeId, mode: 'light', canvas: { bg: '#FFFFFF' }, node: { fill: '#FFFFFF', radius: 4 }, edge: { roles: { primary: { stroke: '#111111' } } } };
+  const previewDna = getWorldShellDNA(previewTheme);
+  const resolvedLayout = resolveLayout(options.layout ?? ir.meta?.layout ?? 'auto', previewDna);
+  const compact = options.compact !== undefined
+    ? Boolean(options.compact)
+    : Boolean(ir.meta?.compact ?? (resolvedLayout === 'sidebar-inspector' || resolvedLayout === 'cockpit-stage'));
 
-  // Compile embedded SVG (no redundant header/legend) AND standalone SVG (for clean Download SVG export)
+  // Compile embedded SVG (no redundant header/legend) AND standalone SVG (for Download SVG export)
   const embedded = compileFlowchart(ir, {
     theme: themeId,
     themes,
@@ -161,14 +435,14 @@ export function renderFlowchartHtml(ir, options = {}) {
   });
 
   const t = embedded.theme;
+  const dna = getWorldShellDNA(t);
+  const layout = resolveLayout(options.layout ?? ir.meta?.layout ?? 'auto', dna);
   const isDark = t.mode === 'dark' || t.id === 'linear-obsidian' || t.id === 'feltron-nocturne';
-  const pageBg = isDark ? t.canvas.bg : '#F4F5F3';
-  const cardBg = t.canvas.bg;
-  const surfaceBg = t.node.fill;
+
   const borderCol = t.canvas.border;
   const ink = t.text.primary;
   const muted = t.text.secondary;
-  const accent = t.edge.roles.primary.stroke;
+  const accent = dna.topStripeColor || t.edge.roles.primary.stroke;
   const positive = t.status.done.dot;
   const negative = t.status.alert.dot;
   const warning = t.status.watch.dot;
@@ -177,16 +451,14 @@ export function renderFlowchartHtml(ir, options = {}) {
   const { nodeItems, edgeItems } = buildLegendData(embedded);
   const rules = Array.isArray(ir.meta?.rules) ? ir.meta.rules : [];
 
-  // Embed compiled SVG with id="flow-svg"
   const inlineSvg = embedded.svg.replace('<svg ', '<svg id="flow-svg" preserveAspectRatio="xMinYMin meet" ');
-
   const title = ir.meta?.title || 'Process Flowchart';
   const eyebrow = ir.meta?.eyebrow || 'PROCESS ARCHITECTURE · CROSS-FUNCTIONAL FLOW';
   const subtitle = ir.meta?.subtitle || '';
 
   const roleStripHtml = embedded.lanes.length
     ? `<div class="role-strip" role="toolbar" aria-label="角色泳道筛选">
-        <button class="role-chip active" type="button" data-lane-filter="all"><span class="dot"></span>全部角色 (${embedded.nodes.length})</button>
+        <button class="role-chip active" type="button" data-lane-filter="all"><span class="dot"></span>全部 (${embedded.nodes.length})</button>
         ${embedded.lanes.map(l => {
           const cnt = embedded.nodes.filter(n => n.lane === l.id).length;
           return `<button class="role-chip" type="button" data-lane-filter="${escHtml(l.id)}"><span class="dot"></span>${escHtml(l.label)} <span class="cnt">${cnt}</span></button>`;
@@ -202,22 +474,161 @@ export function renderFlowchartHtml(ir, options = {}) {
     </div>`).join('')}
   </section>`;
 
+  const legendHtml = `<section class="legend-card" aria-label="流程视觉图例">
+    <div class="legend-row">
+      <span class="legend-title">节点</span>
+      ${nodeItems.map(item => `<span class="legend-item">${renderLegendSwatchSvg(item)}${escHtml(item.label)}</span>`).join('')}
+    </div>
+    <div class="legend-row">
+      <span class="legend-title">连线</span>
+      ${edgeItems.map(item => `<span class="legend-item">${renderLegendEdgeSvg(item)}${escHtml(item.label)}</span>`).join('')}
+    </div>
+  </section>`;
+
+  const inspectorHtml = `<div class="detail-panel" id="detail-panel" aria-live="polite">
+    <div class="detail-empty">点击任意节点或步骤卡片，高亮其上下游完整链路，并查看角色归属、节点类型与出入边条件。</div>
+  </div>`;
+
   const rulesHtml = rules.length
-    ? `<div class="section-head">
-        <h2>规则要点</h2>
-        <span class="note">Decision logic at a glance</span>
-      </div>
-      <section class="rules" aria-label="规则要点">
-        ${rules.map((r, i) => `<article class="rule ${escHtml(r.tone || '')}">
-          <span class="num">${String(i + 1).padStart(2, '0')} / ${escHtml(r.code || 'RULE')}</span>
-          <h3>${escHtml(r.title)}</h3>
-          <p>${escHtml(r.body)}</p>
-        </article>`).join('')}
+    ? `<section class="rules-section" aria-label="规则要点">
+        <div class="section-head compact-head">
+          <h2>规则要点</h2>
+          <span class="note">Decision logic · ${rules.length} rules</span>
+        </div>
+        <div class="rules">
+          ${rules.map((r, i) => `<article class="rule ${escHtml(r.tone || '')}">
+            <span class="num">${String(i + 1).padStart(2, '0')} / ${escHtml(r.code || 'RULE')}</span>
+            <h3>${escHtml(r.title)}</h3>
+            <p>${escHtml(r.body)}</p>
+          </article>`).join('')}
+        </div>
       </section>`
     : '';
 
+  const toolbarHtml = `<div class="flow-bar">
+    <div class="title">
+      <strong>端到端流程图</strong>
+      <span class="lineage"><span class="dot"></span>${escHtml(t.id.toUpperCase())} · ${embedded.canvas.direction} · ${embedded.nodes.length}N / ${embedded.edges.length}E</span>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="流程图控制">
+      <div class="view-switch" role="group" aria-label="视图切换">
+        <button class="view-btn active" id="view-diagram" type="button">图形视图</button>
+        <button class="view-btn" id="view-steps" type="button">步骤卡片</button>
+      </div>
+      <span class="tool-sep diagram-only-ctrl" aria-hidden="true"></span>
+      <button class="tool-btn diagram-only-ctrl" id="zoom-out" type="button" aria-label="缩小">−</button>
+      <span class="zoom-readout diagram-only-ctrl" id="zoom-readout" aria-live="polite">100%</span>
+      <button class="tool-btn diagram-only-ctrl" id="zoom-in" type="button" aria-label="放大">+</button>
+      <button class="tool-btn diagram-only-ctrl" id="fit-width" type="button">适应宽度</button>
+      <button class="tool-btn diagram-only-ctrl" id="zoom-reset" type="button">100%</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button class="tool-btn" id="clear-focus" type="button">清除高亮</button>
+      <button class="tool-btn primary" id="download-svg" type="button">下载 SVG</button>
+    </div>
+  </div>`;
+
+  const stageHtml = `<section class="flow-card" aria-label="${escHtml(title)}">
+    ${toolbarHtml}
+    <div class="flow-viewport" id="flow-viewport">${inlineSvg}</div>
+    <div class="step-flow" id="step-flow" aria-label="步骤卡片视图"></div>
+    ${layout === 'editorial-scroll' || layout === 'dossier-grid' ? inspectorHtml : ''}
+  </section>`;
+
+  // Assemble genuinely distinct DOM structure per layout spine
+  let bodyContent = '';
+  if (layout === 'sidebar-inspector') {
+    bodyContent = `
+      <div class="split-layout">
+        <aside class="left-rail" aria-label="流程概览与节点检视">
+          <header class="masthead">
+            <p class="eyebrow">${escHtml(eyebrow)}</p>
+            <h1>${escHtml(title)}</h1>
+            ${subtitle ? `<p class="lede">${escHtml(subtitle)}</p>` : ''}
+            ${roleStripHtml}
+          </header>
+          ${metricsHtml}
+          <div class="rail-box">
+            <div class="rail-box-head"><span>NODE INSPECTOR</span><span>实时链路检视</span></div>
+            ${inspectorHtml}
+          </div>
+          ${legendHtml}
+          ${rulesHtml}
+        </aside>
+        <main class="main-stage">
+          ${stageHtml}
+        </main>
+      </div>`;
+  } else if (layout === 'cockpit-stage') {
+    bodyContent = `
+      <header class="cockpit-bar">
+        <div class="cockpit-brand">
+          <p class="eyebrow">${escHtml(eyebrow)}</p>
+          <h1>${escHtml(title)}</h1>
+          ${subtitle ? `<p class="lede">${escHtml(subtitle)}</p>` : ''}
+        </div>
+        <div class="cockpit-telemetry">
+          ${metrics.map(m => `<div class="tele-pill ${escHtml(m.tone || '')}"><span class="k">${escHtml(m.label)}</span><span class="v">${escHtml(m.value)}</span></div>`).join('')}
+        </div>
+      </header>
+      <div class="cockpit-filter-row">${roleStripHtml}</div>
+      <div class="cockpit-workspace">
+        <main class="cockpit-main">
+          ${stageHtml}
+          ${legendHtml}
+        </main>
+        <aside class="cockpit-rail" aria-label="节点遥测与规则">
+          <div class="rail-box">
+            <div class="rail-box-head"><span>PATH TELEMETRY</span><span>节点与出入边</span></div>
+            ${inspectorHtml}
+          </div>
+          ${rulesHtml}
+        </aside>
+      </div>`;
+  } else if (layout === 'dossier-grid') {
+    bodyContent = `
+      <header class="dossier-head">
+        <div class="dossier-title-block">
+          <p class="eyebrow">${escHtml(eyebrow)}</p>
+          <h1>${escHtml(title)}</h1>
+          ${subtitle ? `<p class="lede">${escHtml(subtitle)}</p>` : ''}
+          ${roleStripHtml}
+        </div>
+        <div class="dossier-spec-block">
+          ${metricsHtml}
+        </div>
+      </header>
+      <main class="dossier-stage">
+        ${stageHtml}
+        ${legendHtml}
+        ${rulesHtml}
+      </main>`;
+  } else {
+    // editorial-scroll (classic newspaper / journal plate composition)
+    bodyContent = `
+      <header class="masthead editorial-masthead">
+        <div class="ed-head-main">
+          <p class="eyebrow">${escHtml(eyebrow)}</p>
+          <h1>${escHtml(title)}</h1>
+          ${subtitle ? `<p class="lede">${escHtml(subtitle)}</p>` : ''}
+          ${roleStripHtml}
+        </div>
+        <div class="ed-head-metrics">
+          ${metricsHtml}
+        </div>
+      </header>
+      <main class="editorial-main">
+        <div class="section-head">
+          <h2>流程全图 · Plate I</h2>
+          <span class="note">${escHtml(t.name)} · ${embedded.canvas.direction} LAYOUT</span>
+        </div>
+        ${stageHtml}
+        ${legendHtml}
+        ${rulesHtml}
+      </main>`;
+  }
+
   const irPayload = {
-    meta: embedded.meta,
+    meta: { ...embedded.meta, layout },
     lanes: embedded.lanes.map(({ id, label, code }) => ({ id, label, code })),
     nodes: embedded.nodes.map(({ id, type, lane, stage, label, sublabel, metric, status, x, y, w, h }) => ({
       id, type, lane, stage, label, sublabel, metric, status: status || 'normal', x, y, w, h
@@ -228,16 +639,17 @@ export function renderFlowchartHtml(ir, options = {}) {
   };
 
   return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="${escHtml(t.id)}" data-layout="${escHtml(layout)}" data-mode="${isDark ? 'dark' : 'light'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escHtml(title)} · Infograph</title>
 <style>
   :root {
-    --page: ${pageBg};
-    --canvas: ${cardBg};
-    --surface: ${surfaceBg};
+    --page: ${dna.pageBg};
+    --canvas: ${dna.cardBg};
+    --surface: ${dna.surfaceBg};
+    --viewport: ${dna.viewportBg};
     --border: ${borderCol};
     --ink: ${ink};
     --muted: ${muted};
@@ -245,39 +657,38 @@ export function renderFlowchartHtml(ir, options = {}) {
     --positive: ${positive};
     --negative: ${negative};
     --warning: ${warning};
-    --radius: 12px;
+    --radius: ${dna.radius};
+    --btn-radius: ${dna.btnRadius};
+    --chip-radius: ${dna.chipRadius};
+    --stripe-h: ${dna.topStripeHeight};
     --font-display: ${t.fonts.display};
     --font-sans: ${t.fonts.sans};
     --font-mono: ${t.fonts.mono};
-    --shadow: ${isDark ? '0 18px 48px rgba(0, 0, 0, 0.42)' : '0 16px 42px rgba(17, 17, 17, 0.07)'};
+    --shadow: ${dna.shadow};
+    --btn-active-bg: ${isDark ? accent : ink};
+    --btn-active-fg: ${isDark ? dna.cardBg : dna.cardBg};
   }
   * { box-sizing: border-box; }
   html { background: var(--page); }
   body {
     margin: 0;
     color: var(--ink);
-    background: var(--page);
+    background-color: var(--page);
+    ${dna.patternCss !== 'none' ? `background-image: ${dna.patternCss};` : ''}
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   button { font: inherit; }
-  .shell { max-width: 1480px; margin: 0 auto; padding: 26px 28px 44px; }
+  .shell {
+    max-width: ${layout === 'cockpit-stage' || layout === 'sidebar-inspector' ? '1640px' : '1480px'};
+    margin: 0 auto;
+    padding: ${layout === 'cockpit-stage' ? '18px 22px 36px' : '26px 28px 44px'};
+  }
 
-  .masthead {
-    position: relative;
-    padding: 20px 0 18px;
-    border-bottom: 1px solid var(--border);
-  }
-  .masthead::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0;
-    width: 84px; height: 4px;
-    background: var(--accent);
-  }
+  /* Typography & Header Rules */
   .eyebrow {
-    margin: 0 0 9px;
+    margin: 0 0 8px;
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 700;
@@ -287,63 +698,53 @@ export function renderFlowchartHtml(ir, options = {}) {
   }
   h1 {
     margin: 0;
-    max-width: 980px;
     font-family: var(--font-display);
-    font-size: clamp(26px, 3.2vw, 40px);
-    line-height: 1.14;
+    font-size: clamp(24px, 2.8vw, 38px);
+    line-height: 1.15;
     letter-spacing: -0.02em;
     font-weight: 750;
   }
   .lede {
-    max-width: 920px;
     margin: 10px 0 0;
     color: var(--muted);
-    font-size: 14.5px;
-    line-height: 1.68;
+    font-size: 14px;
+    line-height: 1.66;
   }
 
+  /* Role Filter Chips */
   .role-strip {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    margin-top: 16px;
+    gap: 7px;
+    margin-top: 14px;
   }
   .role-chip {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 6px 11px;
+    gap: 6px;
+    padding: 5px 10px;
     border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--canvas);
+    border-radius: var(--chip-radius);
+    background: var(--surface);
     color: var(--ink);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     transition: border-color .15s ease, background .15s ease, color .15s ease;
   }
-  .role-chip .dot {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-  .role-chip .cnt {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    opacity: 0.72;
-    font-variant-numeric: tabular-nums;
-  }
+  .role-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .role-chip .cnt { font-family: var(--font-mono); font-size: 11px; opacity: 0.72; font-variant-numeric: tabular-nums; }
   .role-chip:hover { border-color: var(--accent); }
   .role-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .role-chip.active { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
-  .role-chip.active .dot { background: var(--canvas); }
+  .role-chip.active { background: var(--btn-active-bg); border-color: var(--btn-active-bg); color: var(--btn-active-fg); }
+  .role-chip.active .dot { background: var(--btn-active-fg); }
 
+  /* Metrics Grid */
   .metrics {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1px;
-    margin-top: 20px;
     background: var(--border);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -351,61 +752,53 @@ export function renderFlowchartHtml(ir, options = {}) {
   }
   .metric {
     background: var(--canvas);
-    padding: 15px 18px;
-    min-height: 92px;
+    padding: 13px 15px;
+    min-height: 82px;
   }
   .metric .k {
     display: block;
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 650;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.06em;
     color: var(--muted);
     text-transform: uppercase;
   }
   .metric .v {
     display: block;
-    margin-top: 8px;
+    margin-top: 6px;
     font-family: var(--font-display);
-    font-size: clamp(22px, 2.4vw, 32px);
+    font-size: clamp(20px, 2vw, 28px);
     font-weight: 750;
-    letter-spacing: -0.025em;
-    line-height: 1.05;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
     font-variant-numeric: tabular-nums;
   }
   .metric .d {
     display: block;
-    margin-top: 6px;
-    font-size: 12px;
-    line-height: 1.5;
+    margin-top: 5px;
+    font-size: 11.5px;
+    line-height: 1.48;
     color: var(--muted);
   }
   .metric.accent .v { color: var(--accent); }
   .metric.warn .v { color: var(--warning); }
   .metric.positive .v { color: var(--positive); }
 
+  /* Section Head */
   .section-head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 8px 16px;
-    margin: 26px 0 12px;
+    margin: 22px 0 11px;
   }
-  .section-head h2 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: 720;
-  }
-  .section-head .note {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    text-transform: uppercase;
-  }
+  .section-head.compact-head { margin: 16px 0 10px; }
+  .section-head h2 { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 720; }
+  .section-head .note { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
 
+  /* Flowchart Stage Card */
   .flow-card {
     background: var(--canvas);
     border: 1px solid var(--border);
@@ -419,24 +812,19 @@ export function renderFlowchartHtml(ir, options = {}) {
     align-items: center;
     justify-content: space-between;
     gap: 10px 14px;
-    padding: 12px 16px;
+    padding: 11px 15px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }
-  .flow-bar .title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  .flow-bar .title strong { font-size: 13.5px; font-weight: 700; }
+  .flow-bar .title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .flow-bar .title strong { font-size: 13px; font-weight: 700; }
   .lineage {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 9px;
+    padding: 3px 8px;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--chip-radius);
     background: var(--canvas);
     font-family: var(--font-mono);
     font-size: 11px;
@@ -445,16 +833,11 @@ export function renderFlowchartHtml(ir, options = {}) {
   }
   .lineage .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .view-switch {
     display: inline-flex;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--btn-radius);
     overflow: hidden;
     background: var(--canvas);
   }
@@ -465,10 +848,10 @@ export function renderFlowchartHtml(ir, options = {}) {
     color: var(--muted);
     font-size: 12px;
     font-weight: 650;
-    padding: 7px 11px;
+    padding: 6px 10px;
     cursor: pointer;
   }
-  .view-btn.active { background: var(--ink); color: var(--canvas); }
+  .view-btn.active { background: var(--btn-active-bg); color: var(--btn-active-fg); }
   .view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
   .tool-btn {
@@ -480,15 +863,15 @@ export function renderFlowchartHtml(ir, options = {}) {
     font-weight: 600;
     line-height: 1;
     padding: 7px 10px;
-    border-radius: 7px;
+    border-radius: var(--btn-radius);
     cursor: pointer;
     transition: border-color .15s ease, background .15s ease;
   }
   .tool-btn:hover { border-color: var(--accent); }
   .tool-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .tool-btn.primary { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
+  .tool-btn.primary { background: var(--btn-active-bg); border-color: var(--btn-active-bg); color: var(--btn-active-fg); }
   .zoom-readout {
-    min-width: 48px;
+    min-width: 46px;
     font-family: var(--font-mono);
     font-size: 11.5px;
     font-weight: 650;
@@ -503,17 +886,12 @@ export function renderFlowchartHtml(ir, options = {}) {
     width: 100%;
     overflow: auto;
     padding: 12px;
-    background: var(--page);
+    background: var(--viewport);
     border-bottom: 1px solid var(--border);
   }
-  .flow-viewport svg {
-    display: block;
-    margin: 0 auto;
-    background: var(--canvas);
-    border-radius: 6px;
-  }
+  .flow-viewport svg { display: block; margin: 0 auto; background: var(--canvas); }
 
-  /* SVG focus states */
+  /* SVG Focus States */
   .fc-node { cursor: pointer; transition: opacity .16s ease; }
   .fc-node:focus-visible { outline: none; }
   .fc-node:focus-visible .fc-shape,
@@ -523,96 +901,59 @@ export function renderFlowchartHtml(ir, options = {}) {
   .fc-edge.is-related .fc-edge-path { stroke-width: 4; }
   .fc-edge.is-dimmed, .fc-edge-label.is-dimmed { opacity: 0.12; }
 
-  /* Native Step-Flow View (Mobile default + desktop toggleable) */
-  .step-flow {
-    display: none;
-    padding: 16px;
-    background: var(--page);
-    border-bottom: 1px solid var(--border);
-  }
+  /* Native Step-Flow View */
+  .step-flow { display: none; padding: 14px; background: var(--viewport); border-bottom: 1px solid var(--border); }
   .step-flow.is-visible { display: block; }
   .flow-viewport.is-hidden { display: none; }
-  .stage-group {
-    margin-bottom: 14px;
+  .stage-group { margin-bottom: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--canvas); overflow: hidden; }
+  .stage-group-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: var(--surface); border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); }
+  .stage-cards { display: grid; gap: 9px; padding: 10px; }
+  .step-card { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--btn-radius); padding: 10px 12px; background: var(--canvas); cursor: pointer; }
+  .step-card.is-decision { border-left-color: var(--warning); }
+  .step-card.is-alert { border-left-color: var(--negative); }
+  .step-card.is-done { border-left-color: var(--positive); }
+  .step-card.is-active { box-shadow: 0 0 0 2px var(--accent); }
+  .step-card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .step-card h4 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.35; }
+  .step-card .sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .step-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .step-jump { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 11.5px; font-weight: 600; padding: 4px 8px; border-radius: var(--chip-radius); cursor: pointer; }
+  .step-jump.return { border-color: var(--negative); color: var(--negative); }
+  .step-jump:hover { border-color: var(--accent); }
+
+  /* Rail Box & Detail Inspector */
+  .rail-box {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: var(--canvas);
     overflow: hidden;
   }
-  .stage-group-head {
+  .rail-box-head {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    padding: 8px 12px;
+    align-items: center;
+    padding: 8px 13px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 700;
+    letter-spacing: 0.07em;
     color: var(--muted);
   }
-  .stage-cards { display: grid; gap: 10px; padding: 10px; }
-  .step-card {
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--accent);
-    border-radius: 8px;
-    padding: 11px 12px;
-    background: var(--canvas);
-    cursor: pointer;
-  }
-  .step-card.is-decision { border-left-color: var(--warning); }
-  .step-card.is-alert { border-left-color: var(--negative); }
-  .step-card.is-done { border-left-color: var(--positive); }
-  .step-card.is-active { box-shadow: 0 0 0 2px var(--accent); }
-  .step-card-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 6px;
-  }
-  .step-card h4 { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.35; }
-  .step-card .sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
-  .step-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 9px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--border);
-  }
-  .step-jump {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 11.5px;
-    font-weight: 600;
-    padding: 4px 8px;
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .step-jump.return { border-color: var(--negative); color: var(--negative); }
-  .step-jump:hover { border-color: var(--accent); }
-
-  /* Detail Inspector */
   .detail-panel {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: 16px;
-    padding: 14px 16px;
+    gap: 14px;
+    padding: 13px 15px;
     background: var(--canvas);
   }
-  .detail-eyebrow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 6px;
-  }
+  .detail-eyebrow { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
   .tag {
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--chip-radius);
     border: 1px solid var(--border);
     background: var(--surface);
     font-family: var(--font-mono);
@@ -624,111 +965,217 @@ export function renderFlowchartHtml(ir, options = {}) {
   .tag.alert { border-color: var(--negative); color: var(--negative); }
   .tag.watch { border-color: var(--warning); color: var(--warning); }
   .tag.done { border-color: var(--positive); color: var(--positive); }
-  .detail-main h3 { margin: 0; font-size: 17px; font-weight: 720; line-height: 1.3; }
-  .detail-main p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
-  .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .detail-col {
-    padding: 10px 11px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-  }
-  .detail-col .label {
-    display: block;
-    margin-bottom: 6px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--muted);
-    text-transform: uppercase;
-  }
+  .detail-main h3 { margin: 0; font-size: 16px; font-weight: 720; line-height: 1.3; }
+  .detail-main p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+  .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .detail-col { padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--btn-radius); background: var(--surface); }
+  .detail-col .label { display: block; margin-bottom: 5px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
   .detail-col ul { margin: 0; padding: 0; list-style: none; }
-  .detail-col li {
-    margin: 0 0 5px;
-    font-size: 12px;
-    line-height: 1.48;
-  }
-  .detail-empty { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  .detail-col li { margin: 0 0 5px; font-size: 12px; line-height: 1.48; }
+  .detail-empty { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; line-height: 1.58; }
 
-  /* Theme-Synced Single Legend */
+  /* Legend */
   .legend-card {
     margin-top: 14px;
-    padding: 14px 16px;
+    padding: 12px 15px;
     background: var(--canvas);
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
-  .legend-row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
-  .legend-row + .legend-row { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-  .legend-title {
-    flex: 0 0 64px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--muted);
-    text-transform: uppercase;
-  }
-  .legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    color: var(--ink);
-    white-space: nowrap;
-  }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 9px 16px; align-items: center; }
+  .legend-row + .legend-row { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); }
+  .legend-title { flex: 0 0 54px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); white-space: nowrap; }
   .lg-swatch { display: inline-block; flex: none; }
 
-  .rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  /* Rules */
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
   .rule {
     position: relative;
-    padding: 15px 18px 15px 20px;
+    padding: 14px 16px 14px 18px;
     background: var(--canvas);
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
-  .rule::before {
-    content: "";
-    position: absolute;
-    left: 0; top: 14px; bottom: 14px;
-    width: 3px;
-    background: var(--accent);
-    border-radius: 0 3px 3px 0;
-  }
+  .rule::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; background: var(--accent); }
   .rule.alert::before { background: var(--negative); }
   .rule.warn::before { background: var(--warning); }
   .rule.positive::before { background: var(--positive); }
   .rule .num { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); }
-  .rule h3 { margin: 5px 0 0; font-size: 15px; font-weight: 720; }
-  .rule p { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.62; }
+  .rule h3 { margin: 4px 0 0; font-size: 14.5px; font-weight: 720; }
+  .rule p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 
   .footer {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 8px 20px;
-    margin-top: 24px;
-    padding-top: 14px;
+    margin-top: 22px;
+    padding-top: 13px;
     border-top: 1px solid var(--border);
     color: var(--muted);
     font-size: 11.5px;
   }
   .footer .mono { font-family: var(--font-mono); font-size: 11px; }
 
-  @media (max-width: 1080px) {
-    .shell { padding: 20px 18px 36px; }
-    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* =========================================================================
+     LAYOUT SPINE 1: SIDEBAR-INSPECTOR (Sticky Left Rail + Right Stage)
+     ========================================================================= */
+  [data-layout="sidebar-inspector"] .split-layout {
+    display: grid;
+    grid-template-columns: 332px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  [data-layout="sidebar-inspector"] .left-rail {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  [data-layout="sidebar-inspector"] .left-rail .masthead {
+    padding: 16px 18px;
+    background: var(--canvas);
+    border: 1px solid var(--border);
+    border-top: var(--stripe-h) solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  [data-layout="sidebar-inspector"] .left-rail h1 { font-size: clamp(22px, 2vw, 28px); }
+  [data-layout="sidebar-inspector"] .left-rail .detail-panel { grid-template-columns: 1fr; }
+  [data-layout="sidebar-inspector"] .left-rail .detail-grid { grid-template-columns: 1fr; }
+  [data-layout="sidebar-inspector"] .left-rail .legend-card { margin-top: 0; }
+  [data-layout="sidebar-inspector"] .left-rail .rules { grid-template-columns: 1fr; gap: 9px; }
+  [data-layout="sidebar-inspector"] .left-rail .rule { padding: 11px 13px 11px 15px; }
+
+  /* =========================================================================
+     LAYOUT SPINE 2: COCKPIT-STAGE (Compact Command Bar + Stage + Right Rail)
+     ========================================================================= */
+  [data-layout="cockpit-stage"] .cockpit-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 20px;
+    padding: 14px 18px;
+    background: var(--canvas);
+    border: 1px solid var(--border);
+    border-top: var(--stripe-h) solid var(--accent);
+    border-radius: var(--radius);
+  }
+  [data-layout="cockpit-stage"] .cockpit-brand { max-width: 720px; }
+  [data-layout="cockpit-stage"] .cockpit-brand h1 { font-size: clamp(21px, 2.2vw, 28px); }
+  [data-layout="cockpit-stage"] .cockpit-brand .lede { font-size: 13px; margin-top: 5px; }
+  [data-layout="cockpit-stage"] .cockpit-telemetry {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  [data-layout="cockpit-stage"] .tele-pill {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--btn-radius);
+    background: var(--surface);
+    min-width: 110px;
+  }
+  [data-layout="cockpit-stage"] .tele-pill .k { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
+  [data-layout="cockpit-stage"] .tele-pill .v { display: block; margin-top: 3px; font-family: var(--font-mono); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  [data-layout="cockpit-stage"] .tele-pill.accent .v { color: var(--accent); }
+  [data-layout="cockpit-stage"] .tele-pill.warn .v { color: var(--warning); }
+  [data-layout="cockpit-stage"] .tele-pill.positive .v { color: var(--positive); }
+  [data-layout="cockpit-stage"] .cockpit-filter-row { margin: 10px 0 14px; }
+  [data-layout="cockpit-stage"] .cockpit-filter-row .role-strip { margin-top: 0; }
+  [data-layout="cockpit-stage"] .cockpit-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 308px;
+    gap: 16px;
+    align-items: start;
+  }
+  [data-layout="cockpit-stage"] .cockpit-rail {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  [data-layout="cockpit-stage"] .cockpit-rail .detail-panel { grid-template-columns: 1fr; }
+  [data-layout="cockpit-stage"] .cockpit-rail .detail-grid { grid-template-columns: 1fr; }
+  [data-layout="cockpit-stage"] .cockpit-rail .rules { grid-template-columns: 1fr; gap: 9px; }
+
+  /* =========================================================================
+     LAYOUT SPINE 3: DOSSIER-GRID (Engineering Title Block + Drafting Sheet)
+     ========================================================================= */
+  [data-layout="dossier-grid"] .dossier-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 0;
+    border: 1.5px solid var(--ink);
+    background: var(--canvas);
+    margin-bottom: 18px;
+  }
+  [data-layout="dossier-grid"] .dossier-title-block {
+    padding: 20px 22px;
+    border-right: 1px solid var(--border);
+    border-top: var(--stripe-h) solid var(--accent);
+  }
+  [data-layout="dossier-grid"] .dossier-spec-block {
+    display: flex;
+    background: var(--surface);
+  }
+  [data-layout="dossier-grid"] .dossier-spec-block .metrics {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  [data-layout="dossier-grid"] .flow-card { border: 1.5px solid var(--ink); }
+  [data-layout="dossier-grid"] .legend-card { border: 1px solid var(--border); }
+
+  /* =========================================================================
+     LAYOUT SPINE 4: EDITORIAL-SCROLL (Newspaper Double-Rule Masthead + Plate)
+     ========================================================================= */
+  [data-layout="editorial-scroll"] .editorial-masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: end;
+    padding: 20px 0 22px;
+    border-top: 3px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    box-shadow: inset 0 6px 0 -3px var(--accent);
+  }
+  [data-layout="editorial-scroll"] .ed-head-metrics .metrics {
+    border-radius: var(--radius);
+  }
+
+  /* Responsive Reflow Across All 4 Spines */
+  @media (max-width: 1120px) {
+    .shell { padding: 18px 16px 34px; }
+    [data-layout="sidebar-inspector"] .split-layout,
+    [data-layout="cockpit-stage"] .cockpit-workspace,
+    [data-layout="dossier-grid"] .dossier-head,
+    [data-layout="editorial-scroll"] .editorial-masthead {
+      grid-template-columns: 1fr;
+    }
+    [data-layout="sidebar-inspector"] .left-rail,
+    [data-layout="cockpit-stage"] .cockpit-rail {
+      position: static;
+    }
+    [data-layout="dossier-grid"] .dossier-title-block {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
     .detail-panel { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
     .shell { padding: 14px 12px 28px; }
-    h1 { font-size: 25px; }
+    h1 { font-size: 24px; }
     .lede { font-size: 13.5px; }
-    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .metric { padding: 12px 13px; }
-    .rules { grid-template-columns: 1fr; }
+    .metric { padding: 11px 12px; }
     .detail-grid { grid-template-columns: 1fr; }
     .legend-title { flex-basis: 100%; }
     .diagram-only-ctrl { display: none; }
+    [data-layout="cockpit-stage"] .tele-pill { flex: 1 1 45%; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
@@ -737,70 +1184,11 @@ export function renderFlowchartHtml(ir, options = {}) {
 </head>
 <body>
 <div class="shell">
-  <header class="masthead">
-    <p class="eyebrow">${escHtml(eyebrow)}</p>
-    <h1>${escHtml(title)}</h1>
-    ${subtitle ? `<p class="lede">${escHtml(subtitle)}</p>` : ''}
-    ${roleStripHtml}
-  </header>
-
-  ${metricsHtml}
-
-  <div class="section-head">
-    <h2>端到端流程图</h2>
-    <span class="note">${escHtml(t.name)} · ${embedded.canvas.direction} LAYOUT</span>
-  </div>
-
-  <section class="flow-card" aria-label="${escHtml(title)}">
-    <div class="flow-bar">
-      <div class="title">
-        <strong>交互流程图</strong>
-        <span class="lineage"><span class="dot"></span>${escHtml(t.id.toUpperCase())} · ${embedded.nodes.length} NODES · ${embedded.edges.length} EDGES</span>
-      </div>
-      <div class="toolbar" role="toolbar" aria-label="流程图控制">
-        <div class="view-switch" role="group" aria-label="视图切换">
-          <button class="view-btn active" id="view-diagram" type="button">图形视图</button>
-          <button class="view-btn" id="view-steps" type="button">步骤卡片</button>
-        </div>
-        <span class="tool-sep diagram-only-ctrl" aria-hidden="true"></span>
-        <button class="tool-btn diagram-only-ctrl" id="zoom-out" type="button" aria-label="缩小">−</button>
-        <span class="zoom-readout diagram-only-ctrl" id="zoom-readout" aria-live="polite">100%</span>
-        <button class="tool-btn diagram-only-ctrl" id="zoom-in" type="button" aria-label="放大">+</button>
-        <button class="tool-btn diagram-only-ctrl" id="fit-width" type="button">适应宽度</button>
-        <button class="tool-btn diagram-only-ctrl" id="zoom-reset" type="button">100%</button>
-        <span class="tool-sep" aria-hidden="true"></span>
-        <button class="tool-btn" id="clear-focus" type="button">清除高亮</button>
-        <button class="tool-btn primary" id="download-svg" type="button">下载 SVG</button>
-      </div>
-    </div>
-
-    <div class="flow-viewport" id="flow-viewport">
-      ${inlineSvg}
-    </div>
-
-    <div class="step-flow" id="step-flow" aria-label="步骤卡片视图"></div>
-
-    <div class="detail-panel" id="detail-panel" aria-live="polite">
-      <div class="detail-empty">点击任意节点或步骤卡片，高亮其上下游完整链路，并查看角色归属、类型与出入边条件。</div>
-    </div>
-  </section>
-
-  <section class="legend-card" aria-label="流程视觉图例">
-    <div class="legend-row">
-      <span class="legend-title">节点</span>
-      ${nodeItems.map(item => `<span class="legend-item">${renderLegendSwatchSvg(item)}${escHtml(item.label)}</span>`).join('')}
-    </div>
-    <div class="legend-row">
-      <span class="legend-title">连线</span>
-      ${edgeItems.map(item => `<span class="legend-item">${renderLegendEdgeSvg(item)}${escHtml(item.label)}</span>`).join('')}
-    </div>
-  </section>
-
-  ${rulesHtml}
+  ${bodyContent}
 
   <footer class="footer">
     <span>${escHtml(title)} · ${embedded.nodes.length} 节点 / ${embedded.edges.length} 连接${embedded.lanes.length ? ` / ${embedded.lanes.length} 角色泳道` : ''}</span>
-    <span class="mono">INFOGRAPH MASTER · ${escHtml(t.id.toUpperCase())} · PROCESSIR SINGLE-SOURCE COMPILER</span>
+    <span class="mono">INFOGRAPH MASTER · ${escHtml(t.id.toUpperCase())} · ${escHtml(layout.toUpperCase())}</span>
   </footer>
 </div>
 
@@ -822,7 +1210,6 @@ export function renderFlowchartHtml(ir, options = {}) {
   const BASE_H = ${embedded.canvas.height};
   let zoom = 1;
   let activeLane = "all";
-  let activeNodeId = null;
 
   const nodeById = new Map(IR.nodes.map(n => [n.id, n]));
   const laneById = new Map(IR.lanes.map(l => [l.id, l]));
@@ -859,9 +1246,11 @@ export function renderFlowchartHtml(ir, options = {}) {
     zoomReadout.textContent = Math.round(zoom * 100) + "%";
   }
 
-  function fitWidth() {
+  function fitWidth(preserveLegibility) {
     const avail = Math.max(240, viewport.clientWidth - 26);
-    setZoom(Math.min(1, avail / BASE_W));
+    const ratio = Math.min(1, avail / BASE_W);
+    const floor = preserveLegibility && avail >= 720 ? 0.88 : 0.15;
+    setZoom(Math.max(floor, ratio));
   }
 
   function setView(mode) {
@@ -870,7 +1259,7 @@ export function renderFlowchartHtml(ir, options = {}) {
     viewport.classList.toggle("is-hidden", isSteps);
     btnSteps.classList.toggle("active", isSteps);
     btnDiagram.classList.toggle("active", !isSteps);
-    if (!isSteps) fitWidth();
+    if (!isSteps) fitWidth(true);
   }
 
   function collect(startId, dir) {
@@ -893,9 +1282,8 @@ export function renderFlowchartHtml(ir, options = {}) {
   }
 
   function clearFocus() {
-    activeNodeId = null;
     applyLaneFilter(activeLane);
-    detailPanel.innerHTML = '<div class="detail-empty">点击任意节点或步骤卡片，高亮其上下游完整链路，并查看角色归属、类型与出入边条件。</div>';
+    detailPanel.innerHTML = '<div class="detail-empty">点击任意节点或步骤卡片，高亮其上下游完整链路，并查看角色归属、节点类型与出入边条件。</div>';
     stepFlow.querySelectorAll(".step-card").forEach(c => c.classList.remove("is-active"));
   }
 
@@ -931,7 +1319,6 @@ export function renderFlowchartHtml(ir, options = {}) {
   function selectNode(id) {
     const node = nodeById.get(id);
     if (!node) return;
-    activeNodeId = id;
     const up = collect(id, "up");
     const down = collect(id, "down");
     const relNodes = new Set([...up.nodes, ...down.nodes]);
@@ -1043,7 +1430,7 @@ export function renderFlowchartHtml(ir, options = {}) {
   document.getElementById("zoom-in").addEventListener("click", () => setZoom(zoom + 0.12));
   document.getElementById("zoom-out").addEventListener("click", () => setZoom(zoom - 0.12));
   document.getElementById("zoom-reset").addEventListener("click", () => setZoom(1));
-  document.getElementById("fit-width").addEventListener("click", fitWidth);
+  document.getElementById("fit-width").addEventListener("click", () => fitWidth(false));
   document.getElementById("clear-focus").addEventListener("click", clearFocus);
   btnDiagram.addEventListener("click", () => setView("diagram"));
   btnSteps.addEventListener("click", () => setView("steps"));

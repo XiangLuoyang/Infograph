@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileFlowchart, buildFlowchartThemesFromWorlds } from '../skills/infograph-master/visual-intelligence/flowchart-compiler.mjs';
-import { renderFlowchartHtml } from '../skills/infograph-master/visual-intelligence/flowchart-shell.mjs';
+import { renderFlowchartHtml, VALID_LAYOUTS } from '../skills/infograph-master/visual-intelligence/flowchart-shell.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const viDir = resolve(root, 'skills/infograph-master/visual-intelligence');
@@ -50,6 +50,7 @@ function parseArgs(argv) {
     preset: null,
     theme: 'editorial-print',
     direction: null,
+    layout: 'auto',
     compact: false,
     embed: false,
     header: undefined,
@@ -65,6 +66,7 @@ function parseArgs(argv) {
     if (a === '--preset' && argv[i + 1]) { opts.preset = argv[++i]; continue; }
     if (a === '--theme' && argv[i + 1]) { opts.theme = argv[++i]; continue; }
     if (a === '--direction' && argv[i + 1]) { opts.direction = argv[++i]; continue; }
+    if (a === '--layout' && argv[i + 1]) { opts.layout = argv[++i]; continue; }
     if (a === '--compact') { opts.compact = true; continue; }
     if (a === '--embed') { opts.embed = true; continue; }
     if (a === '--no-header') { opts.header = false; continue; }
@@ -84,8 +86,8 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(`Usage:
-  node scripts/check-flowchart.mjs <process-ir.json> [--theme <id>] [--direction <right|down|auto>] [--compact] [--embed|--no-header|--no-legend] [--svg <out.svg>] [--html <out.html>] [--json]
-  node scripts/check-flowchart.mjs --preset <channel-governance|agent-orchestration|editorial-newsroom|clinical-triage> [--theme <id>] [--direction <right|down|auto>] [--svg <out.svg>] [--html <out.html>]
+  node scripts/check-flowchart.mjs <process-ir.json> [--theme <id>] [--direction <right|down|auto>] [--layout <auto|sidebar-inspector|dossier-grid|cockpit-stage|editorial-scroll>] [--compact] [--embed|--no-header|--no-legend] [--svg <out.svg>] [--html <out.html>] [--json]
+  node scripts/check-flowchart.mjs --preset <channel-governance|agent-orchestration|editorial-newsroom|clinical-triage> [--theme <id>] [--direction <right|down|auto>] [--layout <auto|sidebar-inspector|dossier-grid|cockpit-stage|editorial-scroll>] [--svg <out.svg>] [--html <out.html>]
   node scripts/check-flowchart.mjs --build-studio`);
     return;
   }
@@ -99,6 +101,9 @@ async function main() {
   const themes = await loadThemes();
   if (!themes[opts.theme]) {
     throw new Error(`Unknown theme "${opts.theme}". Available: ${Object.keys(themes).join(', ')}`);
+  }
+  if (!VALID_LAYOUTS.has(String(opts.layout || 'auto').toLowerCase())) {
+    throw new Error(`Unknown layout "${opts.layout}". Available: ${[...VALID_LAYOUTS].join(', ')}`);
   }
 
   let ir;
@@ -133,6 +138,7 @@ async function main() {
       theme: opts.theme,
       themes,
       direction: opts.direction ?? 'AUTO',
+      layout: opts.layout,
       compact: opts.compact
     });
     await mkdir(dirname(opts.htmlOut), { recursive: true });

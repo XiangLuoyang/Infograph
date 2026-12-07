@@ -4,7 +4,18 @@ description: Create evidence-grounded visualizations, business dashboards, narra
 ---
 # Infograph Master V1.3.0 — engineering candidate
 
-Use the full repository; paths below are relative to this skill unless stated. Do not copy this file alone. Always load references/acceptance.md and references/design-principles.md; budget cannot waive blocking requirements. Choose one of the three primary **Route A** craft tracks below for everyday production; escalate to `references/enterprise-routes.md` only for formal SHA-audited multi-page redesigns or `QD01–QD05` specialist runs.
+Use the full repository; paths below are relative to this skill unless stated. Do not copy this file alone. Always load references/acceptance.md and references/design-principles.md; budget cannot waive blocking requirements. For raw or multi-faceted source material (docs, PRDs, reports, meeting notes, SOPs), run **Phase 0** below automatically to extract core essence and synthesize all applicable **Route A** tracks (single or combined into one unified artifact); escalate to `references/enterprise-routes.md` only for formal SHA-audited multi-page redesigns or `QD01–QD05` specialist runs.
+
+## Phase 0 — Automatic Content Decomposition & Multi-Route Synthesis (Default Intake)
+
+Load `references/content-decomposition.md` whenever the user provides raw/unstructured content or asks for an infographic/visual summary without restricting output to one narrow chart/diagram type. Do **not** wait for the user to manually ask for extraction, metaphors, or flowcharts — run the decomposition automatically, **then output the compact Decomposition Blueprint and WAIT for the user's confirmation before generating HTML, charts, flowcharts, or metaphor images** (skip the confirmation pause only if the user explicitly says *"直接生成"* / *"skip confirmation"*):
+1. **Distill Core Essence**: Strip noise into a 1-sentence thesis, 3–5 load-bearing pillars, and verified numbers/boundaries (Observed Facts vs. Assumptions).
+2. **Run Four-Dimension Evidence-Gated Scan** (scan all four by default; propose **only** dimensions backed by real source evidence — never invent fake metaphors or pseudo-flowcharts):
+   - **D1 Essence & Quantitative Evidence** (KPIs, comparisons, trends, breakdowns) → **Route A1** (Hero + `chart-craft.mjs` charts).
+   - **D2 Business Structure & Mechanism** (business model, architecture, constraints, trade-offs, causal loops) → **Route A3** (VMI P1–P3 + unified physical metaphor).
+   - **D3 Core Process & Handoffs** (ordered stages, cross-role swimlanes, decision gates, retry loops) → **Route A2** (`ProcessIR` + `check-flowchart.mjs --embed`).
+   - **D4 Exact Lookup, Risks & Decisions** (definitions, parameter tables, risks, action items) → Structured table / risk / decision strip (no forced artwork).
+3. **Confirm Blueprint, Then Synthesize One Unified Artifact**: Present the compact (`<= 12` line) Decomposition Blueprint and pause for user sign-off or tweaks. Once approved, combine all confirmed routes into **one cohesive standalone HTML** sharing a single Iconic Visual World (`<world-id>` across `theme-pack.mjs`, `check-flowchart.mjs --embed`, and `generate-metaphor-plate.mjs --world`), consistent entity naming, and unified verification (`check-flowchart.mjs` / `check-metaphor.mjs` / `check-report.mjs`). Skip Phase 0 multi-route synthesis only for explicitly narrow single-chart or single-diagram requests.
 
 ## Primary Production Routes
 

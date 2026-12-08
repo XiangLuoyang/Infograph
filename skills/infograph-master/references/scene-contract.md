@@ -1,53 +1,71 @@
-# Route A4 — M4 Information Scene Contract (Renderer-Agnostic Core)
+# Route A4 — M4 Information Scene Runbook (Self-Contained 5-Step Contract)
 
-Load this file ONLY when **M4 (Dynamic Scene, Spatio-Temporal World, or Counterfactual Simulation)** triggers. Do **not** guess rendering libraries from prompt rules; always run the deterministic CLI router first:
+Load this file ONLY when **M4 (Dynamic Scene, Spatio-Temporal World, or Counterfactual Simulation)** triggers. It replaces scattered reading with one ordered checklist, separating **HARD GATES (Mandatory)** from **TAILORABLE CRAFT (Adapt by Subject)**.
 
-```bash
-node scripts/route-scene.mjs --entities <N> --spatial <2d-diagram|2.5d-world|3d-geometry> --flow <true|false> --timeline <true|false>
-```
+> **Path Note:** All `node scripts/...` commands below run from the **Infograph repository root** (`<repo>/scripts/`), not inside `skills/infograph-master/`.
 
-Then read **only the single tier file** returned in `decision.loadOnly` (`references/scene-tier1.md`, `references/scene-tier2.md`, or `references/scene-tier3.md`).
+---
 
-## 1. Five Mandatory Scene Primitives (All Tiers)
+## Step 1 — Deterministic Routing & Subject-Native Materiality
 
-1. **`Model` (`model.js`, pure JS, zero DOM/Canvas/WebGL):**
-   - Exposes deterministic `init/evaluate`, `snapshot()`, and `restore(snap)`.
-   - Keeps calculations strictly outside the renderer; animations never mutate domain truth.
-   - Explicitly tags rules/claims with **R0** (observed facts / exact conservation math), **R1** (conditional dynamic rules / explicit proxies), and **R2** (counterfactual or behavioral hypotheses — never presented as empirical certainty).
-2. **`Entities` (Persistent Identities):**
-   - Every actor, node, landmark, or compartment keeps a stable `id` across all narrative beats and counterfactuals.
-   - Clicking any entity opens/updates the HTML Inspector showing current metric, context, and R0/R1/R2 formula/source boundary.
-3. **`Dual Clocks` (Simulation vs. Narrative):**
-   - Separate discrete simulation steps (e.g., 30-day inventory ticks, campaign phases, queue steps) from presentation playback (play / pause / prev / next / reverse / seek).
-   - Seeking or reversing **must restore exact model state**, never merely reverse visual tweens.
-4. **`Camera` (Unified Viewport Control):**
-   - Provide chapter-linked focus (`focus(target)`), zoom/pan where helpful, and an explicit Reset View button (`全景 / 镜头复位`).
-5. **`window.__SCENE_INSPECT__()` QA Bridge (Mandatory for All Tiers):**
-   - Must return `{ engine, engineVersion, rendererType, beatIndex, scenarioId, metrics, errors }` plus `window.__SCENE_API__` (`setBeat`, `snapshot`, `restore`) so Playwright verification can assert zero errors, deterministic state restoration, and model parity even when pixels draw inside `<canvas>` or WebGL.
+1. **[HARD] Run the deterministic CLI router first** (do not guess libraries or force GSAP for plain state-scrubbing):
+   ```bash
+   node <repo>/scripts/route-scene.mjs --entities <N> --spatial <2d-diagram|2.5d-world|3d-geometry> --flow <true|false> --timeline <true|false> --choreography <none|basic|complex>
+   ```
+   Read **only** the single tier doc returned in `decision.loadOnly` (`scene-tier1.md` | `scene-tier2.md` | `scene-tier3.md`). Plain state sliders / step timelines with `<= 250` entities route cleanly to zero-dependency `tier1a-svg`.
+2. **[TAILORABLE] Pick one Iconic Visual World (`node <repo>/scripts/theme-pack.mjs --theme <id> --style-tag`) matched to subject temperament:**
+   - Finance, economics, history, policy, healthcare, and architectural dossiers → prefer **warm archival paper, editorial print, or drafting vellum** (`ft-editorial`, `tufte-unigrid`, `braun-instrument`, `imhof-atlas`, `pandemic-ledger`).
+   - Nocturnal telemetry, orbital/maritime radiance, or dense luminous trajectory fields → matte dark instrument (`feltron-nocturne` or deep mineral basalt). Never default every sandbox to dark Grafana monitoring chrome.
 
-## 2. Visual World & Delivery Hygiene
+## Step 2 — Pure JS Truth Kernel (`model.js`) & Claim-Evidence Audit
 
-- **Inherit one Iconic Visual World (`theme-pack.mjs`) with Subject-Native Materiality:** Do **not** default every interactive simulation to dark monitoring chrome (`feltron-nocturne`). For finance, economics, history, policy, and healthcare dossiers, prefer warm archival paper, editorial print, or architectural drafting vellum (`ft-editorial`, `tufte-unigrid`, `braun-instrument`, `imhof-atlas`, `pandemic-ledger`); reserve deep dark instrument palettes for nocturnal telemetry, orbital/maritime radiance, or dense luminous trajectory fields.
-- **Viewport-First Unified Stage (Anti-Card-Wall Rule):** An M4 scene must keep its primary spatial stage and core timeline/lens controls visible inside the **first `1440×900` desktop viewport** (keep header + compact controls ≤ `180px` above the stage; never push the main canvas below the fold with `500px+` of hero prose and slider cards). Never satisfy M4 by stacking `>3` bordered vertical BI report cards or falling back to a 4-box PPT arrow diagram (`A → B → C → D`) to explain cross-stage causality — keep the core causal chain connected inside **one unified spatial stage** and tuck long R0/R1/R2 notes into a compact footer, drawer, or bottom strip.
-- **Climactic First Frame (No Cold-Start Idle Landing):** Time-evolving simulations must **land by default on the peak contradiction / crisis / bottleneck frame** (e.g., evening peak congestion, active preemption wall, or peak stress day) rather than an empty Step 0 or quiet morning frame, so the very first second passes Gate A without requiring manual scrubbing.
-- **No live CDN gamble:** Tier 1a ships as a zero-dependency single-file offline HTML. Tier 1b/2/3 may ship as a **self-contained local directory** (`index.html`, `model.js`, `styles.css`, `vendor/*`) that works directly via `file://` with local vendor files.
-- **Visual verification:** Run `node scripts/check-report.mjs` and visually inspect desktop (`1440×900`) and mobile (`390×844`) screenshots across peak and counterfactual states before handoff.
+1. **[HARD] Pure JS `model.js` (zero DOM/Canvas/WebGL):**
+   - Exposes deterministic `init/evaluate`, `snapshot()`, and `restore(snap)`. Animations never mutate domain truth.
+   - **Dual Clocks:** Separate simulation state progression from presentation playback. Seeking, scrubbing, or reversing **must restore exact model state**, never merely reverse visual tweens.
+   - **Persistent Entity IDs:** Every actor, node, compartment, or landmark keeps a stable `id` across chapters and counterfactuals; clicking opens/updates a compact Entity Inspector showing live metrics and R0/R1/R2 boundaries.
+   - **Evidence Stratification (R0 / R1 / R2):** Explicitly tag **R0** (observed facts / exact conservation math), **R1** (conditional dynamic rules / explicit proxies), and **R2** (counterfactual or teaching assumptions — never presented as empirical certainty).
+2. **[HARD for mechanism/story explanations] Run Truth & Claim Audit (`skills/narrative-design/tests/protocol.md`):**
+   - Verify every visible prose number and chart metric reads from the **exact same model/data source** (zero hardcoded stale numbers that contradict charts across views; verify formulas, units, and counterintuitive behaviors).
 
-## 3. Spatial "Spirit vs. Form" Grammar (神似不固化 · Anti-Template Guardrail)
+## Step 3 — Viewport-First Stage & "Spirit vs. Form" Grammar (神似不固化)
 
-Backed by `repo:docs/foundations/six-spatial-benchmarks-reverse-engineering.md`. Strictly separate **Invariant Laws (神)** from **Swappable Encoding Primitives (形)** so M4 scenes escape Office/PPT shells **without** fossilizing into one cloned template:
+Backed by `docs/foundations/six-spatial-benchmarks-reverse-engineering.md`. Strictly separate **Invariant Laws (神)** from **Swappable Encoding Primitives (形)**:
 
-- **Five Invariant Laws (神 — Must Hold Across All Domains):**
-  1. **Data IS the Geometry:** Core quantities directly drive area, ribbon width, micro-cell count, elevation, or contour — never uniform boxes with pasted numbers.
-  2. **Micro/Macro Reading Density:** Clear system structure at 1m + real data-bearing micro-units at 10cm (individual cells, trajectories, strata, or survey ticks — zero fake decorative noise).
-  3. **Space Carries Meaning:** Continuous terrain, stepped thermal/density field, coordinate plane, or naturally bundled trajectories — never isolated boxes floating on blank voids or random ant-dots.
-  4. **Restrained Material Palette (2–3 Mineral/Ink Tones):** Choose paper/stone/instrument materiality by domain & mood (linen copperplate, drafting vellum, matte slate, etc.) — crisp hairlines, zero rainbow neon soup.
-  5. **Whisper-Quiet Edge Instrument Chrome:** ≤10–12% perimeter rails (`9–11px` tabular numerals, `1px` rules) — zero oversized rounded pill buttons or heavy cards covering the data stage.
-- **Swappable Encoding Primitives (形 — Must Vary by Subject, NEVER Hardcode):**
-  - **No single glyph, layout, or dark/light theme is mandatory.** For example, 3D extruded prisms (`Deck.gl` massing) fit urban/building/capacity-density contexts, but feel out-of-place (*出戏*) on non-urban topics — freely swap to **2D etched micro-cell matrices** (Tufte/waffle bays), **concentric radial instruments** (NASA Eyes), **proportional braided rivers/ribbons** (Minard/Fisk), **stepped isoline fields** (Frostpunk), or **domain-native silhouettes**.
-  - **Never clone a previous prototype's skin** (e.g., never default every business scene to "dark background + 4-column Bezier + 3D blocks").
-- **Four Falsifiable Visual Gates (Self-Check on Rendered Screenshots):**
-  - **Gate A (Delete-the-Labels):** Mentally strip all text/numbers — does the geometry still convey the core contradiction or trend?
-  - **Gate B (Domain-Native Glyph Fit):** Does every primitive belong naturally to *this* subject (zero jarring/out-of-place props)?
-  - **Gate C (1m Macro + 10cm Micro):** Clear hierarchy from afar + authentic fine-grained data units up close?
-  - **Gate D (Anti-Office & Anti-Clone):** Neither an HTML-ized Word/PPT/Excel grid nor a mechanical copy-paste of another scene's template?
+1. **[HARD] Viewport-First Unified Stage (Anti-Card-Wall):**
+   - Keep the primary spatial stage + core timeline/lens controls visible inside the **first `1440×900` desktop viewport** (header + compact controls ≤ `180px` above stage; never push the main canvas below the fold with `500px+` of stacked hero prose and slider cards).
+   - Never satisfy M4 by stacking `>3` bordered vertical BI report cards or falling back to a 4-box PPT arrow diagram (`A → B → C → D`) to connect separated stages — keep the causal chain connected in **one unified spatial stage** and place extended R0/R1/R2 notes in a compact footer or drawer.
+2. **[HARD] Climactic First Frame (No Cold-Start Idle Landing):**
+   - Default landing step/timestamp must open on the **peak contradiction / crisis / bottleneck frame** (e.g., evening peak congestion, active memory preemption, or peak stress day) rather than an empty Step 0 or quiet morning frame.
+3. **[HARD] Five Invariant Laws (神 — Must Hold Across All Domains):**
+   - **Data IS the Geometry:** Core quantities directly drive area, ribbon width, micro-cell count, elevation, or contour — never uniform boxes with pasted numbers.
+   - **Micro/Macro Reading Density:** Clear system structure at 1m + real data-bearing micro-units at 10cm (individual loans, beds, memory blocks, warehouse cells, or trajectories — zero fake decorative noise).
+   - **Space Carries Meaning:** Continuous terrain, stepped thermal/density field, architectural plan, coordinate plane, or naturally bundled trajectories — never isolated boxes on blank voids or random ant-dots.
+   - **Restrained Material Palette (2–3 Mineral/Ink Tones):** Crisp hairlines, coherent materiality, zero neon rainbow soup.
+   - **Whisper-Quiet Edge Instrument Chrome:** ≤10–12% perimeter rails (`9–11px` tabular numerals, `1px` rules) — zero oversized rounded pill buttons or heavy cards covering the data stage.
+4. **[TAILORABLE] Swappable Encoding Primitives (形 — Must Vary by Subject, NEVER Hardcode):**
+   - **No single glyph, layout, or dark/light theme is mandatory.** 3D extruded prisms (`Deck.gl` massing) fit urban/building contexts, but feel out-of-place (*出戏*) on non-urban subjects — freely swap to **2D etched micro-cell matrices**, **architectural floorplans/bed grids**, **concentric radial instruments**, **proportional braided rivers/ribbons**, **stepped isoline fields**, or **domain-native silhouettes**. Never clone a previous prototype's skin.
+5. **[HARD] Four Falsifiable Visual Gates (Self-Check on Screenshots):**
+   - **Gate A (Delete-the-Labels):** Mentally strip all text/numbers — does the geometry still convey the core contradiction?
+   - **Gate B (Domain-Native Glyph Fit):** Does every primitive belong naturally to *this* subject (zero jarring props)?
+   - **Gate C (1m Macro + 10cm Micro):** Clear hierarchy from afar + authentic fine-grained data units up close?
+   - **Gate D (Anti-Office & Anti-Clone):** Neither an HTML-ized Word/PPT/Excel grid nor a mechanical copy-paste of another scene's template?
+
+## Step 4 — Automated Model, Dual-Clock & Truth QA (`check-scene.mjs`)
+
+1. **[HARD] Expose QA Bridge:**
+   - `window.__SCENE_INSPECT__()` returning `{ engine, engineVersion, rendererType, beatIndex, scenarioId, metrics, errors }`.
+   - `window.__SCENE_API__` exposing `{ setBeat, snapshot, restore }` (plus optional scenario setters).
+2. **[HARD] Run Automated Scene QA:**
+   ```bash
+   node <repo>/scripts/check-scene.mjs <out/index.html> --out <out/qa/scene-report.json>
+   ```
+   Must pass `0 blocking` (zero page/console errors, zero `NaN`/`Infinity`/`undefined` in metrics or DOM, bit-identical `snapshot → perturb → restore` parity, responsive counterfactual controls, non-idle first frame, and R0/R1/R2 disclosure).
+
+## Step 5 — Visual Layout QA (`check-report.mjs`) & Offline Delivery
+
+1. **[HARD] Offline Hygiene:** Tier 1a ships as one zero-dependency offline HTML file. Tier 1b/2/3 ships as a self-contained local directory (`index.html`, `model.js`, `styles.css`, `vendor/*`) working cleanly via `file://` with zero live CDN gamble.
+2. **[HARD] Run Visual QA & Inspect Screenshots:**
+   ```bash
+   node <repo>/scripts/check-report.mjs <out/index.html> --out <out/qa>
+   ```
+   Fix all blocking items (`document-overflow-x`, `clipped-table-overflow`, `svg-viewbox-overflow`, `svg-text-overlap`, `svg-text-clipped`) and review warnings (`m4-stage-below-fold`, `svg-text-occluded-by-shape`, `scrollable-desktop-table`), then visually inspect desktop (`1440×900`) and mobile (`390×844`) screenshots against Gates A–D before handoff.

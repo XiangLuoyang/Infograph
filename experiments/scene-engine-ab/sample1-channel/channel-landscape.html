@@ -1186,7 +1186,7 @@
           ? '<span class="mob-hide">暗夜</span>仪器'
           : '<span class="mob-hide">典藏</span>铜版';
         document.getElementById('dayLabel').textContent = `DAY ${st.day}`;
-        document.getElementById('conserveStatus').textContent = `30D CONSERVATION · ${st.conservedAll30Days ? 'PASS' : 'FAIL'}`;
+        document.getElementById('conserveStatus').textContent = `R0 30D CONSERVATION · ${st.conservedAll30Days ? 'PASS' : 'FAIL'}`;
         document.getElementById('formulaReadout').textContent = `DAY ${d.day}: A(入${d.cumRecA}-销${d.cumServedA}=存${d.invA}) · B(入${d.cumRecB}-销${d.cumServedB}=存${d.invB}, 缺${d.cumUnmetB})`;
 
         const cn = document.getElementById('cornerNote');
@@ -1328,8 +1328,20 @@
       window.__SCENE_API__ = {
         setPlan: (p) => { ctrl.updateParams({ plan: p }); updateHUD(); },
         setDay: (d) => { ctrl.updateParams({ day: d }); updateHUD(); },
+        setBeat: (d) => { ctrl.updateParams({ day: Math.max(1, Math.min(30, Number(d) || 1)) }); updateHUD(); },
         setLens: (l) => { activeLens = l; updateHUD(); },
         setArchival: (flag) => { archivalMode = Boolean(flag); document.body.classList.toggle('archival', archivalMode); updateHUD(); },
+        snapshot: () => ({ params: ctrl.getParams(), lens: activeLens, archivalMode }),
+        restore: (snap) => {
+          if (!snap) return;
+          if (snap.params) ctrl.updateParams(snap.params);
+          if (snap.lens) activeLens = snap.lens;
+          if (typeof snap.archivalMode === 'boolean') {
+            archivalMode = snap.archivalMode;
+            document.body.classList.toggle('archival', archivalMode);
+          }
+          updateHUD();
+        },
         hoverOutlet: (idOrIdx) => {
           if (idOrIdx === null || idOrIdx === undefined) {
             hoveredItem = null;

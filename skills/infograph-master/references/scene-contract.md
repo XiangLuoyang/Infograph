@@ -63,9 +63,11 @@ Backed by `docs/foundations/six-spatial-benchmarks-reverse-engineering.md`. Stri
 
 ## Step 5 — Visual Layout QA (`check-report.mjs`) & Offline Delivery
 
-1. **[HARD] Offline Hygiene:** Tier 1a ships as one zero-dependency offline HTML file. Tier 1b/2/3 ships as a self-contained local directory (`index.html`, `model.js`, `styles.css`, `vendor/*`) working cleanly via `file://` with zero live CDN gamble.
+1. **[HARD] Offline & Responsive Hygiene (Physics Floor, Zero Layout Lock):**
+   - Tier 1a ships as one zero-dependency offline HTML file. Tier 1b/2/3 ships as a self-contained local directory (`index.html`, `model.js`, `styles.css`, `vendor/*`) loaded via classic `<script src="...">` (never `<script type="module">` across local files, which triggers browser `file://` CORS blocks) with zero live CDN gamble.
+   - Give every vector stage a proper `viewBox` and `svg { width: 100%; max-width: 100%; height: auto; display: block; }` so mobile (`390px`) scales cleanly without clipping text — while keeping page composition 100% free to match the subject (never clone a fixed sidebar shell).
 2. **[HARD] Run Visual QA & Inspect Screenshots:**
    ```bash
    node <repo>/scripts/check-report.mjs <out/index.html> --out <out/qa>
    ```
-   Fix all blocking items (`document-overflow-x`, `clipped-table-overflow`, `svg-viewbox-overflow`, `svg-text-overlap`, `svg-text-clipped`) and review warnings (`m4-stage-below-fold`, `svg-text-occluded-by-shape`, `scrollable-desktop-table`), then visually inspect desktop (`1440×900`) and mobile (`390×844`) screenshots against Gates A–D before handoff.
+   Fix all blocking items (`document-overflow-x`, `clipped-table-overflow`, `svg-viewbox-overflow`, `svg-text-overlap`, `svg-text-clipped`, `m4-stage-below-fold`) and review warnings (`m4-stage-low-on-fold`, `svg-text-occluded-by-shape`, `scrollable-desktop-table`), then visually inspect desktop (`1440×900`) and mobile (`390×844`) screenshots against Gates A–D before handoff.

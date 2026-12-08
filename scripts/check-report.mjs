@@ -161,13 +161,15 @@ function domAudit(){
  if(clippedTables.length)blocking.push({kind:'clipped-table-overflow',count:clippedTables.length,samples:clippedTables.slice(0,5),message:'Table columns extend past a non-scrollable clipping container and are silently cut off'});
  if(desktopScrollTables.length)warnings.push({kind:'scrollable-desktop-table',count:desktopScrollTables.length,samples:desktopScrollTables.slice(0,5),message:'Table requires horizontal scrolling even on wide desktop viewport'});
 
- // M4 Viewport-First advisory: when window.__SCENE_INSPECT__ is present on desktop, verify primary visual stage isn't pushed far below fold
+ // M4 Viewport-First gate: when window.__SCENE_INSPECT__ is present on desktop, block stages pushed below y=480px (warn above y=320px)
  if(typeof window.__SCENE_INSPECT__==='function'&&innerWidth>=1200){
   const stageCandidates=[...document.querySelectorAll('#stage, [data-stage], .stage, canvas, svg')].map(el=>({el,r:el.getBoundingClientRect()})).filter(x=>x.r.width>=360&&x.r.height>=180);
   if(stageCandidates.length){
    const firstStage=stageCandidates.sort((a,b)=>a.r.top-b.r.top)[0];
-   if(firstStage.r.top>420){
-    warnings.push({kind:'m4-stage-below-fold',stageTop:Math.round(firstStage.r.top),stageBottom:Math.round(firstStage.r.bottom),viewportHeight:innerHeight,message:'M4 primary visual stage starts far below the top of the desktop viewport; compact header/controls so the stage fits cleanly above the fold'});
+   if(firstStage.r.top>480){
+    blocking.push({kind:'m4-stage-below-fold',stageTop:Math.round(firstStage.r.top),stageBottom:Math.round(firstStage.r.bottom),viewportHeight:innerHeight,message:'M4 primary visual stage starts below y=480px on desktop; compact header/controls so the primary spatial stage stays cleanly above the fold'});
+   }else if(firstStage.r.top>320){
+    warnings.push({kind:'m4-stage-low-on-fold',stageTop:Math.round(firstStage.r.top),stageBottom:Math.round(firstStage.r.bottom),viewportHeight:innerHeight,message:'M4 primary visual stage starts relatively low on desktop (y>320px); tighten header/controls for immediate above-the-fold framing'});
    }
   }
  }

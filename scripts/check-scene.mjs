@@ -58,23 +58,35 @@ function scanInvalidValues(obj, path = 'root', out = []) {
   return out;
 }
 
-function checkConservationSanity(obj, path = 'metrics', violations = []) {
+function checkModelInvariants(obj, path = 'metrics', violations = []) {
   if (!obj || typeof obj !== 'object') return violations;
   if (Array.isArray(obj)) {
-    obj.forEach((v, i) => checkConservationSanity(v, `${path}[${i}]`, violations));
+    obj.forEach((v, i) => checkModelInvariants(v, `${path}[${i}]`, violations));
     return violations;
+  }
+  // Universal domain-agnostic invariant contract: inspect.invariants = [{ name, pass, detail }]
+  if (Array.isArray(obj.invariants)) {
+    for (const inv of obj.invariants) {
+      if (inv && typeof inv === 'object' && inv.pass === false) {
+        violations.push({ path: `${path}.invariants`, rule: String(inv.name || 'invariant'), detail: inv.detail ?? null });
+      }
+    }
+  }
+  // Bounded share/rate sanity checks (generic across queueing, medical, compute, supply domains)
+  for (const key of ['fillRatePct', 'utilizationPct', 'occupancyPct', 'serviceRatePct']) {
+    if (typeof obj[key] === 'number' && (obj[key] < -0.1 || obj[key] > 100.5)) {
+      violations.push({ path, rule: `0 <= ${key} <= 100`, value: obj[key] });
+    }
   }
   if (typeof obj.served === 'number' && typeof obj.demand === 'number' && obj.served > obj.demand + 1e-6) {
     violations.push({ path, rule: 'served <= demand', served: obj.served, demand: obj.demand });
-  }
-  if (typeof obj.fillRatePct === 'number' && (obj.fillRatePct < -0.1 || obj.fillRatePct > 100.5)) {
-    violations.push({ path, rule: '0 <= fillRatePct <= 100', fillRatePct: obj.fillRatePct });
   }
   if (obj.conservedAll30Days === false || obj.conserved === false) {
     violations.push({ path, rule: 'conservation-flag', value: false });
   }
   for (const [k, v] of Object.entries(obj)) {
-    if (v && typeof v === 'object' && violations.length < 10) checkConservationSanity(v, `${path}.${k}`, violations);
+    if (k === 'invariants') continue;
+    if (v && typeof v === 'object' && violations.length < 10) checkModelInvariants(v, `${path}.${k}`, violations);
   }
   return violations;
 }
@@ -224,8 +236,8 @@ export async function checkScene(file, { out = null, allowNetwork = false } = {}
       const invalids = scanInvalidValues(metricPayload);
       if (invalids.length) blocking.push({ kind: 'invalid-metric-values', samples: invalids });
 
-      const conservationIssues = checkConservationSanity(initialInspect);
-      if (conservationIssues.length) blocking.push({ kind: 'conservation-violation', samples: conservationIssues });
+      const invariantIssues = checkModelInvariants(initialInspect);
+      if (invariantIssues.length) blocking.push({ kind: 'model-invariant-violation', samples: invariantIssues });
     }
 
     // 2. Dual-clock deterministic snapshot/restore round-trip & cold-start check

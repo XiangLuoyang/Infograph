@@ -1,6 +1,8 @@
-# Enterprise & Deep-Pipeline Routes (Route B & QD01–QD05)
+# Enterprise & Deep-Pipeline Routes (Archived Legacy Layer: Route B & QD01–QD05)
 
-Use this reference only when escalating beyond everyday **Route A1 / A2 / A3** work — such as redesigning a complex multi-page dashboard with regression locks, running formal SHA-256 execution receipts, or orchestrating full `QD01–QD05` specialist compilers.
+> **Scope Boundary (Do Not Load By Default):** This layer (`scripts/infograph.mjs start-workflow`, `engine/*`, and `QD01–QD05` JSON contract validators) is an **archived legacy enterprise governance track** preserved for formal SHA-256 audit trails and multi-page regression locks. For all standard dashboards, charts, flowcharts, visual metaphors, and M4 interactive scenes, stay on the active **Route A1–A4** production core in `SKILL.md` (`theme-pack`, `chart-craft`, `check-flowchart`, `check-metaphor`, `route-scene`, `check-scene`, `check-report`).
+
+Use this reference **only** when the user explicitly requests formal SHA-256 execution receipts, multi-page dashboard regression refactoring, or full `QD01–QD05` contract audits.
 
 ## Route B — Full P1–P4 Execution Architecture (Formal SHA-Bound Audits)
 1. From the repository/package root execute `node scripts/infograph.mjs preflight`, then `node scripts/infograph.mjs start-workflow <redesign|create|critique> <source> <new-run-dir>`. Read `repo:docs/EXECUTION-ARCHITECTURE.md` for exact contracts. Keep private run files outside the repository.

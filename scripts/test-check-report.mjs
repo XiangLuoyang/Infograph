@@ -102,7 +102,22 @@ try{
  assert.ok(flowWarnKinds.has('wide-scrollable-svg'),'expected desktop wide-scrollable-svg warning');
  assert.ok((badFlow.viewports[0].screenshots.slices||[]).length===2,'expected desktop mid/end scroll slices for wide flowchart SVG');
 
- console.log('PASS: check-report standalone browser QA tests (clean, defects, contrast, real dashboard, flowchart QA)');
+ // 6. M4 Viewport-First blocking gate: stage pushed below y=480px fails as blocking
+ const pushedM4Html=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+  body{margin:0;background:#fff;color:#111;font:14px/1.5 system-ui,sans-serif}.spacer{height:640px}
+ </style></head><body><main>
+  <h1>Pushed M4 Scene</h1>
+  <div class="spacer">Oversized hero wall</div>
+  <div id="stage"><svg width="640" height="320" viewBox="0 0 640 320"><rect x="10" y="10" width="620" height="300" fill="#eee"/></svg></div>
+  <script>window.__SCENE_INSPECT__=()=>({engine:'svg',beatIndex:1,metrics:{x:1},errors:[]});</script>
+ </main></body></html>`;
+ const pushedFile=join(temp,'pushed-m4.html');
+ writeFileSync(pushedFile,pushedM4Html);
+ const pushed=run([pushedFile,'--out',join(temp,'pushed-m4-out')],false);
+ assert.equal(pushed.status,'fail');
+ assert.ok(pushed.viewports[0].blocking.some(b=>b.kind==='m4-stage-below-fold'),'expected blocking m4-stage-below-fold');
+
+ console.log('PASS: check-report standalone browser QA tests (clean, defects, contrast, real dashboard, flowchart QA, M4 fold gate)');
 }finally{
  rmSync(temp,{recursive:true,force:true});
 }

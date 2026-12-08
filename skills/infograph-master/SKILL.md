@@ -2,65 +2,60 @@
 name: infograph-master
 description: Create evidence-grounded visualizations, business dashboards, narrative reports, maps, diagrams and custom interactive HTML. Route by task to visual design, narrative, specialist and engineering assets.
 ---
-# Infograph Master V1.3.0 — engineering candidate
+# Infograph Master V1.3 — Active Production Router
 
-Use the full Infograph repository (do not copy this file alone). **Path convention:** `references/*`, `engine/*`, `visual-intelligence/*`, `visual-metaphor-intelligence/*`, and skill-local script forwarders `scripts/*` are relative to `skills/infograph-master/`; you may run CLI tools via **either** `infograph-cli <tool>` (globally installed in `~/.local/bin`), `node <skill-dir>/scripts/<tool>.mjs` (auto-forwards through symlink to repo root), or `node <repo-root>/scripts/<tool>.mjs`. Always load references/acceptance.md and references/design-principles.md; budget cannot waive blocking requirements. Infograph is a **cross-domain universal visual expression Skill** (science, engineering, history/geography, education, product, and business). For raw or multi-faceted source material (papers, docs, PRDs, reports, textbooks, historical accounts, RFCs, SOPs), run **Phase 0** below automatically to distill core essence and synthesize all applicable **Route A1–A4** tracks; escalate to `references/enterprise-routes.md` only for formal SHA-audited multi-page redesigns or `QD01–QD05` specialist runs.
+Use the full repository (do not copy this file alone). **CLI invocation** (equivalent anywhere): `infograph-cli <tool>`, `node <skill-dir>/scripts/<tool>.mjs`, or `node <repo-root>/scripts/<tool>.mjs`. Paths below are relative to `skills/infograph-master/`.
 
-## Phase 0 — Universal Five-Mode Decomposition & Multi-Route Synthesis (Default Intake)
+Always load references/acceptance.md and references/design-principles.md; budget never waives blocking defects.
 
-Load `references/content-decomposition.md` whenever the user supplies raw/unstructured content or asks for a visual explanation/infographic without restricting output to one narrow chart or diagram. Do **not** wait for the user to manually ask for extraction, metaphors, flowcharts, or simulations — run the decomposition automatically. **Pause cadence:** if the request is ambiguous or open-ended, output the compact Decomposition Blueprint and WAIT for confirmation; if the user already provided an unambiguous full specification (or said *"直接生成"* / *"skip confirmation"*), include the compact blueprint inline and proceed directly without stalling:
-1. **Distill Core Essence**: Strip noise into a 1-sentence thesis, 3–5 load-bearing pillars, and verified facts/boundaries (R0 Observed Facts/Math vs. R1 Conditional Rules vs. R2 Assumptions/Hypotheses).
-2. **Run Five-Mode Evidence-Gated Scan** (domain-agnostic; evaluate all five by default, propose **only** modes backed by real source evidence — never invent fake metaphors, flowcharts, or pseudo-simulations):
-   - **M1 Quantitative & Analytical Evidence** (KPIs, experimental data, comparisons, trends, distributions) → **Route A1** (Hero + `chart-craft.mjs` charts).
-   - **M2 Topology, Process & Architecture** (ordered stages, cross-role swimlanes, system architecture, decision gates, causal chains) → **Route A2** (`ProcessIR` + `check-flowchart.mjs --embed`).
-   - **M3 Structure, Anatomy & Physical Metaphor** (mechanisms, cutaways, exploded/domain structure, constraints, trade-offs, physical analogies) → **Route A3** (VMI P1–P3 + unified physical stage).
-   - **M4 Dynamic Scene, Spatio-Temporal World & Simulation** (persistent space/map, multi-actor evolution over time, camera beats, interactive counterfactual experiments) → **Route A4** (`scripts/route-scene.mjs` + `references/scene-contract.md`).
-   - **M5 Reference, Formulas, Risks & Decisions** (exact lookup tables, equations, parameter matrices, caveats, action items) → Structured table / formula / decision strip (no forced artwork).
-3. **Confirm Blueprint, Then Synthesize One Unified Artifact**: Present the compact (`<= 12` line) Decomposition Blueprint and pause for user sign-off or tweaks. Once approved, combine all confirmed routes into **one cohesive artifact** (single-file offline HTML by default; self-contained local directory + desktop/mobile screenshots when M4 Tier 1b/2/3 loads local vendor libraries) sharing one Iconic Visual World (`<world-id>`), consistent entity naming, and unified verification (`check-flowchart.mjs` / `check-metaphor.mjs` / `check-report.mjs` / `__SCENE_INSPECT__`). Skip Phase 0 multi-route synthesis only for explicitly narrow single-chart or single-diagram requests.
+## Phase 0 — Automatic Five-Mode Intake (Default for Raw / Multi-Faceted Material)
 
-## Primary Production Routes
+Load `references/content-decomposition.md` whenever the user supplies raw prose/data/docs without restricting output to one single chart or diagram:
+1. **Distill Core Essence**: 1-sentence thesis, 3–5 load-bearing pillars, and strict evidence stratification (**R0** Observed Facts/Exact Math · **R1** Conditional Rules · **R2** Assumptions/Counterfactuals).
+2. **Evidence-Gated Five-Mode Scan** (evaluate all five; render **only** modes backed by real source evidence):
+   - **M1 Quantitative & Analytical** → **Route A1** (Hero + `chart-craft.mjs`)
+   - **M2 Topology, Process & Architecture** → **Route A2** (`ProcessIR` + `check-flowchart.mjs`)
+   - **M3 Structure, Anatomy & Physical Metaphor** → **Route A3** (VMI P1–P3 + unified physical stage)
+   - **M4 Dynamic Spatio-Temporal World & Simulation** → **Route A4** (`route-scene.mjs` + `check-scene.mjs` + `check-report.mjs`)
+   - **M5 Reference Tables, Equations, Risks & Decisions** → Clean structured table / formula / decision strip
+3. **Blueprint Cadence**: If the ask is open-ended, output the `<= 12`-line Decomposition Blueprint and pause for sign-off; if unambiguous or the user opted out (*"直接生成"* / *"skip confirmation"*), emit it inline and build immediately. Synthesize confirmed modes into **one cohesive artifact** sharing one Iconic Visual World (`<world-id>`).
 
-**Route A1 — Standard Dashboards, Charts & Executive Reports (default):**
-Use `references/standard-reporting.md` for business dashboards, KPI briefs, analytical charts, and standalone interactive HTML:
-1. Lock audience, decision, metric definitions, units, period, baseline, and observed-fact vs. assumption boundaries.
-2. Choose an intentional **Layout Spine** (`Editorial`/`Matrix`/`Hierarchical`/`Flow`/`Spatial`), pull one of **10 WCAG-verified Iconic Visual Worlds** via `node scripts/theme-pack.mjs --theme <id> --style-tag` (from `visual-intelligence/report-themes.json` — Core: `nature-plate`, `ft-editorial`, `tufte-unigrid`, `feltron-nocturne`, `imhof-atlas`; Award-Winning: `pandemic-ledger`, `scmp-cutaway`, `data-humanism`, `beck-transit`, `braun-instrument` — each carrying unified Report, Chart, Flowchart & Route A3 Metaphor contracts), **break Bar-Chart Gravity BEFORE writing HTML** by running `node scripts/recommend-charts.mjs --csv <data.csv>` (or `--shape <key>`) and enforcing the plain-bar quota (`<= 1–2` plain bar charts in `>= 3`-chart reports; never 2 consecutive plain bar sections), build high-craft interactive charts via `visual-intelligence/chart-craft.mjs` / `node scripts/render-chart.mjs` (**20 publication chart types** across catalog families F01–F08: `direct-bar`, `variance-split`, `synced-trend`, `waterfall`, `heat-matrix`, `deviation-bar`, `small-multiples`, `slopegraph`, `quadrant-bubble`, `bullet-range`, `sankey-flow`, `marimekko`, `treemap`, `beeswarm-strip`, `ridgeline-dist`, `dumbbell-gap`, `bump-rank`, `waffle-unit`, `funnel-stage`, `upset-sets`), and wire world-styled controls + synced crosshair + linked brushing + entity inspector via `visual-intelligence/interaction-craft.mjs` (`references/interaction-craft.md`).
-3. Build self-contained offline HTML following DP01–DP05 (`references/design-principles.md`) and `references/acceptance.md`.
-4. Run `node scripts/check-report.mjs <report.html> --out <qa-dir>` to verify desktop/mobile overflow, SVG viewBox bounds, SVG label collisions, console/page errors, offline isolation, and contrast; inspect the saved screenshots and fix defects before handoff.
+## Active Production Routes (First-Class Core)
 
-**Route A2 — Flowcharts, Swimlanes & System Architecture Diagrams:**
-Use `references/flowchart-craft.md` (backed by `repo:docs/foundations/flowchart-aesthetic-grammar.md`) for process flows, cross-functional swimlanes, decision trees, or technical architecture diagrams:
-1. Author semantic `ProcessIR` JSON first (`lanes`, `zones`, differentiated node types, weighted edge roles, explicit `"role": "return"` for feedback loops, unique node titles, optional `meta.kpis` / `meta.rules`).
-2. Select one of the **10 unified Iconic Visual Worlds** (`nature-plate`, `ft-editorial`, `tufte-unigrid`, `feltron-nocturne`, `imhof-atlas`, `pandemic-ledger`, `scmp-cutaway`, `data-humanism`, `beck-transit`, `braun-instrument` — or legacy IDs `editorial-print`, `linear-obsidian`, `vercel-alabaster`, `swiss-blueprint`, `vignelli-transit`) AND a fitting **Layout Spine** (`--layout auto|sidebar-inspector|dossier-grid|cockpit-stage|editorial-scroll`) matched to the domain's temperament — vary across warm editorial (`ft-editorial`), dark telemetry (`feltron-nocturne`), industrial instrument (`braun-instrument`), and drafting sheet (`swiss-blueprint`) rather than repeating the same blue-on-gray shell.
-3. Compile and verify geometry/taste/proportion gates with `node scripts/check-flowchart.mjs <process-ir.json> --theme <id> --direction auto --layout auto --html <out.html>` (authentic per-world materiality, auto-computed KPIs, theme-synced legend, and native mobile Step-Flow view — or `--embed --svg <out.svg>` when embedding into a larger report). Keep typical SOPs concise (`14–28` nodes), mark rejection ends `status: "alert"`, never ship ultra-wide `> 2400px` horizontal ribbons when `--direction down` fits cleanly, and verify desktop/mobile screenshots with `node scripts/check-report.mjs`.
+- **Route A1 — Dashboards, Charts & Executive Reports** (`references/standard-reporting.md` + `references/interaction-craft.md`):
+  1. Pick a **Layout Spine** (`Editorial`/`Matrix`/`Hierarchical`/`Flow`/`Spatial`) and 1 of **10 WCAG-verified Iconic Visual Worlds** (`infograph-cli theme-pack --theme <world-id> --style-tag` from `visual-intelligence/report-themes.json`: `nature-plate`, `ft-editorial`, `tufte-unigrid`, `feltron-nocturne`, `imhof-atlas`, `pandemic-ledger`, `scmp-cutaway`, `data-humanism`, `beck-transit`, `braun-instrument`).
+  2. Break Bar-Chart Gravity first: `infograph-cli recommend-charts --csv <data.csv>` (max 1–2 plain bars in `>= 3`-chart reports; never 2 consecutive). Render via `visual-intelligence/chart-craft.mjs` / `infograph-cli render-chart` (20 publication chart types) + `visual-intelligence/interaction-craft.mjs`.
+  3. Verify offline HTML & inspect desktop/mobile screenshots: `infograph-cli check-report <out.html> --out <qa-dir>`.
 
-**Route A3 — Visual Metaphor Craft (Abstract Business/System Mechanisms):**
-Use `references/metaphor-craft.md` (backed by `repo:docs/foundations/metaphor-visual-craft.md`) alongside `visual-metaphor-intelligence/GUIDE.md` (P1–P3) whenever explaining an abstract mechanism via physical analogy:
-1. Run VMI P1–P3 as the analytical brain (mechanism abstraction, cross-domain analogy, anti-deception hard gates, counterexamples, retained plain evidence). Never ship `scene.mjs` (P4 wireframe only) as final art and never build "boxed icons + dashed flowchart arrows".
-2. Express relationships inside one **unified, mechanically plausible physical stage** (closed 4-wall vessels, bolted flanges, top/bottom manifolds that never pierce vertical sight-windows, real flanged valve silhouettes).
-3. Probe image-generation capability first (native image tool or `node scripts/generate-metaphor-plate.mjs --probe [--world <visual-world-id>]`). Whenever available, prefer **Track B** and pass `--world <visual-world-id>` so lighting, studio backdrop, and material language automatically match the report's visual world: **Track B1** (orthographic zero-text fault plate edited into a pixel-locked repaired counterpart plate, calibrated with `node scripts/calibrate-metaphor-plates.mjs`, composited per-component on `<canvas>`) for discrete states, or **Track B2** (one orthographic zero-text empty-glass clean plate matching light or dark host palette + live dynamic `<canvas>` liquid/actuator fills inside measured glass cavities) for continuous slider simulators. **Never silently degrade to Track A**: fall back to Track A only when no image tool/API key is available (or pure code / dynamic N is requested), explicitly warn the user that fidelity will be lower than Track B, provide the `~/.config/infograph/env` setup command (`GEMINI_API_KEY` / `OPENAI_API_KEY`), and enforce deep charcoal/bronze frames (`>= 4.5:1` vs light paper) + saturated jewel fluid fills.
-4. Run `node scripts/check-metaphor.mjs <artifact.html>` and inspect rendered screenshots across desktop/mobile and light/dark host themes before handoff.
+- **Route A2 — Flowcharts, Swimlanes & Architecture Diagrams** (`references/flowchart-craft.md`):
+  1. Author semantic `ProcessIR` JSON (`14–28` nodes standalone / `6–14` embedded; explicit `"role": "return"` for loops; `status: "alert"` for rejection ends).
+  2. Compile & audit geometry/taste: `infograph-cli check-flowchart <ir.json> --theme <world-id> --direction auto --layout auto --html <out.html>` (or `--embed --svg <out.svg>`). Match world + layout spine to domain; verify screenshots with `check-report`.
 
-**Route A4 — Dynamic Scenes, Spatio-Temporal Worlds & Interactive Simulations (M4):**
-Follow the self-contained **5-Step Route A4 Runbook** in `references/scene-contract.md` whenever persistent spatial context, multi-actor time evolution, or counterfactual sandbox exploration materially improves understanding (across science, engineering, history/geography, education, or business):
-1. Run `<repo>/scripts/route-scene.mjs --entities <N> --spatial <2d-diagram|2.5d-world|3d-geometry> --flow <true|false> --timeline <true|false> [--choreography <none|basic|complex>]` and load **only** the minimal files listed in `decision.loadOnly` (including `repo:skills/narrative-design/tests/protocol.md` for mechanism/story truth auditing).
-2. Keep deterministic calculations in pure JS (`model.js`, R0/R1/R2 tagged), separate Simulation Clock from Narrative Clock (`snapshot`/`restore`), enforce the **Viewport-First Unified Stage, Climactic First Frame, and Spatial "Spirit vs. Form" Grammar (Gates A–D)** in `references/scene-contract.md` (vary domain-native glyphs & materiality; never collapse M4 into a long-scroll card wall or cloned dark-block template).
-3. Run **both** automated QA gates from `<repo-root>`: `node scripts/check-scene.mjs <index.html>` (model/restore/separation/truth-lint) AND `node scripts/check-report.mjs <index.html> --out <qa-dir>` (DOM/SVG layout, clipped tables/labels, contrast, desktop & mobile screenshots), then visually inspect the saved screenshots before handoff.
+- **Route A3 — Visual Metaphor Craft** (`references/metaphor-craft.md` + `visual-metaphor-intelligence/GUIDE.md`):
+  1. Run VMI P1–P3 for mechanism abstraction, analogy comparison, anti-deception gates, and retained plain evidence. Never ship `scene.mjs` (wireframe only) or boxed-icon flowcharts.
+  2. Probe image generation first (native image tool or `infograph-cli generate-metaphor-plate --probe --world <world-id>`). Prefer **Track B** (B1 pixel-locked fault/repaired plates via `calibrate-metaphor-plates`; B2 single empty-glass clean plate + live `<canvas>` fill). Never silently degrade to Track A — warn user and surface `~/.config/infograph/env` setup if unavailable.
+  3. Audit with `infograph-cli check-metaphor <out.html>` and inspect rendered screenshots.
 
-## Six-Dimensional Aesthetic Foundations (Load by Design Decision)
+- **Route A4 — Dynamic Scenes & Interactive Simulations** (`references/scene-contract.md`):
+  1. Route deterministically first: `infograph-cli route-scene --entities <N> --spatial <2d-diagram|2.5d-world|3d-geometry> --flow <bool> --timeline <bool> [--choreography <none|basic|complex>]` and load **only** `decision.loadOnly`.
+  2. Compose a **subject-native, viewport-first spatial stage** (no fixed template shell — vary composition freely across full-bleed map, copperplate sheet, radial instrument, or micro-cell field), enforce pure JS `model.js` + Dual Clocks + `snapshot`/`restore` + climactic default frame + the **Five Invariant Laws & Gates A–D**.
+  3. Pass **both** blocking QA gates (`infograph-cli check-scene <index.html>` + `infograph-cli check-report <index.html> --out <qa-dir>` — catches fold-push `stageTop > 480px`, SVG overlap/clipping, mobile overflow, and non-reversible state) and inspect rendered screenshots.
 
-This skill encodes a full multi-dimensional grammar of visual craft — **not** only charts or metaphors. Consult `references/visual-design.md` (and `references/context-guide.md` for indexed retrieval) and load the compact foundation modules matching the decisions your artifact requires:
-- **Color**: `visual-intelligence/color-foundations.md` (semantic polarity, restrained accent hierarchy, contrast & CVD safety)
-- **Typography**: `visual-intelligence/typography-foundations.md` (editorial scale, CJK/Latin pairing, tabular numerals, hierarchy)
-- **Layout & Composition**: `visual-intelligence/composition-fundamentals.md` (spatial spine, breathing room, visual weight, responsive reflow)
-- **Material & Surface**: `visual-intelligence/material-foundations.md` (paper/stone/metal/glass coherence, depth without muddy soup)
-- **Motion & Interaction**: `references/interaction-craft.md` (`visual-intelligence/interaction-craft.mjs` — synced crosshairs, linked brushing, entity inspector, scenario presets, world-styled controls) + `visual-intelligence/motion-foundations.md` + `references/contextual-focus.md`
-- **Representation & Narrative**: `visual-intelligence/representation-foundations.md` + `repo:skills/narrative-design/SKILL.md` (encoding-to-question fit, cognitive progression)
+## Six-Dimensional Foundations (Load Only What This Artifact Needs)
 
-## Escalation & Revision Routes
+Index: `references/visual-design.md` · `references/context-guide.md`.
+- **Color**: `visual-intelligence/color-foundations.md`
+- **Typography**: `visual-intelligence/typography-foundations.md`
+- **Composition**: `visual-intelligence/composition-fundamentals.md`
+- **Material**: `visual-intelligence/material-foundations.md`
+- **Motion & Interaction**: `references/interaction-craft.md` · `visual-intelligence/motion-foundations.md` · `references/contextual-focus.md`
+- **Representation & Narrative**: `visual-intelligence/representation-foundations.md` · `repo:skills/narrative-design/SKILL.md`
 
-- **Revising an existing dashboard/HTML**: load `references/reconstruction-entry.md` FIRST to recover business intent, preserve semantic assets, and avoid cosmetic-only drift.
-- **Enterprise multi-page refactors, formal SHA-bound CLI runs (`Route B`), or `QD01–QD05` specialist compilers**: load `references/enterprise-routes.md` (`references/modes.md` only when deeper domain routing is needed).
+## Escalation & Archived Legacy Layer
+
+- **Revising an existing HTML/dashboard**: load `references/reconstruction-entry.md` FIRST to recover intent and avoid cosmetic drift.
+- **Legacy Enterprise Contracts (`Route B` / `engine/*` / `QD01–QD05`)**: **do NOT load for standard Route A1–A4 work.** Escalate to `references/enterprise-routes.md` (`references/modes.md`) only when the user explicitly requests formal SHA-256 execution receipts or multi-page `QD01–QD05` contract audits.
 
 ## Invariant Guardrails
 
-Truth, privacy, domain accuracy, and accessibility override aesthetics. Explicit user constraints override defaults. Never invent evidence, claim causality from correlation, bake metrics into raster artwork, or claim tested quality without inspecting rendered output. Keep deliverables proportional: brief, evidence map, design rationale, artifact, and actual checks can be compact.
+Truth, domain accuracy, privacy, and accessibility override aesthetics. Explicit user constraints override defaults. Never invent evidence, imply causality from correlation, bake text into raster artwork, or claim visual QA passed without inspecting rendered screenshots.

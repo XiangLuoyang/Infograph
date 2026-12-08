@@ -27,9 +27,11 @@ Then read **only the single tier file** returned in `decision.loadOnly` (`refere
 
 ## 2. Visual World & Delivery Hygiene
 
-- **Inherit one Iconic Visual World (`theme-pack.mjs`)** — e.g., `imhof-atlas` for historical/geospatial cartography, `ft-editorial` / `braun-instrument` for business/engineering sandboxes, `nature-plate` for scientific mechanisms. Never default to generic neon-on-black game chrome.
+- **Inherit one Iconic Visual World (`theme-pack.mjs`) with Subject-Native Materiality:** Do **not** default every interactive simulation to dark monitoring chrome (`feltron-nocturne`). For finance, economics, history, policy, and healthcare dossiers, prefer warm archival paper, editorial print, or architectural drafting vellum (`ft-editorial`, `tufte-unigrid`, `braun-instrument`, `imhof-atlas`, `pandemic-ledger`); reserve deep dark instrument palettes for nocturnal telemetry, orbital/maritime radiance, or dense luminous trajectory fields.
+- **Viewport-First Unified Stage (Anti-Card-Wall Rule):** An M4 scene must keep its primary spatial stage and core timeline/lens controls visible inside the **first `1440×900` desktop viewport** (keep header + compact controls ≤ `180px` above the stage; never push the main canvas below the fold with `500px+` of hero prose and slider cards). Never satisfy M4 by stacking `>3` bordered vertical BI report cards or falling back to a 4-box PPT arrow diagram (`A → B → C → D`) to explain cross-stage causality — keep the core causal chain connected inside **one unified spatial stage** and tuck long R0/R1/R2 notes into a compact footer, drawer, or bottom strip.
+- **Climactic First Frame (No Cold-Start Idle Landing):** Time-evolving simulations must **land by default on the peak contradiction / crisis / bottleneck frame** (e.g., evening peak congestion, active preemption wall, or peak stress day) rather than an empty Step 0 or quiet morning frame, so the very first second passes Gate A without requiring manual scrubbing.
 - **No live CDN gamble:** Tier 1a ships as a zero-dependency single-file offline HTML. Tier 1b/2/3 may ship as a **self-contained local directory** (`index.html`, `model.js`, `styles.css`, `vendor/*`) that works directly via `file://` with local vendor files.
-- **Visual verification:** Capture and inspect desktop (`1400×900`) and mobile (`390×844`) screenshots across key chapters and counterfactual states before handoff (and share screenshots when the user wants quick mobile/chat review).
+- **Visual verification:** Run `node scripts/check-report.mjs` and visually inspect desktop (`1440×900`) and mobile (`390×844`) screenshots across peak and counterfactual states before handoff.
 
 ## 3. Spatial "Spirit vs. Form" Grammar (神似不固化 · Anti-Template Guardrail)
 

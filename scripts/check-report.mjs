@@ -68,8 +68,34 @@ function domAudit(){
     }
    }catch{warnings.push({kind:'svg-bounds-unavailable',id:svgId})}
   }
-  // Pairwise visible SVG <text> label collision check + tiny rendered SVG text warning
-  const boxes=[];
+  // Pairwise visible SVG <text> label collision, viewport/container clipping, shape occlusion, and tiny scaled SVG text
+  const svgRect=svg.getBoundingClientRect();
+  const svgClipHidden=getComputedStyle(svg).overflow!=='visible';
+  let clipRight=innerWidth,clipLeft=0,inScroller=false;
+  for(let p=svg.parentElement;p&&p!==document.body;p=p.parentElement){
+   const pcs=getComputedStyle(p);
+   if(/auto|scroll/.test(pcs.overflowX)&&p.scrollWidth>p.clientWidth+10){inScroller=true;break;}
+   if(/hidden|clip/.test(pcs.overflowX)){
+    const pr=p.getBoundingClientRect();
+    clipRight=Math.min(clipRight,pr.right);
+    clipLeft=Math.max(clipLeft,pr.left);
+   }
+  }
+  const effRight=inScroller?(svgClipHidden?svgRect.right:Infinity):(svgClipHidden?Math.min(clipRight,svgRect.right):clipRight);
+  const effLeft=inScroller?(svgClipHidden?svgRect.left:-Infinity):(svgClipHidden?Math.max(clipLeft,svgRect.left):clipLeft);
+
+  const boxes=[],clippedTexts=[],occludedTexts=[];
+  const allShapes=[...svg.querySelectorAll('rect,circle,ellipse,polygon,text')];
+  const shapeOrder=new Map(allShapes.map((el,idx)=>[el,idx]));
+  const opaqueRects=allShapes.filter(el=>{
+   if(el.tagName.toLowerCase()!=='rect')return false;
+   const cs=getComputedStyle(el);
+   const op=Number(cs.opacity)*Number(cs.fillOpacity??1);
+   if(cs.visibility!=='visible'||cs.display==='none'||cs.fill==='none'||cs.fill==='transparent'||op<0.35)return false;
+   const rr=el.getBoundingClientRect();
+   return rr.width>=4&&rr.height>=4&&rr.width<svgRect.width*0.45&&rr.height<svgRect.height*0.45;
+  }).map(el=>({el,ord:shapeOrder.get(el),r:el.getBoundingClientRect()}));
+
   for(const tn of svg.querySelectorAll('text')){
    const txt=(tn.textContent||'').trim();
    if(!txt)continue;
@@ -78,6 +104,19 @@ function domAudit(){
    const r=tn.getBoundingClientRect();
    if(r.width<=1||r.height<=1)continue;
    if(r.height<9)svgTinyTextCount++;
+   if(r.right>effRight+3||r.left<effLeft-3){
+    if(clippedTexts.length<6)clippedTexts.push({text:txt.slice(0,36),overflowPx:Math.round(Math.max(r.right-effRight,effLeft-r.left))});
+   }
+   const tOrd=shapeOrder.get(tn)??-1;
+   for(const sr of opaqueRects){
+    if(sr.ord<=tOrd)continue;
+    const ox=Math.min(r.right,sr.r.right)-Math.max(r.left,sr.r.left);
+    const oy=Math.min(r.bottom,sr.r.bottom)-Math.max(r.top,sr.r.top);
+    if(ox>3&&oy>3&&(ox*oy)/(r.width*r.height)>=0.25){
+     if(occludedTexts.length<6)occludedTexts.push(txt.slice(0,36));
+     break;
+    }
+   }
    boxes.push({txt:txt.slice(0,40),r});
   }
   const collisions=[];
@@ -87,12 +126,51 @@ function domAudit(){
     const b=boxes[j].r;
     const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left);
     const oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
-    if(ox>=4&&oy>=4)collisions.push([boxes[i].txt,boxes[j].txt]);
+    if(ox>=2&&oy>=4)collisions.push([boxes[i].txt,boxes[j].txt]);
    }
   }
   if(collisions.length)blocking.push({kind:'svg-text-overlap',id:svgId,count:collisions.length,samples:collisions});
+  if(clippedTexts.length)blocking.push({kind:'svg-text-clipped',id:svgId,count:clippedTexts.length,samples:clippedTexts});
+  if(occludedTexts.length)warnings.push({kind:'svg-text-occluded-by-shape',id:svgId,count:occludedTexts.length,samples:occludedTexts,message:'An opaque SVG <rect> painted later in DOM order covers an earlier <text> label'});
  }
  if(svgTinyTextCount>0)warnings.push({kind:'svg-tiny-text',count:svgTinyTextCount,message:'Rendered SVG text smaller than 9px CSS height after responsive scaling'});
+
+ // Check internal table / card horizontal clipping (catches silently truncated columns inside overflow:hidden containers)
+ const clippedTables=[],desktopScrollTables=[];
+ for(const [tIdx,tbl] of [...document.querySelectorAll('table')].entries()){
+  const tr=tbl.getBoundingClientRect();
+  const tcs=getComputedStyle(tbl);
+  if(tr.width<=0||tr.height<=0||tcs.visibility!=='visible'||tcs.display==='none')continue;
+  let clipParent=null,scrollParent=null;
+  for(let p=tbl.parentElement;p&&p!==document.body;p=p.parentElement){
+   const pcs=getComputedStyle(p);
+   if(/auto|scroll/.test(pcs.overflowX)){scrollParent=p;break;}
+   if(/hidden|clip/.test(pcs.overflowX)){clipParent=p;break;}
+  }
+  const boundRect=clipParent?clipParent.getBoundingClientRect():(scrollParent?scrollParent.getBoundingClientRect():{left:0,right:innerWidth});
+  const cells=[...tbl.querySelectorAll('th,td')].filter(c=>{const cr=c.getBoundingClientRect();return cr.width>0&&cr.height>0;});
+  const maxCellRight=cells.reduce((m,c)=>Math.max(m,c.getBoundingClientRect().right),tr.right);
+  const overflowPx=Math.round(maxCellRight-boundRect.right);
+  if(!scrollParent&&overflowPx>4){
+   const sampleCell=cells.find(c=>c.getBoundingClientRect().right>boundRect.right+4);
+   clippedTables.push({tableIndex:tIdx,overflowPx,sample:(sampleCell?.textContent||'').trim().slice(0,40)});
+  }else if(scrollParent&&innerWidth>=1024&&scrollParent.scrollWidth>scrollParent.clientWidth+12){
+   desktopScrollTables.push({tableIndex:tIdx,overflowPx:Math.round(scrollParent.scrollWidth-scrollParent.clientWidth)});
+  }
+ }
+ if(clippedTables.length)blocking.push({kind:'clipped-table-overflow',count:clippedTables.length,samples:clippedTables.slice(0,5),message:'Table columns extend past a non-scrollable clipping container and are silently cut off'});
+ if(desktopScrollTables.length)warnings.push({kind:'scrollable-desktop-table',count:desktopScrollTables.length,samples:desktopScrollTables.slice(0,5),message:'Table requires horizontal scrolling even on wide desktop viewport'});
+
+ // M4 Viewport-First advisory: when window.__SCENE_INSPECT__ is present on desktop, verify primary visual stage isn't pushed far below fold
+ if(typeof window.__SCENE_INSPECT__==='function'&&innerWidth>=1200){
+  const stageCandidates=[...document.querySelectorAll('#stage, [data-stage], .stage, canvas, svg')].map(el=>({el,r:el.getBoundingClientRect()})).filter(x=>x.r.width>=360&&x.r.height>=180);
+  if(stageCandidates.length){
+   const firstStage=stageCandidates.sort((a,b)=>a.r.top-b.r.top)[0];
+   if(firstStage.r.top>420){
+    warnings.push({kind:'m4-stage-below-fold',stageTop:Math.round(firstStage.r.top),stageBottom:Math.round(firstStage.r.bottom),viewportHeight:innerHeight,message:'M4 primary visual stage starts far below the top of the desktop viewport; compact header/controls so the stage fits cleanly above the fold'});
+   }
+  }
+ }
 
  // Non-blocking chart-monotony warning: flag >=3-chart views where >=70% of chart SVGs are plain bar/column charts
  const chartSvgs=svgs.filter(svg=>{

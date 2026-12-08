@@ -2,7 +2,7 @@
 
 Load this file ONLY when **M4 (Dynamic Scene, Spatio-Temporal World, or Counterfactual Simulation)** triggers. It replaces scattered reading with one ordered checklist, separating **HARD GATES (Mandatory)** from **TAILORABLE CRAFT (Adapt by Subject)**.
 
-> **Path Note:** All `node scripts/...` commands below run from the **Infograph repository root** (`<repo>/scripts/`), not inside `skills/infograph-master/`.
+> **Path Note:** Every tool below works identically via `infograph-cli <tool>` (global CLI), `node <skill-dir>/scripts/<tool>.mjs` (skill-local forwarder), or `node <repo>/scripts/<tool>.mjs` (repository root) — zero path hunting required.
 
 ---
 

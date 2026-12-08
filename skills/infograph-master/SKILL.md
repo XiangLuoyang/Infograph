@@ -2,7 +2,7 @@
 name: infograph-master
 description: Create evidence-grounded visualizations, business dashboards, narrative reports, maps, diagrams and custom interactive HTML. Route by task to visual design, narrative, specialist and engineering assets.
 ---
-# Infograph Master V1.3 — Active Production Router
+# Infograph Master V2.0 — Active Production Router
 
 Use the full repository (do not copy this file alone). **CLI invocation** (equivalent anywhere): `infograph-cli <tool>`, `node <skill-dir>/scripts/<tool>.mjs`, or `node <repo-root>/scripts/<tool>.mjs`. Paths below are relative to `skills/infograph-master/`.
 

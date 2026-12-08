@@ -2,7 +2,7 @@
 name: visual-metaphor-intelligence
 description: Discover, compare and critique visual metaphors for abstract business, scientific or system mechanisms; create evidence-grounded concepts, scene mappings and interactive rendering briefs.
 ---
-# Visual Metaphor Intelligence V0.5 — Infograph V1.3.0 candidate
+# Visual Metaphor Intelligence V0.5 — Infograph V2.0
 This is the independently discoverable entry, not a second implementation. Use for abstract mechanisms where analogy improves understanding; do not force a metaphor onto exact comparisons or lookup. Retain conventional evidence. Never imply unverified causality or quantitative force/flow.
 
 ## Full repository mode (preferred)

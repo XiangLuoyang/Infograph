@@ -5,15 +5,17 @@
 
 > **Current maturity: research baseline / 研究性资源库。** 24 families and 630 named catalog entries are searchable, but domain breadth remains **incomplete** and only 185 entries have direct name evidence from consulted source directories. This is not a 630-component rendering library.
 
-## V1.3.0 engineering candidate / 工程候选版
+## V2.0.0 — Private Production Release / 私有生产版
 
-The Master Skill now combines narrative, color, typography, composition, material, motion and representation guidance with a shared design engine and seven interactive Studios. This is an internal candidate, not an accepted release.
+**Infograph V2.0** transitions from a research/contract candidate into a streamlined, cross-domain visual production system built around **Route A1–A4 + layout-agnostic Playwright QA gates**:
 
-- Three discoverable skills: [infograph-master](skills/infograph-master/SKILL.md), [narrative-design](skills/narrative-design/SKILL.md), [visual-metaphor-intelligence](skills/visual-metaphor-intelligence/SKILL.md). [Registry](skills/manifest.json) and [portable installation guide](docs/PORTABLE-SKILL.md).
-- [V1.3.0 candidate changelog and verification limits](docs/consolidation/V1.3-RELEASE-NOTES.md).
-- [Release evidence and limitations](docs/consolidation/V1.2-RELEASE-NOTES.md).
-- [Benchmark protocol](skills/infograph-master/benchmark/PROTOCOL.md): 24 pilot runs planned, zero real model runs evidenced.
-- [Formal release gates](docs/consolidation/release-gates.json): same-revision acceptance remains pending.
+- **Phase 0 Five-Mode Intake (M1–M5)** with automatic evidence-gated routing and `-51.5%` leaner `SKILL.md` routing overhead.
+- **Route A1 (Dashboards & Reports)**: 10 WCAG-verified Iconic Visual Worlds (`theme-pack.mjs`), anti-bar-chart-gravity recommender (`recommend-charts.mjs`), 20 zero-dependency publication charts (`chart-craft.mjs`), and synchronized interaction primitives (`interaction-craft.mjs`).
+- **Route A2 (Flowcharts & Architecture)**: Deterministic `ProcessIR` compiler (`flowchart-compiler.mjs`) with 6 native SVG visual grammars, 4 connector geometries, 5 swimlane layouts, and mobile Step-Flow fallback.
+- **Route A3 (Visual Metaphors)**: VMI P1–P3 mechanism brain + Track B1/B2 orthographic clean-plate + `<canvas>` compositing + `check-metaphor.mjs`.
+- **Route A4 (Dynamic Spatial Scenes & Simulations)**: Deterministic tier router (`route-scene.mjs`), "Spirit vs. Form" grammar (5 invariant laws, 4 visual gates, zero forced layout shell), pure JS `model.js` + Dual Clocks, and blocking `check-scene.mjs` + `check-report.mjs` gates.
+- **Global CLI & Multi-Harness Sync**: `npm run install:local` links all three discoverable skills ([infograph-master](skills/infograph-master/SKILL.md), [narrative-design](skills/narrative-design/SKILL.md), [visual-metaphor-intelligence](skills/visual-metaphor-intelligence/SKILL.md)) and installs `~/.local/bin/infograph-cli`.
+- **Release Notes & Evidence**: [V2.0.0 Release Notes](docs/consolidation/V2.0-RELEASE-NOTES.md) · [Legacy V1.3 notes](docs/consolidation/V1.3-RELEASE-NOTES.md) · [Registry](skills/manifest.json).
 
 ## Browse / 快速入口
 

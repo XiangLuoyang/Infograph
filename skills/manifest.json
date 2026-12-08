@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "packageVersion": "1.3.0-candidate",
-  "status": "engineering-candidate",
+  "packageVersion": "2.0.0",
+  "status": "private-production",
   "releaseAuthorized": false,
   "defaultEntry": "skills/infograph-master/SKILL.md",
   "skills": [

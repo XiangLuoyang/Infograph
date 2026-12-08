@@ -117,7 +117,25 @@ try{
  assert.equal(pushed.status,'fail');
  assert.ok(pushed.viewports[0].blocking.some(b=>b.kind==='m4-stage-below-fold'),'expected blocking m4-stage-below-fold');
 
- console.log('PASS: check-report standalone browser QA tests (clean, defects, contrast, real dashboard, flowchart QA, M4 fold gate)');
+ // 7. Static-first visibility gates: scroll-hidden opacity:0 sections + unfinished count-up KPIs must block
+ const staticTrapHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+  body{margin:0;background:#fff;color:#111;font:14px/1.6 system-ui,sans-serif;padding:20px}
+  .reveal{opacity:0;min-height:220px;margin-top:40px}
+  .kpi{font-variant-numeric:tabular-nums;font-size:28px;font-weight:700}
+ </style></head><body><main>
+  <h1>Scroll &amp; Countup Trap Fixture</h1>
+  <div class="kpi"><span class="cu" data-v="145">19</span> m</div>
+  <section class="reveal"><h2>Hidden Chapter</h2><p>This substantial chapter remains completely invisible at opacity zero until scroll triggers it.</p></section>
+ </main></body></html>`;
+ const trapFile=join(temp,'static-trap.html');
+ writeFileSync(trapFile,staticTrapHtml);
+ const trap=run([trapFile,'--out',join(temp,'static-trap-out')],false);
+ assert.equal(trap.status,'fail');
+ const trapKinds=new Set(trap.viewports[0].blocking.map(b=>b.kind));
+ assert.ok(trapKinds.has('scroll-hidden-sections'),'expected blocking scroll-hidden-sections');
+ assert.ok(trapKinds.has('countup-unfinished-kpi'),'expected blocking countup-unfinished-kpi');
+
+ console.log('PASS: check-report standalone browser QA tests (clean, defects, contrast, real dashboard, flowchart QA, M4 fold gate, static-first visibility gates)');
 }finally{
  rmSync(temp,{recursive:true,force:true});
 }

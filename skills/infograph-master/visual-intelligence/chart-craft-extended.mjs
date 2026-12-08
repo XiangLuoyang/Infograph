@@ -31,8 +31,8 @@ const T = {
     'var(--ig-series-4, #A3B9CF)',
     'var(--ig-series-other, #E0CEBF)'
   ],
-  fontBody: 'var(--ig-font-body, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif)',
-  fontMono: 'var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)'
+  fontBody: "var(--ig-font-body, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif)",
+  fontMono: "var(--ig-font-mono, ui-monospace, 'SFMono-Regular', Menlo, monospace)"
 };
 
 function defaultFmt(v, unit = '') {

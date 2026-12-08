@@ -35,8 +35,8 @@ const DEFAULT_TOKENS = {
     'var(--ig-series-4, #aebdb7)',
     'var(--ig-series-other, #d8d3c8)'
   ],
-  fontBody: 'var(--ig-font-body, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif)',
-  fontMono: 'var(--ig-font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace)'
+  fontBody: "var(--ig-font-body, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif)",
+  fontMono: "var(--ig-font-mono, ui-monospace, 'SFMono-Regular', Menlo, monospace)"
 };
 
 function niceMax(v) {
@@ -883,6 +883,7 @@ export function renderQuadrantBubble(spec) {
     xMedian = null,
     yMedian = null,
     quadrants = ['低费高产 · 守住复制', '高费高产 · 控费扩量', '低费低产 · 查清短板', '高费低产 · 优先整改'],
+    quadrantPolarity = 'top-left-good',
     items = [],
     width = 760,
     height = 360
@@ -918,9 +919,36 @@ export function renderQuadrantBubble(spec) {
   let s = svgHeader(width, H, title || '四象限诊断气泡图', id, 'data-ig-chart="quadrant-bubble"');
   s += header.svg;
 
-  // Subtle quadrant zone tints (top-left healthy subtle tint, bottom-right risk subtle tint)
-  s += `<rect x="${padL}" y="${topY}" width="${fmt(mxPx - padL)}" height="${fmt(myPx - topY)}" fill="${DEFAULT_TOKENS.up}" opacity="0.045"/>`;
-  s += `<rect x="${fmt(mxPx)}" y="${fmt(myPx)}" width="${fmt(padL + plotW - mxPx)}" height="${fmt(topY + plotH - myPx)}" fill="${DEFAULT_TOKENS.down}" opacity="0.05"/>`;
+  // Resolve quadrant labels: supports [topLeft, topRight, bottomLeft, bottomRight] or explicit { topLeft, topRight, bottomLeft, bottomRight }
+  const qLabels = Array.isArray(quadrants)
+    ? { topLeft: quadrants[0] ?? '', topRight: quadrants[1] ?? '', bottomLeft: quadrants[2] ?? '', bottomRight: quadrants[3] ?? '' }
+    : { topLeft: quadrants?.topLeft ?? '', topRight: quadrants?.topRight ?? '', bottomLeft: quadrants?.bottomLeft ?? '', bottomRight: quadrants?.bottomRight ?? '' };
+
+  // Quadrant geometry map (SVG y grows downward: top = high Y, bottom = low Y)
+  const qRects = {
+    topLeft: { x: padL, y: topY, w: mxPx - padL, h: myPx - topY },
+    topRight: { x: mxPx, y: topY, w: padL + plotW - mxPx, h: myPx - topY },
+    bottomLeft: { x: padL, y: myPx, w: mxPx - padL, h: topY + plotH - myPx },
+    bottomRight: { x: mxPx, y: myPx, w: padL + plotW - mxPx, h: topY + plotH - myPx }
+  };
+  const polarityPairs = {
+    'top-left-good': { good: 'topLeft', risk: 'bottomRight' },
+    'top-right-good': { good: 'topRight', risk: 'bottomLeft' },
+    'bottom-left-good': { good: 'bottomLeft', risk: 'topRight' },
+    'bottom-right-good': { good: 'bottomRight', risk: 'topLeft' },
+    neutral: { good: null, risk: null }
+  };
+  const pol = polarityPairs[quadrantPolarity] ?? polarityPairs['top-left-good'];
+
+  // Subtle quadrant zone tints matched to configured polarity
+  if (pol.good) {
+    const gr = qRects[pol.good];
+    s += `<rect x="${fmt(gr.x)}" y="${fmt(gr.y)}" width="${fmt(gr.w)}" height="${fmt(gr.h)}" fill="${DEFAULT_TOKENS.up}" opacity="0.045"/>`;
+  }
+  if (pol.risk) {
+    const rr = qRects[pol.risk];
+    s += `<rect x="${fmt(rr.x)}" y="${fmt(rr.y)}" width="${fmt(rr.w)}" height="${fmt(rr.h)}" fill="${DEFAULT_TOKENS.down}" opacity="0.05"/>`;
+  }
 
   // Open L-axis + dashed median crosshairs
   s += `<line x1="${padL}" y1="${topY}" x2="${padL}" y2="${fmt(topY + plotH)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1"/>`;
@@ -928,11 +956,13 @@ export function renderQuadrantBubble(spec) {
   s += `<line x1="${fmt(mxPx)}" y1="${topY}" x2="${fmt(mxPx)}" y2="${fmt(topY + plotH)}" stroke="${DEFAULT_TOKENS.muted}" stroke-width="1" stroke-dasharray="4 3"/>`;
   s += `<line x1="${padL}" y1="${fmt(myPx)}" x2="${fmt(padL + plotW)}" y2="${fmt(myPx)}" stroke="${DEFAULT_TOKENS.muted}" stroke-width="1" stroke-dasharray="4 3"/>`;
 
-  // Quadrant corner labels
-  s += `<text x="${padL + 8}" y="${topY + 14}" fill="${DEFAULT_TOKENS.up}" font-size="10.5" font-weight="700">${esc(quadrants[0])}</text>`;
-  s += `<text x="${fmt(padL + plotW - 8)}" y="${topY + 14}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10.5" font-weight="600">${esc(quadrants[1])}</text>`;
-  s += `<text x="${padL + 8}" y="${fmt(topY + plotH - 8)}" fill="${DEFAULT_TOKENS.muted}" font-size="10.5" font-weight="600">${esc(quadrants[2])}</text>`;
-  s += `<text x="${fmt(padL + plotW - 8)}" y="${fmt(topY + plotH - 8)}" text-anchor="end" fill="${DEFAULT_TOKENS.down}" font-size="10.5" font-weight="700">${esc(quadrants[3])}</text>`;
+  // Quadrant corner labels (colored by configured polarity)
+  const qStyle = key => (key === pol.good ? { fill: DEFAULT_TOKENS.up, weight: 700 } : key === pol.risk ? { fill: DEFAULT_TOKENS.down, weight: 700 } : { fill: DEFAULT_TOKENS.muted, weight: 600 });
+  const tlSt = qStyle('topLeft'), trSt = qStyle('topRight'), blSt = qStyle('bottomLeft'), brSt = qStyle('bottomRight');
+  s += `<text x="${padL + 8}" y="${topY + 14}" fill="${tlSt.fill}" font-size="10.5" font-weight="${tlSt.weight}">${esc(qLabels.topLeft)}</text>`;
+  s += `<text x="${fmt(padL + plotW - 8)}" y="${topY + 14}" text-anchor="end" fill="${trSt.fill}" font-size="10.5" font-weight="${trSt.weight}">${esc(qLabels.topRight)}</text>`;
+  s += `<text x="${padL + 8}" y="${fmt(topY + plotH - 8)}" fill="${blSt.fill}" font-size="10.5" font-weight="${blSt.weight}">${esc(qLabels.bottomLeft)}</text>`;
+  s += `<text x="${fmt(padL + plotW - 8)}" y="${fmt(topY + plotH - 8)}" text-anchor="end" fill="${brSt.fill}" font-size="10.5" font-weight="${brSt.weight}">${esc(qLabels.bottomRight)}</text>`;
 
   // Axis ticks & titles
   [0, 0.5, 1].forEach(k => {
@@ -959,10 +989,17 @@ export function renderQuadrantBubble(spec) {
     r: pr(Number(it.size) || 1)
   })).sort((a, b) => b.r - a.r);
 
+  const inQuadrant = (qKey, xVal, yVal) => {
+    if (qKey === 'topLeft') return xVal <= mx && yVal >= my;
+    if (qKey === 'topRight') return xVal > mx && yVal >= my;
+    if (qKey === 'bottomLeft') return xVal <= mx && yVal < my;
+    if (qKey === 'bottomRight') return xVal > mx && yVal < my;
+    return false;
+  };
   const labelMarks = [];
   for (const nd of nodes) {
-    const isRisk = nd.role === 'risk' || (Number(nd.x) > mx && Number(nd.y) < my);
-    const isHealthy = nd.role === 'positive' || (Number(nd.x) <= mx && Number(nd.y) >= my);
+    const isRisk = nd.role === 'risk' || (!nd.role && pol.risk && inQuadrant(pol.risk, Number(nd.x), Number(nd.y)));
+    const isHealthy = nd.role === 'positive' || (!nd.role && pol.good && inQuadrant(pol.good, Number(nd.x), Number(nd.y)));
     const fill = isRisk ? DEFAULT_TOKENS.down : isHealthy ? DEFAULT_TOKENS.up : DEFAULT_TOKENS.series[0];
     const entityId = nd.entity || nd.id || nd.label;
 

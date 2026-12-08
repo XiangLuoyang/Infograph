@@ -90,7 +90,7 @@ const sg = renderChart('slopegraph', {
 });
 assert.ok(sg.includes('data-ig-chart="slopegraph"') && sg.includes('data-ig-entity="a"'));
 
-// 9. quadrant-bubble (with greedy collision-free label placement)
+// 9. quadrant-bubble (with greedy collision-free label placement + configurable polarity & object-keyed labels)
 const qb = renderChart('quadrant-bubble', {
   items: [
     { entity: 'a', label: '渠道A', x: 7.1, y: 6.8, size: 700 },
@@ -98,6 +98,34 @@ const qb = renderChart('quadrant-bubble', {
   ]
 });
 assert.ok(qb.includes('data-ig-chart="quadrant-bubble"') && qb.includes('data-ig-entity="b"'));
+
+const qbCustom = renderChart('quadrant-bubble', {
+  quadrantPolarity: 'bottom-left-good',
+  quadrants: { topLeft: '店少·租金高', topRight: '店多·租金高', bottomLeft: '店少·租金低', bottomRight: '店多·租金低' },
+  items: [
+    { entity: 'low', label: '工业北区', x: 11, y: 54, size: 66 },
+    { entity: 'high', label: '金融中心', x: 156, y: 240, size: 29 }
+  ]
+});
+assert.ok(qbCustom.includes('店少·租金高') && qbCustom.includes('店多·租金高') && qbCustom.includes('店少·租金低'));
+// Ensure bottom-left label gets --ig-up and top-right label gets --ig-down
+assert.ok(qbCustom.includes('fill="var(--ig-up, #216655)" font-size="10.5" font-weight="700">店少·租金低<'), 'bottom-left-good should highlight bottomLeft as up');
+assert.ok(qbCustom.includes('fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="700">店多·租金高<'), 'bottom-left-good should highlight topRight as down');
+
+const qbNeutral = renderChart('quadrant-bubble', {
+  quadrantPolarity: 'neutral',
+  quadrants: { topLeft: 'Q1', topRight: 'Q2', bottomLeft: 'Q3', bottomRight: 'Q4' },
+  items: [
+    { entity: 'x1', label: 'P1', x: 10, y: 20, size: 50 },
+    { entity: 'x2', label: 'P2', x: 80, y: 90, size: 50 }
+  ]
+});
+assert.ok(!qbNeutral.includes('opacity="0.045"') && !qbNeutral.includes('opacity="0.05"'), 'neutral polarity should emit no green/red quadrant tints');
+
+// Regression: SVG double-quoted attributes must never contain unescaped double quotes around font names
+for (const sampleSvg of [bar, trend, wf, qb, qbCustom]) {
+  assert.ok(!sampleSvg.includes('"PingFang SC"') && !sampleSvg.includes('"SFMono-Regular"'), 'SVG font-family attributes must use single quotes inside double-quoted attributes');
+}
 
 // 10. bullet-range (Stephen Few bands + actual + target)
 const br = renderChart('bullet-range', {

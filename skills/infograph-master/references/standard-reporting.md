@@ -4,9 +4,10 @@ Use this route for everyday business dashboards, executive reports, analytical b
 
 ## 1. Invariant Floor (Always Enforce)
 
-- **Data & Metric Hygiene**: State time period, units, grain, comparison baseline (Actual vs. Target / YoY / MoM), and missingness. Explicitly separate **Observed Facts**, **Derived Metrics**, and **Scenario Assumptions**. Never invent numbers or assert unproven causality.
-- **Task-to-Encoding Fit**: Match visual encoding to the reader's question (aligned position/length for precise ranking, diverging/bullet for variance vs. target, continuous axis for time trends, verified conservation for flows). Avoid decorative 3D, un-sorted pies (>5 slices), and truncated/misleading scales.
-- **Static-First Essential Evidence**: Primary conclusion, key numbers, and caveats must be readable **without hovering or clicking**. Keep exact lookup values accessible alongside visual summaries.
+- **Data & Metric Hygiene**: State time period, units, grain, comparison baseline (Actual vs. Target / YoY / MoM), and missingness. Explicitly separate **Observed Facts (R0)**, **Derived Metrics (R1)**, and **Scenario Assumptions (R2)** (use plain reader-facing tags such as `原始观测 / 算术推导 / 敏感性假设` when writing for business executives). Never invent numbers, assert unproven causality, or launder a flawed headline with a footer disclaimer: if stratified data reverses the aggregate (e.g., Simpson's Paradox), **flip the primary headline and recommendation** instead of affirming the user's flawed conclusion up top.
+- **Build-Time Data Assertions & Missing-Parameter Sensitivity**: When generating a report via script, assert core arithmetic invariants (`assert(...)` for sums, rates, and decompositions) so no chart/card/table can drift from source data. When key decision parameters (e.g., incident frequency or unit margin) are absent from source data, prefer a clearly labeled **R2 Break-Even Sensitivity Calculator** over either fabricating a verdict or leaving the decision-maker with a passive dead end.
+- **Task-to-Encoding Fit**: Match visual encoding to the reader's question (aligned position/length for precise ranking, diverging/bullet for variance vs. target, continuous axis for time trends, verified conservation for flows). Avoid decorative 3D, un-sorted pies (>5 slices), and truncated/misleading scales. For `quadrant-bubble`, always set explicit `quadrantPolarity` (`top-left-good` | `top-right-good` | `bottom-left-good` | `bottom-right-good` | `neutral`) and object-keyed `quadrants: { topLeft, topRight, bottomLeft, bottomRight }` so high-Y/low-Y labels never invert.
+- **Static-First Essential Evidence**: Primary conclusion, key numbers, and caveats must be readable **without hovering, clicking, or scrolling** (never hide chapters behind initial `opacity: 0` `.reveal` animations or initialize KPIs to `0` for `count-up` animations that corrupt initial/reduced-motion snapshots). Default long timeline reports to a **climactic/outcome frame** rather than an empty `t = 0` baseline. Keep exact lookup values accessible alongside visual summaries.
 - **Engineering & Legibility Baseline**:
   - Offline-first standalone HTML (zero unauthorized external CDN requests; inline SVG or `data:image/svg+xml` allowed).
   - `font-variant-numeric: tabular-nums` on KPI callouts and numeric tables.
@@ -54,7 +55,7 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
    node scripts/check-report.mjs <report.html> --out <tmp-qa-dir>
    ```
    (Add `--strict-contrast` for high-stakes executive presentations.)
-   - Fix **every blocking defect** (`document-overflow-x`, `svg-viewbox-overflow`, `svg-text-overlap`, `page-errors`, `console-errors`, `blocked-external-resources`).
+   - Fix **every blocking defect** (`document-overflow-x`, `svg-viewbox-overflow`, `svg-text-overlap`, `scroll-hidden-sections`, `countup-unfinished-kpi`, `page-errors`, `console-errors`, `blocked-external-resources`).
    - Review warnings (`low-contrast`, `chart-monotony`, `tiny-text`, `svg-tiny-text`, `non-tabular-numerals`, `heading-below-fold`) — if `chart-monotony` fires on a multi-chart report, swap redundant plain bars to the shape-matched higher-order charts recommended by `recommend-charts.mjs` — and **open the saved `desktop-fold.png`, `desktop-full.png`, `mobile-fold.png` screenshots** to inspect hierarchy, spacing, and visual coherence. Repair and re-run before handoff.
    - If Playwright/Chromium is unavailable in the host, explicitly report browser QA as untested rather than claiming visual pass.
 

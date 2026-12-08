@@ -51,6 +51,59 @@ function domAudit(){
   else if(r.top>innerHeight)warnings.push({kind:'heading-below-fold',top:Math.round(r.top),viewportHeight:innerHeight});
  }
 
+ // Static-first visibility gate: block scroll-triggered opacity:0 sections that turn full-page screenshots/print into blank voids
+ const hiddenSections=[];
+ for(const el of document.querySelectorAll('section, article, main > div, .reveal, [data-reveal], .chap')){
+  if(el.closest('[hidden], template, script, style'))continue;
+  const cs=getComputedStyle(el);
+  if(cs.display==='none'||cs.visibility==='hidden')continue;
+  if(cs.position==='fixed'||cs.position==='absolute')continue;
+  if(el.getAttribute('aria-hidden')==='true')continue;
+  const r=el.getBoundingClientRect();
+  const txt=(el.textContent||'').trim();
+  if(r.width>=180&&r.height>=100&&txt.length>=20&&parseFloat(cs.opacity)<0.05){
+   // Skip nested children if an ancestor is already flagged
+   if(hiddenSections.some(h=>h.el.contains(el)))continue;
+   hiddenSections.push({el,height:Math.round(r.height),top:Math.round(r.top),sample:txt.slice(0,48)});
+  }
+ }
+ if(hiddenSections.length){
+  blocking.push({
+   kind:'scroll-hidden-sections',
+   count:hiddenSections.length,
+   totalHiddenHeight:hiddenSections.reduce((a,b)=>a+b.height,0),
+   samples:hiddenSections.slice(0,5).map(({height,top,sample})=>({height,top,sample})),
+   message:'Content sections remain invisible (opacity:0) on initial load/reduced-motion; essential report sections must be visible without scrolling (avoid initial opacity:0 .reveal traps).'
+  });
+ }
+
+ // Static-first numeric integrity gate: catch unfinished count-up KPIs under reduced-motion/initial snapshot
+ const unfinishedCountups=[];
+ for(const el of document.querySelectorAll('[data-v],[data-target],[data-to],[data-count],[data-count-to]')){
+  if(el.closest('script,style,svg,template,noscript,[hidden]')||/^(INPUT|SELECT|OPTION|BUTTON|TEXTAREA)$/i.test(el.tagName))continue;
+  const cs=getComputedStyle(el);
+  if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.05)continue;
+  const r=el.getBoundingClientRect();
+  if(r.width<=0||r.height<=0)continue;
+  const rawAttr=el.getAttribute('data-v')??el.getAttribute('data-target')??el.getAttribute('data-to')??el.getAttribute('data-count')??el.getAttribute('data-count-to');
+  const targetNum=Number(String(rawAttr??'').replace(/,/g,'').trim());
+  const rawTxt=(el.textContent||'').trim();
+  if(!Number.isFinite(targetNum)||targetNum===0)continue;
+  if(!/^[$¥€£+-]?\d[\d,.]*%?$/.test(rawTxt))continue;
+  const renderedNum=Number(rawTxt.replace(/[$¥€£,%\s]/g,''));
+  if(Number.isFinite(renderedNum)&&Math.abs(renderedNum-targetNum)/Math.max(1,Math.abs(targetNum))>0.02){
+   unfinishedCountups.push({rendered:rawTxt,expected:String(rawAttr),sample:(el.parentElement?.textContent||rawTxt).trim().slice(0,40)});
+  }
+ }
+ if(unfinishedCountups.length){
+  blocking.push({
+   kind:'countup-unfinished-kpi',
+   count:unfinishedCountups.length,
+   samples:unfinishedCountups.slice(0,6),
+   message:'KPI numbers are mid-count-up or still 0 under reduced-motion/initial load; render final observed values immediately (especially under prefers-reduced-motion: reduce).'
+  });
+ }
+
  // Check SVG viewBox overflow, pairwise SVG text collisions, and tiny scaled SVG labels
  const svgs=[...document.querySelectorAll('svg')].filter(e=>{
   const cs=getComputedStyle(e),r=e.getBoundingClientRect();

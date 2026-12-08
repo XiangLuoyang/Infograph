@@ -5,6 +5,8 @@ Use this playbook whenever explaining an **abstract business, organizational, or
 ## 1. Split the Brain from the Renderer
 
 1. **Use VMI P1–P3 as the analytical brain**: abstract the mechanism without objects first, compare cross-domain analogies, enforce hard gates (no false causality, no uncalibrated quantitative deception, explicit counterexamples, retained plain-evidence alternative).
+   - **Anti-Laundering Rule (Hard Gate)**: Never fulfill a user's causal metaphor request on confounded observational data by writing a causal/alarmist headline + footer disclaimer (*"Headline screams causation, footnote whispers correlation"*), and **never** attach counterfactual sliders or invalid raw-correlation multiplication (`r(X,M) × r(M,Y)`) "mediation" splits to unidentifiable cross-sections.
+   - **Two Valid Exits Under Causal Risk**: (a) **Choose the Plain Alternative** (honest multi-variable scatter/DAG confounding explainer), or (b) **Invert the Metaphor to Map the Confounder Explicitly** (e.g., underground thermal pressure = unobserved district centrality lifting cafes, rent, and startup attrition together — rather than cafes destroying startups, and avoiding downgrading the stage to an unmapped decorative hero poster).
 2. **Never ship `visual-metaphor-intelligence/engine/scene.mjs` as final presentation art**: `scene.mjs` is a P4 structural wireframe validator (boxed primitives + dashed links). For real artifacts, follow Track B1, Track B2, or Track A below.
 
 ## 2. Track Selection Decision Tree (Probe First — Prefer Track B Whenever Image Generation Exists)

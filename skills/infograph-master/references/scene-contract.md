@@ -24,6 +24,7 @@ Load this file ONLY when **M4 (Dynamic Scene, Spatio-Temporal World, or Counterf
    - **Dual Clocks:** Separate simulation state progression from presentation playback. Seeking, scrubbing, or reversing **must restore exact model state**, never merely reverse visual tweens.
    - **Persistent Entity IDs:** Every actor, node, compartment, or landmark keeps a stable `id` across chapters and counterfactuals; clicking opens/updates a compact Entity Inspector showing live metrics and R0/R1/R2 boundaries.
    - **Evidence Stratification (R0 / R1 / R2):** Explicitly tag **R0** (observed facts / exact conservation math), **R1** (conditional dynamic rules / explicit proxies), and **R2** (counterfactual or teaching assumptions — never presented as empirical certainty).
+   - **Domain Invariant Assertions & Single Source of Derived Truth:** Every simulation `model.js` must verify **>= 2 falsifiable domain invariants** at init/evaluation time (e.g., single-lane non-collision ordering `0 < gap < roadLength / 2`, equilibrium initialization without artificial shock, claimed wave propagation direction matching actual `d(waveX)/dt`, power/mass/cash conservation). Aggregate KPIs (such as mean distance, total flow, or net balance) **must be derived directly** from subsystem flows/states — never authored as independent hardcoded `smoothstep` curves that contradict the map or table.
 2. **[HARD for mechanism/story explanations] Run Truth & Claim Audit (`skills/narrative-design/tests/protocol.md`):**
    - Verify every visible prose number and chart metric reads from the **exact same model/data source** (zero hardcoded stale numbers that contradict charts across views; verify formulas, units, and counterintuitive behaviors).
 
@@ -70,4 +71,4 @@ Backed by `docs/foundations/six-spatial-benchmarks-reverse-engineering.md`. Stri
    ```bash
    node <repo>/scripts/check-report.mjs <out/index.html> --out <out/qa>
    ```
-   Fix all blocking items (`document-overflow-x`, `clipped-table-overflow`, `svg-viewbox-overflow`, `svg-text-overlap`, `svg-text-clipped`, `m4-stage-below-fold`) and review warnings (`m4-stage-low-on-fold`, `svg-text-occluded-by-shape`, `scrollable-desktop-table`), then visually inspect desktop (`1440×900`) and mobile (`390×844`) screenshots against Gates A–D before handoff.
+   Fix all blocking items (`document-overflow-x`, `clipped-table-overflow`, `svg-viewbox-overflow`, `svg-text-overlap`, `svg-text-clipped`, `scroll-hidden-sections`, `countup-unfinished-kpi`, `m4-stage-below-fold`) and review warnings (`m4-stage-low-on-fold`, `svg-text-occluded-by-shape`, `scrollable-desktop-table`), then visually inspect desktop (`1440×900`) and mobile (`390×844`) screenshots against Gates A–D before handoff.

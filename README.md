@@ -5,7 +5,7 @@
 
 > **Current maturity: research baseline / 研究性资源库。** 24 families and 630 named catalog entries are searchable, but domain breadth remains **incomplete** and only 185 entries have direct name evidence from consulted source directories. This is not a 630-component rendering library.
 
-## V2.0.0 — Private Production Release / 私有生产版
+## V2.0.0 — Open Source Production Release / 开源生产版
 
 **Infograph V2.0** transitions from a research/contract candidate into a streamlined, cross-domain visual production system built around **Route A1–A4 + layout-agnostic Playwright QA gates**:
 

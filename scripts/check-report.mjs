@@ -227,21 +227,24 @@ function domAudit(){
   }
  }
 
- // Non-blocking chart-monotony warning: flag >=3-chart views where >=70% of chart SVGs are plain bar/column charts
+ // Anti-monotony & anti-repetition checks across multi-chart reports
  const chartSvgs=svgs.filter(svg=>{
   const r=svg.getBoundingClientRect();
   return r.width>=180&&r.height>=80;
  });
+ const chartTypeCounts=new Map();
+ const chartTypeSeq=[];
  if(chartSvgs.length>=3){
-  const NON_BAR_IG=new Set(['synced-trend','deviation-bar','quadrant-bubble','small-multiples','slopegraph','bullet-range','sankey-flow','marimekko','treemap','beeswarm-strip','ridgeline-dist','dumbbell-gap','bump-rank','waffle-unit','funnel-stage','upset-sets','waterfall','heat-matrix','variance-split']);
   let barOnly=0;
   for(const svg of chartSvgs){
    const igType=svg.getAttribute('data-ig-chart')||svg.closest('[data-ig-chart]')?.getAttribute('data-ig-chart')||'';
    if(igType){
+    chartTypeSeq.push(igType);
+    chartTypeCounts.set(igType,(chartTypeCounts.get(igType)||0)+1);
     if(igType==='direct-bar')barOnly++;
-    else if(!NON_BAR_IG.has(igType)&&/bar/i.test(igType))barOnly++;
     continue;
    }
+   chartTypeSeq.push('custom-svg');
    const sr=svg.getBoundingClientRect();
    const rects=[...svg.querySelectorAll('rect')].map(el=>{
     const r=el.getBoundingClientRect();
@@ -271,7 +274,21 @@ function domAudit(){
     kind:'chart-monotony',
     barOnlyCount:barOnly,
     totalCharts:chartSvgs.length,
-    message:'70%+ of charts are plain bar/column charts; run `node scripts/recommend-charts.mjs` to check whether trends, 2D efficiency, flows, or distributions fit better.'
+    message:'70%+ of charts are plain bar/column charts; run `node scripts/recommend-charts.mjs --brief "..."` to diversify across the 82-chart kit.'
+   });
+  }
+  // Check back-to-back direct-bar or >=50% repetition of any single chart type in >=4-chart reports
+  const consecutiveDirectBar=chartTypeSeq.some((t,i)=>i>0&&t==='direct-bar'&&chartTypeSeq[i-1]==='direct-bar');
+  const dominantEntry=[...chartTypeCounts.entries()].sort((a,b)=>b[1]-a[1])[0];
+  if(consecutiveDirectBar||(chartSvgs.length>=4&&dominantEntry&&dominantEntry[1]>=3&&dominantEntry[1]/chartSvgs.length>=0.5)){
+   warnings.push({
+    kind:'chart-repetition',
+    totalCharts:chartSvgs.length,
+    uniqueTypes:chartTypeCounts.size,
+    dominantType:dominantEntry?dominantEntry[0]:'direct-bar',
+    dominantCount:dominantEntry?dominantEntry[1]:2,
+    consecutiveDirectBar,
+    message:'Repeated chart type detected in multi-chart report; run `node scripts/recommend-charts.mjs --brief "..."` + `render-chart --schema <type>` to diversify.'
    });
   }
  }
@@ -335,7 +352,7 @@ function domAudit(){
   }
  }
 
- return {blocking,warnings,metrics:{textLength:textLen,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,svgCount:svgs.length}};
+ return {blocking,warnings,metrics:{textLength:textLen,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,svgCount:svgs.length,chartDiversity:{totalCharts:chartSvgs.length,uniqueIgTypes:chartTypeCounts.size,types:[...chartTypeCounts.keys()]}}};
 }
 
 export async function checkReport(file,{out=null,allowNetwork=false,strictContrast=false,checkTabs=true,viewports=[{id:'desktop',width:1440,height:900},{id:'mobile',width:390,height:844}]}={}){

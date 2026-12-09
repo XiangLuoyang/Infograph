@@ -59,7 +59,7 @@ const REPO = ${JSON.stringify(repoRoot)};
 const cmd = process.argv[2];
 if (!cmd || cmd === '--help' || cmd === '-h') {
   console.log('Usage: infograph-cli <tool|root> [args...]');
-  console.log('Tools: route-scene, check-scene, check-report, theme-pack, check-flowchart, check-metaphor, recommend-charts, render-chart, generate-metaphor-plate, calibrate-metaphor-plates');
+  console.log('Tools: route-scene, check-scene, check-report, theme-pack, check-flowchart, check-metaphor, recommend-charts, render-chart, assemble-report, generate-metaphor-plate, calibrate-metaphor-plates');
   process.exit(0);
 }
 if (cmd === 'root') {

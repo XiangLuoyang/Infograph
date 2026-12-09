@@ -10,7 +10,7 @@
 **Infograph V2.0** transitions from a research/contract candidate into a streamlined, cross-domain visual production system built around **Route A1–A4 + layout-agnostic Playwright QA gates**:
 
 - **Phase 0 Five-Mode Intake (M1–M5)** with automatic evidence-gated routing and `-51.5%` leaner `SKILL.md` routing overhead.
-- **Route A1 (Dashboards & Reports)**: 10 WCAG-verified Iconic Visual Worlds (`theme-pack.mjs`), anti-bar-chart-gravity recommender (`recommend-charts.mjs`), 20 zero-dependency publication charts (`chart-craft.mjs`), and synchronized interaction primitives (`interaction-craft.mjs`).
+- **Route A1 (Dashboards & Reports)**: 10 WCAG-verified Iconic Visual Worlds (`theme-pack.mjs`), anti-bar-chart-gravity & cross-route recommender (`recommend-charts.mjs`, 82 shapes + `--csv`/`--intent`/`--family`), 82 zero-dependency publication charts (`chart-craft.mjs`, all 24/24 catalog families + `--exploded-3d` offline 3D assembly), and synchronized interaction primitives (`interaction-craft.mjs`).
 - **Route A2 (Flowcharts & Architecture)**: Deterministic `ProcessIR` compiler (`flowchart-compiler.mjs`) with 6 native SVG visual grammars, 4 connector geometries, 5 swimlane layouts, and mobile Step-Flow fallback.
 - **Route A3 (Visual Metaphors)**: VMI P1–P3 mechanism brain + Track B1/B2 orthographic clean-plate + `<canvas>` compositing + `check-metaphor.mjs`.
 - **Route A4 (Dynamic Spatial Scenes & Simulations)**: Deterministic tier router (`route-scene.mjs`), "Spirit vs. Form" grammar (5 invariant laws, 4 visual gates, zero forced layout shell), pure JS `model.js` + Dual Clocks, and blocking `check-scene.mjs` + `check-report.mjs` gates.

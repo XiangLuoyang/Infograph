@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { renderChart, CHART_TYPES } from '../skills/infograph-master/visual-intelligence/chart-craft.mjs';
+import { CHART_SCHEMAS, getChartSchema } from '../skills/infograph-master/visual-intelligence/chart-schemas.mjs';
 import { INTERACTION_PATTERNS, renderInteractionCSS, renderInteractionRuntimeScript } from '../skills/infograph-master/visual-intelligence/interaction-craft.mjs';
-import { buildShowcaseHTML, buildInteractiveWorkbenchHTML, buildExtendedAtlasHTML } from './render-chart.mjs';
+import { buildShowcaseHTML, buildInteractiveWorkbenchHTML, buildExtendedAtlasHTML, buildV4AtlasHTML, buildV5AtlasHTML, buildV6AtlasHTML, buildExploded3DHTML } from './render-chart.mjs';
 import { loadReportThemePack } from './theme-pack.mjs';
 
 // 1. direct-bar with benchmark
@@ -151,11 +152,73 @@ for (const wid of Object.keys(pack.themes)) {
 const wbHtml = await buildInteractiveWorkbenchHTML('ft-editorial');
 assert.ok(wbHtml.includes('IgInteract.init') && wbHtml.includes('wb-quadrant') && wbHtml.includes('wb-deviation'));
 
-// 13. Extended 10 multi-family charts (#11-#20) & atlas HTML
-assert.equal(CHART_TYPES.length, 20, 'Expected 20 unified publication chart types');
+// 13. Extended 10 (#11-#20) + V4 20 (#21-#40) + V5 20 (#41-#60) + V6 22 (#61-#82) + atlases + 3D exploded view
+assert.equal(CHART_TYPES.length, 82, 'Expected 82 unified publication chart types');
 const atlasHtml = await buildExtendedAtlasHTML('ft-editorial');
-for (const chartType of CHART_TYPES.slice(10)) {
+for (const chartType of CHART_TYPES.slice(10, 20)) {
   assert.ok(atlasHtml.includes(`data-ig-chart="${chartType}"`), `Extended atlas missing ${chartType}`);
 }
+const atlasV4Html = await buildV4AtlasHTML('ft-editorial');
+for (const chartType of CHART_TYPES.slice(20, 40)) {
+  assert.ok(atlasV4Html.includes(`data-ig-chart="${chartType}"`), `V4 atlas missing ${chartType}`);
+}
+const atlasV5Html = await buildV5AtlasHTML('ft-editorial');
+for (const chartType of CHART_TYPES.slice(40, 60)) {
+  assert.ok(atlasV5Html.includes(`data-ig-chart="${chartType}"`), `V5 atlas missing ${chartType}`);
+}
+const atlasV6Html = await buildV6AtlasHTML('ft-editorial');
+for (const chartType of CHART_TYPES.slice(60, 82)) {
+  assert.ok(atlasV6Html.includes(`data-ig-chart="${chartType}"`), `V6 atlas missing ${chartType}`);
+}
+// Ensure no unescaped double quotes inside SVG font-family attributes in V4, V5 & V6 atlases
+for (const [name, html, expectedCount] of [['V4', atlasV4Html, 20], ['V5', atlasV5Html, 20], ['V6', atlasV6Html, 22]]) {
+  const svgs = html.match(/<svg[\s\S]*?<\/svg>/g) || [];
+  assert.equal(svgs.length, expectedCount, `Expected ${expectedCount} SVG charts in ${name} atlas`);
+  for (const svgChunk of svgs) {
+    assert.ok(!svgChunk.includes('"PingFang SC"') && !svgChunk.includes('"SFMono-Regular"'), `${name} atlas SVG font-family attributes must use single quotes`);
+  }
+}
+const exploded3dHtml = await buildExploded3DHTML('scmp-cutaway');
+assert.ok(exploded3dHtml.includes('id="ex-canvas"') && exploded3dHtml.includes('window.__exploded3D') && exploded3dHtml.includes('data-ig-theme="scmp-cutaway"'));
 
-console.log(`test-chart-craft: PASS (${CHART_TYPES.length} publication chart types + 6 interaction primitives + ${Object.keys(pack.themes).length} visual worlds + workbench + extended atlas)`);
+// 14. Spot-check analytical/statistical semantics across #21-#40
+const pareto = renderChart('pareto-curve', {
+  items: [{ label: 'A', value: 70 }, { label: 'B', value: 20 }, { label: 'C', value: 10 }]
+});
+assert.ok(pareto.includes('80% 关键少数阈值') && pareto.includes('data-ig-chart="pareto-curve"'));
+
+const spc = renderChart('control-spc', {
+  values: [10, 10.2, 9.9, 10.1, 15.8, 10.0], cl: 10, ucl: 11, lcl: 9
+});
+assert.ok(spc.includes('越界失控') && spc.includes('UCL'));
+
+const cm = renderChart('confusion-matrix', {
+  labels: ['Pos', 'Neg'], matrix: [[90, 10], [5, 95]]
+});
+assert.ok(cm.includes('92.5%') && cm.includes('#ffffff'));
+
+const reg = renderChart('scatter-regression', {
+  points: [{ x: 1, y: 2 }, { x: 2, y: 4 }, { x: 3, y: 6 }]
+});
+assert.ok(reg.includes('R² = 1.000') && reg.includes('data-ig-chart="scatter-regression"'));
+
+const tileMap = renderChart('tile-grid-map', {
+  tiles: [{ code: '京', col: 0, row: 0, value: 10 }, { code: '沪', col: 1, row: 0, value: 20 }]
+});
+assert.ok(tileMap.includes('data-ig-chart="tile-grid-map"') && tileMap.includes('沪'));
+
+const dsm = renderChart('dependency-matrix', {
+  modules: ['A', 'B'], matrix: [[0, 1], [1, 0]]
+});
+assert.ok(dsm.includes('循环依赖') && dsm.includes('data-ig-chart="dependency-matrix"'));
+
+// 15. Every single one of the 82 chart types has a runnable schema that renders valid SVG
+assert.equal(Object.keys(CHART_SCHEMAS).length, CHART_TYPES.length, 'CHART_SCHEMAS must match CHART_TYPES count');
+for (const ct of CHART_TYPES) {
+  const schema = getChartSchema(ct);
+  assert.equal(schema.type, ct, `Schema type mismatch for ${ct}`);
+  const outSvg = renderChart(ct, schema);
+  assert.ok(outSvg.startsWith('<svg') && outSvg.endsWith('</svg>'), `Schema for ${ct} failed to render valid SVG`);
+}
+
+console.log(`test-chart-craft: PASS (${CHART_TYPES.length} publication chart types + ${CHART_TYPES.length} runnable schemas + 6 interaction primitives + ${Object.keys(pack.themes).length} visual worlds + workbench + extended/v4/v5/v6 atlases + 3D exploded)`);

@@ -23,6 +23,7 @@
     "check:scene": "node scripts/check-scene.mjs",
     "install:local": "node scripts/install-local.mjs",
     "render:chart": "node scripts/render-chart.mjs",
+    "assemble:report": "node scripts/assemble-report.mjs",
     "theme:pack": "node scripts/theme-pack.mjs",
     "test:check-report": "node scripts/test-check-report.mjs",
     "test:browser": "node scripts/test-infograph-artifact.mjs && node scripts/test-check-report.mjs",

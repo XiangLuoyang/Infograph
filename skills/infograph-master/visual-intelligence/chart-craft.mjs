@@ -10,9 +10,27 @@
 // 8. slopegraph      — Tufte/FT two-period transition chart with automatic label collision spreading
 // 9. quadrant-bubble — 4-quadrant diagnostic bubble map with greedy collision-free labels & leader ticks
 // 10. bullet-range   — Stephen Few precision bullet chart (qualitative bands + actual bar + target tick)
-// Plus 10 extended multi-family charts (#11-#20) re-exported from ./chart-craft-extended.mjs
+// Plus 10 extended multi-family charts (#11-#20) from ./chart-craft-extended.mjs
+// Plus 10 analytical/financial/operational/statistical charts (#21-#30) from ./chart-craft-analytical.mjs
+// Plus 10 multivariate/composition/flow/monitoring charts (#31-#40) from ./chart-craft-multivariate.mjs
+// Plus 10 scientific/regression/distribution/trajectory charts (#41-#50) from ./chart-craft-scientific.mjs
+// Plus 10 spatial/network/hierarchy/text/monitoring charts (#51-#60) from ./chart-craft-spatial.mjs
+// Plus 10 specialized domain charts F10/F13/F16/F17/F21 (#61-#70) from ./chart-craft-domains.mjs
+// Plus 10 architecture/BOM/finance/observability/strategy/XAI charts (#71-#80) from ./chart-craft-enterprise.mjs
 import { EXTENDED_CHART_RENDERERS } from './chart-craft-extended.mjs';
+import { ANALYTICAL_CHART_RENDERERS } from './chart-craft-analytical.mjs';
+import { MULTIVARIATE_CHART_RENDERERS } from './chart-craft-multivariate.mjs';
+import { SCIENTIFIC_CHART_RENDERERS } from './chart-craft-scientific.mjs';
+import { SPATIAL_CHART_RENDERERS } from './chart-craft-spatial.mjs';
+import { DOMAIN_CHART_RENDERERS } from './chart-craft-domains.mjs';
+import { ENTERPRISE_CHART_RENDERERS } from './chart-craft-enterprise.mjs';
 export * from './chart-craft-extended.mjs';
+export * from './chart-craft-analytical.mjs';
+export * from './chart-craft-multivariate.mjs';
+export * from './chart-craft-scientific.mjs';
+export * from './chart-craft-spatial.mjs';
+export * from './chart-craft-domains.mjs';
+export * from './chart-craft-enterprise.mjs';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const fmt = n => Number(n).toFixed(1);
@@ -1111,10 +1129,20 @@ export function renderBulletRange(spec) {
   return s + '</svg>';
 }
 
+const EXTRA_RENDERERS = {
+  ...EXTENDED_CHART_RENDERERS,
+  ...ANALYTICAL_CHART_RENDERERS,
+  ...MULTIVARIATE_CHART_RENDERERS,
+  ...SCIENTIFIC_CHART_RENDERERS,
+  ...SPATIAL_CHART_RENDERERS,
+  ...DOMAIN_CHART_RENDERERS,
+  ...ENTERPRISE_CHART_RENDERERS
+};
+
 export const CHART_TYPES = [
   'direct-bar', 'variance-split', 'synced-trend', 'waterfall', 'heat-matrix',
   'deviation-bar', 'small-multiples', 'slopegraph', 'quadrant-bubble', 'bullet-range',
-  ...Object.keys(EXTENDED_CHART_RENDERERS)
+  ...Object.keys(EXTRA_RENDERERS)
 ];
 
 export function renderChart(type, spec) {
@@ -1130,7 +1158,7 @@ export function renderChart(type, spec) {
     case 'quadrant-bubble': return renderQuadrantBubble(spec);
     case 'bullet-range': return renderBulletRange(spec);
     default:
-      if (EXTENDED_CHART_RENDERERS[type]) return EXTENDED_CHART_RENDERERS[type](spec);
+      if (EXTRA_RENDERERS[type]) return EXTRA_RENDERERS[type](spec);
       throw new Error(`Unknown chart type "${type}". Supported (${CHART_TYPES.length}): ${CHART_TYPES.join(', ')}`);
   }
 }

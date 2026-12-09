@@ -40,6 +40,11 @@ for (const theme of Object.values(themes)) {
   assert.ok(css.includes('tabular-nums'));
   assert.ok(css.includes('prefers-reduced-motion'));
   assert.ok(css.includes('--ig-series-1:'));
+  assert.ok(css.includes('.ig-kpis'), 'Existing consumers still receive legacy layout CSS');
+  const custom = renderThemeCSS(theme, { layout: 'custom', wrapStyleTag: true });
+  assert.ok(custom.includes(`data-ig-theme="${theme.id}"`));
+  assert.ok(custom.includes('--ig-font-display:'));
+  assert.doesNotMatch(custom, /\.ig-(?:wrap|header|kpis|grid-2)|grid-template-columns/);
 
   // 4. cn-market polarity separates risk/warning from green down-bars (zero semantic collision)
   const cn = resolveThemeTokens(theme, { polarity: 'cn-market' });
@@ -55,6 +60,16 @@ for (const id of ids) assert.ok(fullHtml.includes(id), `Full gallery missing ${i
 
 const awardHtml = buildThemeGalleryHTML(themes, { group: 'award' });
 for (const id of pack.groups.award) assert.ok(awardHtml.includes(id), `Award showcase missing ${id}`);
+
+for (const layout of ['comparison', 'visual-first', 'monitor']) {
+  const style = renderThemeCSS(themes['ft-editorial'], { layout, wrapStyleTag: true });
+  const anotherTheme = renderThemeCSS(themes['braun-instrument'], { layout, wrapStyleTag: true });
+  const layoutStyle = `<style data-ig-layout-css="${layout}">`;
+  assert.ok(style.includes(layoutStyle));
+  assert.equal(style.split(layoutStyle)[1], anotherTheme.split(layoutStyle)[1]);
+  assert.doesNotMatch(style, /\.ig-kpis/);
+}
+assert.throws(() => renderThemeCSS(themes['ft-editorial'], { layout: 'unknown' }), /Unknown report layout/);
 
 // 6. Deterministic Visual World router breaks FT-Editorial gravity
 assert.equal(recommendTheme('固态电池量产导入、SPC直通良率、公差链监控').recommended, 'braun-instrument');

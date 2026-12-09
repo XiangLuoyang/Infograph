@@ -36,7 +36,7 @@ When `>= 2` modes trigger, merge them into **ONE cohesive artifact** (single-fil
 [Phase 0 五模态拆解蓝图 / Decomposition Blueprint]
 - 核心总论断 (Core Thesis): <1-sentence takeaway & audience/goal>
 - 核心支柱 (3–5 Pillars): <concise bullets>
-- 视觉风格与骨架 (Visual World & Spine): <world-id> · <Layout Spine>
+- 视觉风格与骨架 (Visual World & Layout) — <world-id> · <opening evidence and placement>
 - M1 量化证据与图表 (Route A1): <纳入: Hero + 拟用图表 | 仅摘录: 纯定性资料>
 - M2 拓扑与流程图 (Route A2): <纳入: 核心链路/架构、节点数 (--embed) | 跳过: 原因>
 - M3 结构与物理隐喻 (Route A3): <纳入: 拆解的机理 + 隐喻方向 (Track B/A) | 跳过: 原因>

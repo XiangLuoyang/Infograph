@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Layout-Agnostic Modular Report Assembler (Spirit-vs-Form safe).
 // Decouples: (1) free-form narrative & composition shell.html, (2) per-slot chart/diagram specs or SVGs,
-// and (3) final Iconic Visual World theme + polarity + IgInteract runtime injection.
+// and (3) final Iconic Visual World, optional layout CSS, and IgInteract runtime injection.
 //
 // Usage:
 //   node scripts/assemble-report.mjs --inspect <shell.html> [--slots <dir>]
-//   node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--polarity international|cn-market] --out <report.html>
 import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderChart } from '../skills/infograph-master/visual-intelligence/chart-craft.mjs';
 import { renderInteractionCSS, renderInteractionRuntimeScript } from '../skills/infograph-master/visual-intelligence/interaction-craft.mjs';
 import { loadReportThemePack, lookupTheme, renderThemeCSS } from './theme-pack.mjs';
@@ -64,6 +64,7 @@ export async function assembleReport({
   shellHtml,
   slotsDir,
   themeId = 'ft-editorial',
+  layout = 'legacy',
   polarity = 'international',
   includeInteract = true
 }) {
@@ -73,6 +74,7 @@ export async function assembleReport({
   if (!theme) {
     throw new Error(`Unknown theme "${themeId}". Available: ${Object.keys(pack.themes).join(', ')}`);
   }
+  const themeStyle = renderThemeCSS(theme, { wrapStyleTag: true, polarity, layout });
 
   let out = shellHtml;
   const filled = [];
@@ -114,8 +116,7 @@ export async function assembleReport({
     throw new Error(`Missing slot assets in ${resolve(slotsDir)} for: ${missing.join(', ')} (expected <id>.svg, <id>.html, or <id>.json)`);
   }
 
-  // Inject decoupled Iconic Visual World CSS + Interaction CSS
-  const themeStyle = renderThemeCSS(theme, { wrapStyleTag: true, polarity });
+  // Inject the Visual World, its selected layout CSS, and Interaction CSS.
   const interactCss = includeInteract ? renderInteractionCSS({ wrapStyleTag: true }) : '';
   const headInject = `${themeStyle}\n${interactCss}`;
   if (/<!--\s*@theme\s*-->/.test(out)) {
@@ -138,7 +139,7 @@ export async function assembleReport({
     }
   }
 
-  return { html: out, theme: theme.id, polarity, slotCount: filled.length, slots: filled };
+  return { html: out, theme: theme.id, layout, polarity, slotCount: filled.length, slots: filled };
 }
 
 function parseArgs(argv) {
@@ -151,21 +152,25 @@ function parseArgs(argv) {
     if (a === '--shell' && argv[i + 1]) { opts.shell = resolve(argv[++i]); continue; }
     if (a === '--slots' && argv[i + 1]) { opts.slots = resolve(argv[++i]); continue; }
     if (a === '--theme' && argv[i + 1]) { opts.theme = argv[++i]; continue; }
+    if (a === '--layout') {
+      if (!argv[i + 1] || argv[i + 1].startsWith('-')) throw new Error('--layout requires a report layout ID');
+      opts.layout = argv[++i]; continue;
+    }
     if (a === '--polarity' && argv[i + 1]) { opts.polarity = argv[++i]; continue; }
     if (a === '--out' && argv[i + 1]) { opts.out = resolve(argv[++i]); continue; }
   }
   return opts;
 }
 
-const isCli = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isCli) {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help || (!opts.inspect && (!opts.shell || !opts.slots || !opts.theme))) {
     console.log(`Usage:
   node scripts/assemble-report.mjs --inspect <shell.html> [--slots <dir>]
-  node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--polarity international|cn-market] --out <report.html>
+  node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--layout <id>] [--polarity international|cn-market] --out <report.html>
 
-Note: --theme is required (never silently defaults to ft-editorial). Run \`node scripts/theme-pack.mjs --recommend "<brief>"\` to pick the domain-native Visual World.`);
+Use --layout custom for shell-authored CSS or run \`node scripts/theme-pack.mjs --list-layouts\` for options. Omitting --layout preserves legacy layout CSS.`);
     process.exit(opts.help ? 0 : 1);
   }
   if (opts.inspect) {
@@ -177,13 +182,14 @@ Note: --theme is required (never silently defaults to ft-editorial). Run \`node 
     shellHtml,
     slotsDir: opts.slots,
     themeId: opts.theme,
+    layout: opts.layout,
     polarity: opts.polarity,
     includeInteract: !opts.noInteract
   });
   if (opts.out) {
     await mkdir(dirname(opts.out), { recursive: true });
     await writeFile(opts.out, res.html, 'utf8');
-    console.log(JSON.stringify({ ok: true, out: opts.out, theme: res.theme, polarity: res.polarity, slots: res.slots }, null, 2));
+    console.log(JSON.stringify({ ok: true, out: opts.out, theme: res.theme, layout: res.layout, polarity: res.polarity, slots: res.slots }, null, 2));
   } else {
     console.log(res.html);
   }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,existsSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,existsSync,mkdirSync,readdirSync,readFileSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -8,9 +8,10 @@ import {spawnSync} from 'node:child_process';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const cli=resolve(root,'scripts/check-report.mjs');
 const temp=mkdtempSync(join(tmpdir(),'ig-check-report-'));
+const isolatedEnv={...process.env,INFOGRAPH_CONFIG_DIR:join(temp,'unset-config')};
 
-function run(args,expectOk=true){
- const r=spawnSync(process.execPath,[cli,...args,'--json'],{encoding:'utf8',maxBuffer:8*1024*1024});
+function run(args,expectOk=true,env=isolatedEnv){
+ const r=spawnSync(process.execPath,[cli,...args,'--json'],{encoding:'utf8',maxBuffer:8*1024*1024,env});
  assert.equal(r.status,expectOk?0:1,r.stderr||r.stdout);
  return JSON.parse(r.stdout);
 }
@@ -36,6 +37,10 @@ try{
  assert.equal(good.blockingCount,0);
  assert.equal(good.warningCount,0);
  assert.equal(good.viewports.length,2);
+ for(const viewport of good.viewports){
+  assert.ok(!Object.hasOwn(viewport,'layoutFingerprint'),'Routine QA should not store layout fingerprints');
+  assert.ok(!Object.hasOwn(viewport,'layoutComparison'),'Routine QA should not consult layout history');
+ }
  assert.ok(existsSync(good.viewports[0].screenshots.fold.path));
  assert.ok(existsSync(good.viewports[0].screenshots.full.path));
  assert.ok(existsSync(join(goodOut,'report.json')));
@@ -71,7 +76,7 @@ try{
  // 4. Real repo dashboard smoke check (ensures local multi-viewport execution works)
  const realDash=resolve(root,'examples/dashboards/sea_business_dashboard_atlas_v1.html');
  const realOut=join(temp,'real-out');
- const realRes=spawnSync(process.execPath,[cli,realDash,'--out',realOut,'--json'],{encoding:'utf8',maxBuffer:8*1024*1024});
+ const realRes=spawnSync(process.execPath,[cli,realDash,'--out',realOut,'--json'],{encoding:'utf8',maxBuffer:8*1024*1024,env:isolatedEnv});
  const realReport=JSON.parse(realRes.stdout);
  assert.equal(realReport.viewports.length,2);
  assert.ok(existsSync(realReport.viewports[0].screenshots.fold.path));
@@ -135,7 +140,63 @@ try{
  assert.ok(trapKinds.has('scroll-hidden-sections'),'expected blocking scroll-hidden-sections');
  assert.ok(trapKinds.has('countup-unfinished-kpi'),'expected blocking countup-unfinished-kpi');
 
- console.log('PASS: check-report standalone browser QA tests (clean, defects, contrast, real dashboard, flowchart QA, M4 fold gate, static-first visibility gates)');
+ // 8. Compare rendered geometry across past QA reports, independent of color and copy.
+ const history=join(temp,'layout-history');
+ const reportHtml=(background,headline,css='',hidden='')=>`<!doctype html><meta charset="utf-8"><style>
+  *{box-sizing:border-box}body{margin:0;background:${background};color:#18211f;font:16px/1.5 system-ui}
+  main{width:90%;margin:auto;padding:32px 0}h1,p,figure,aside,table{margin:0 0 16px}
+  figure{display:grid;place-content:center;height:160px;background:#ccd9d3}
+  ${css}
+ </style><main>
+  <h1>${headline}</h1><p>Use the two regions to compare the underlying observations.</p>
+  <div class="panels"><figure data-ig-layout-role="visual">Observed totals</figure><figure data-ig-layout-role="visual">Quarterly trend</figure></div>
+  <aside class="ig-verdict">Inspect the comparison for context.</aside>
+  <table><tr><th>Period</th><th>Result</th></tr><tr><td>Quarter 1</td><td>77</td></tr></table>
+  ${hidden}
+ </main>`;
+ const priorFile=join(temp,'prior-layout.html');
+ const sameFile=join(temp,'same-layout.html');
+ const otherFile=join(temp,'other-layout.html');
+ const vpArgs=['--viewports','desktop=1440x900'];
+ writeFileSync(priorFile,reportHtml('#fff','Quarterly regional demand'));
+ writeFileSync(sameFile,reportHtml('#eef6ec','Changes in partner coverage','', '<div style="opacity:0"><h2>Inactive panel</h2><p>Excluded from the fingerprint.</p></div>'));
+ writeFileSync(otherFile,reportHtml('#eef6ec','Changes in partner coverage',`.panels{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:32px} main{max-width:740px} table{width:100%}`));
+ const prior=run([priorFile,'--out',join(history,'prior'),'--layout-history',join(temp,'missing-history'),...vpArgs]);
+ assert.equal(prior.viewports[0].layoutComparison.compared,0);
+ assert.deepEqual(prior.viewports[0].layoutFingerprint.fold.map(block=>block.role),['title','text','visual','visual','verdict','table']);
+ assert.equal(prior.viewports[0].layoutFingerprint.full.length,6);
+ const same=run([sameFile,'--out',join(temp,'same-out'),'--layout-history',history,...vpArgs]);
+ const similar=same.viewports[0].warnings.find(w=>w.kind==='layout-similarity');
+ assert.equal(same.status,'pass');
+ assert.equal(same.viewports[0].layoutComparison.compared,1);
+ assert.equal(similar?.matches[0].file,priorFile);
+ assert.deepEqual(Object.keys(similar.matches[0].scores),['fold','full']);
+ const other=run([otherFile,'--out',join(temp,'other-out'),'--layout-history',history,...vpArgs]);
+ assert.equal(other.viewports[0].layoutComparison.compared,1);
+ assert.ok(!other.viewports[0].warnings.some(w=>w.kind==='layout-similarity'));
+ const rerun=run([priorFile,'--out',join(history,'prior'),'--layout-history',history,...vpArgs]);
+ assert.equal(rerun.viewports[0].layoutComparison.compared,0);
+
+ // 9. A private configuration collects fingerprints even when QA outputs go elsewhere.
+ const configDir=join(temp,'local-config');
+ const localEnv={...isolatedEnv,INFOGRAPH_CONFIG_DIR:configDir};
+ const localHistory=join(temp,'local history');
+ mkdirSync(configDir);
+ writeFileSync(join(configDir,'layout-history'),localHistory+'\n');
+ const firstLocal=run([priorFile,'--out',join(temp,'first-local-out'),...vpArgs],true,localEnv);
+ assert.equal(firstLocal.viewports[0].layoutComparison.compared,0);
+ const [recordDir]=readdirSync(localHistory);
+ const record=JSON.parse(readFileSync(join(localHistory,recordDir,'report.json'),'utf8'));
+ assert.deepEqual(Object.keys(record).sort(),['file','sha256','status','viewports']);
+ assert.deepEqual(Object.keys(record.viewports[0]).sort(),['layoutFingerprint','viewport']);
+ const secondLocal=run([sameFile,'--out',join(temp,'second-local-out'),...vpArgs],true,localEnv);
+ assert.equal(secondLocal.viewports[0].layoutComparison.compared,1);
+ assert.ok(secondLocal.viewports[0].warnings.some(w=>w.kind==='layout-similarity'));
+ const disabled=run([otherFile,'--out',join(temp,'disabled-out'),'--no-layout-history',...vpArgs],true,localEnv);
+ assert.ok(!Object.hasOwn(disabled.viewports[0],'layoutFingerprint'));
+ assert.equal(readdirSync(localHistory).length,2);
+
+ console.log('PASS: check-report browser QA (layout defects, contrast, flowcharts, M4, static-first, layout similarity, and local opt-in)');
 }finally{
  rmSync(temp,{recursive:true,force:true});
 }

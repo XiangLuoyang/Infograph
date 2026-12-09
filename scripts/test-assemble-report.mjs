@@ -136,6 +136,14 @@ try {
   assert.equal(ft.slotCount, 4);
   assert.ok(ft.html.includes('data-ig-theme="ft-editorial"') && ft.html.includes('data-ig-chart="exploded-layers"') && ft.html.includes('data-ig-chart="sparkline-matrix"'));
   assert.ok(braun.html.includes('data-ig-theme="braun-instrument"') && braun.html.includes('IgInteract.init'));
+  const custom = await assembleReport({ shellHtml, slotsDir, themeId: 'ft-editorial', layout: 'custom' });
+  const comparison = await assembleReport({ shellHtml, slotsDir, themeId: 'ft-editorial', layout: 'comparison' });
+  assert.equal(custom.layout, 'custom');
+  assert.deepEqual(custom.slots, ft.slots);
+  assert.ok(!custom.html.includes('.ig-kpis'));
+  assert.equal(comparison.layout, 'comparison');
+  assert.ok(comparison.html.includes('data-ig-layout-css="comparison"'));
+  assert.deepEqual(comparison.slots, custom.slots);
 
   // Persist demo artifact in qa-output for Playwright QA verification
   const demoOut = resolve('qa-output/modular-assembled-demo.html');

@@ -6,6 +6,7 @@ import {resolve,dirname,join,basename,sep} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {auditContrast} from '../skills/infograph-master/engine/studio-contrast.mjs';
+import {archiveLayoutFingerprint,collectLayoutFingerprint,compareLayoutHistory,configuredLayoutHistory,loadLayoutHistory} from './report-layout-fingerprint.mjs';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
 
@@ -14,6 +15,9 @@ function parseArgs(argv){
  for(let i=0;i<argv.length;i++){
   const a=argv[i];
   if(a==='--out'&&argv[i+1]){opts.out=resolve(argv[++i]);continue}
+  if(a==='--layout-history'&&argv[i+1]&&!argv[i+1].startsWith('-')){opts.layoutHistory=resolve(argv[++i]);continue}
+  if(a==='--no-layout-history'){opts.layoutHistory=null;continue}
+  if(a==='--layout-history-limit'&&argv[i+1]){opts.layoutHistoryLimit=Number(argv[++i]);continue}
   if(a==='--viewports'&&argv[i+1]){
    opts.viewports=argv[++i].split(',').map((raw,idx)=>{
     const m=/^(?:([a-z0-9_-]+)=)?(\d+)x(\d+)$/i.exec(raw.trim());
@@ -355,27 +359,30 @@ function domAudit(){
  return {blocking,warnings,metrics:{textLength:textLen,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,svgCount:svgs.length,chartDiversity:{totalCharts:chartSvgs.length,uniqueIgTypes:chartTypeCounts.size,types:[...chartTypeCounts.keys()]}}};
 }
 
-export async function checkReport(file,{out=null,allowNetwork=false,strictContrast=false,checkTabs=true,viewports=[{id:'desktop',width:1440,height:900},{id:'mobile',width:390,height:844}]}={}){
+export async function checkReport(file,{out=null,allowNetwork=false,strictContrast=false,checkTabs=true,layoutHistory=null,layoutHistoryLimit=10,viewports=[{id:'desktop',width:1440,height:900},{id:'mobile',width:390,height:844}]}={}){
+ if(!Number.isSafeInteger(layoutHistoryLimit)||layoutHistoryLimit<1)throw Error('--layout-history-limit must be a positive integer');
  const absFile=resolve(file);
  const bytes=await readFile(absFile);
+ const sha256=hash(bytes);
  const rawHtml=bytes.toString('utf8');
  const hasOwnSwRef=/\bserviceWorker\b/.test(rawHtml);
  const fileDir=dirname(absFile);
  const outDir=out?resolve(out):resolve(fileDir,'check-report-output-'+basename(absFile).replace(/\.[^.]+$/,''));
  await mkdir(outDir,{recursive:true});
+ const history=layoutHistory?await loadLayoutHistory(layoutHistory,{file:absFile,sha256,limit:layoutHistoryLimit,viewports}):[];
 
  let chromium;
  try{
   ({chromium}=await import('playwright'));
  }catch(e){
-  return {status:'blocked',reason:'Playwright not installed: '+String(e.message??e),file:absFile,sha256:hash(bytes),viewports:[]};
+  return {status:'blocked',reason:'Playwright not installed: '+String(e.message??e),file:absFile,sha256,viewports:[]};
  }
 
  let browser;
  try{
   browser=await chromium.launch({headless:true});
  }catch(e){
-  return {status:'blocked',reason:'Chromium launch failed: '+String(e.message??e),file:absFile,sha256:hash(bytes),viewports:[]};
+  return {status:'blocked',reason:'Chromium launch failed: '+String(e.message??e),file:absFile,sha256,viewports:[]};
  }
 
  const results=[];
@@ -414,11 +421,16 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
    await page.waitForTimeout(150);
 
    const audit=await page.evaluate(domAudit);
+   const layoutFingerprint=layoutHistory?await page.evaluate(collectLayoutFingerprint):null;
    const contrast=await auditContrast(page);
    const lowContrast=contrast.results.filter(r=>r.status==='review-low-contrast');
 
    const blocking=[...audit.blocking];
    const warnings=[...audit.warnings];
+   const layoutComparison=layoutFingerprint?compareLayoutHistory(vp,layoutFingerprint,history):null;
+   if(layoutComparison?.matches.length){
+    warnings.push({kind:'layout-similarity',matches:layoutComparison.matches,message:'The initial layout resembles past reports at this viewport. Review whether the repeated composition serves the reader’s task.'});
+   }
    if(lowContrast.length){
     const item={kind:'low-contrast',count:lowContrast.length,samples:lowContrast.slice(0,8).map(x=>({tag:x.tag,text:x.text.slice(0,60),ratio:Number(x.ratio.toFixed(2)),threshold:x.threshold}))};
     if(strictContrast)blocking.push(item);
@@ -528,6 +540,7 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
     warnings,
     contrastCounts:contrast.counts,
     metrics:audit.metrics,
+    ...(layoutComparison && {layoutFingerprint,layoutComparison:{compared:layoutComparison.compared}}),
     tabs:tabReports,
     screenshots:{fold:{path:foldFile,sha256:hash(foldPng)},full:fullSha?{path:fullFile,sha256:fullSha}:null,slices:sliceShots}
    });
@@ -540,7 +553,7 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
  const report={
   version:1,
   file:absFile,
-  sha256:hash(bytes),
+  sha256,
   browser:browser.version(),
   status:results.every(r=>r.status==='pass')?'pass':'fail',
   blockingCount:results.reduce((n,r)=>n+r.blocking.length,0),
@@ -561,6 +574,7 @@ function formatSummary(report){
  ];
  for(const vp of report.viewports){
   lines.push(`  [${vp.viewport.id} ${vp.viewport.width}x${vp.viewport.height}] ${vp.status.toUpperCase()} | scroll=${vp.metrics.scrollWidth}x${vp.metrics.scrollHeight} | svgs=${vp.metrics.svgCount} | contrast(pass=${vp.contrastCounts.pass}, low=${vp.contrastCounts['review-low-contrast']})`);
+  if(vp.layoutComparison)lines.push(`    LAYOUT HISTORY: ${vp.layoutComparison.compared} reports compared`);
   for(const b of vp.blocking)lines.push(`    BLOCK: ${b.kind} ${JSON.stringify(b)}`);
   for(const w of vp.warnings)lines.push(`    WARN:  ${w.kind} ${JSON.stringify(w)}`);
   lines.push(`    SHOTS: ${vp.screenshots.fold.path}${vp.screenshots.full?' | '+vp.screenshots.full.path:''}`);
@@ -575,10 +589,14 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
   const opts=parseArgs(process.argv.slice(2));
   if(opts.help||!opts.file){
-   console.log('Usage: node scripts/check-report.mjs <report.html> [--out <dir>] [--viewports desktop=1440x900,mobile=390x844] [--allow-network] [--strict-contrast] [--no-tabs] [--json]');
+   console.log('Usage: node scripts/check-report.mjs <report.html> [--out <dir>] [--layout-history <qa-dir> | --no-layout-history] [--layout-history-limit <n>] [--viewports desktop=1440x900,mobile=390x844] [--allow-network] [--strict-contrast] [--no-tabs] [--json]');
    process.exit(opts.help?0:1);
   }
-  const report=await checkReport(opts.file,opts);
+  const localHistory=opts.layoutHistory===undefined?await configuredLayoutHistory():null;
+  const report=await checkReport(opts.file,{...opts,layoutHistory:opts.layoutHistory??localHistory});
+  if(localHistory&&report.status==='pass'){
+   await archiveLayoutFingerprint(localHistory,report).catch(error=>console.warn('Layout history could not be saved:',error.message));
+  }
   console.log(opts.json?JSON.stringify(report,null,2):formatSummary(report));
   if(report.status!=='pass')process.exitCode=1;
  }catch(e){

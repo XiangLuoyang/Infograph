@@ -13,32 +13,33 @@ Use this route for everyday business dashboards, executive reports, analytical b
   - `font-variant-numeric: tabular-nums` on KPI callouts and numeric tables.
   - Readable foreground/background contrast (`>= 4.5:1` body, `>= 3:1` large display), keyboard focus visibility, `prefers-reduced-motion` support, and clean desktop (`1440px`) + mobile (`390px`) reflow with zero horizontal overflow.
 
-## 2. Controlled Creative Variance (Never Cookie-Cutter / Anti-AI-Slop)
+## 2. Composition, Theme, and Chart Encoding
 
-Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-sized rounded cards. Before writing HTML, consciously select and briefly state this report's combination along three axes (see `repo:docs/foundations/five-dimension-design-grammar.md`):
+1. **Page composition.** Identify the evidence that changes the reader's decision and what they must see together to understand it. If averages hide a difference between groups, place the aggregate and the group comparisons next to one another with aligned scales. If the reader is tracing a bottleneck, connect the stages in the order they occur and annotate the delay where it starts. A KPI strip fits a recurring status scan. Sketch which evidence should dominate, align, or follow in sequence before choosing styles. `--layout custom` loads theme tokens and base styles for any shell. Three optional CSS layouts cover common reading tasks.
 
-1. **Layout Spine** (choose by primary information relationship):
-   - **Editorial** — conclusion headline → primary evidence → side commentary → decision/actions (executive reports).
-   - **Matrix** — uniform-scale grid for rapid cross-entity scanning (regional/channel monitoring).
-   - **Hierarchical** — summary → category breakdown → drilldown table (portfolio/org reviews).
-   - **Flow / Mechanism** — sequential pipeline, bridge, waterfall, or conditional scenario (diagnosis & ops reviews).
-   - **Spatial** — geographic/topological focal map paired with exact comparison bars.
-2. **Iconic Visual World Base Layer (10 Structural Worlds across Report, Chart, Flowchart & Metaphor)**:
-   - Break out of generic SaaS rounded card boxes by selecting one of **10 research-grounded visual worlds** in `visual-intelligence/report-themes.json`:
-     - **Core Publication & Cartography (01–05)**: `nature-plate` (Nature/Science open L-axis multi-panel), `ft-editorial` (FT/NYT borderless salmon newsprint), `tufte-unigrid` (Tufte/Vignelli black-band & sidenote), `feltron-nocturne` (Feltron/Bloomberg calibrated noir), `imhof-atlas` (Imhof/USGS double-neatline atmospheric atlas).
-     - **Award-Winning Journalism, Humanism, Topology & Instrument (06–10)**: `pandemic-ledger` (NYT/WaPo/Reuters crisis threshold & unit matrix), `scmp-cutaway` (SCMP/NatGeo isometric cutaway & radial callouts), `data-humanism` (Giorgia Lupi/Fragapane/Nadieh Bremer organic glyphs & How-to-Read legend), `beck-transit` (Henry Beck/Vignelli 45°/90° topological trunk lines), `braun-instrument` (Dieter Rams/Braun matte anodized cleanroom dial).
-     ```sh
-     node scripts/theme-pack.mjs --list
-     node scripts/theme-pack.mjs --theme <world-id> --style-tag [--polarity international|cn-market]
-     ```
-   - Strong models may customize or extend the emitted structural CSS freely while preserving contrast; weaker models should embed the emitted `<style data-ig-theme="...">` directly so they escape generic boxed cards automatically.
+   | Layout | Reading task | Direct children of the layout root |
+   |---|---|---|
+   | `comparison` | Compare evidence on aligned, equal-width panels. | `panel` for each comparison panel, `wide` for a shared heading or note. |
+   | `visual-first` | See a map, diagram, or other spatial context before reading the details. | `stage` for the full-width visual, `detail` for narrower supporting text and evidence. |
+   | `monitor` | Read a primary view alongside recurring status or controls. | `primary`, `rail`, and optional `wide` rows. |
+
+   Set `data-ig-layout="<id>"` on the shell's layout root and `data-ig-region="<region>"` on its direct children. Put regions in reading order in the HTML so they make sense when stacked on mobile. Use `--list-layouts` to see the supported IDs. Existing `.ig-*` shells can use `--layout legacy`, the compatibility default when the flag is omitted.
+2. **Iconic Visual World.** Choose palette, typography, and data styling independently of page composition. Use `--list` for the **10 visual worlds** from `visual-intelligence/report-themes.json`.
+
+   ```sh
+   node scripts/theme-pack.mjs --list
+   node scripts/theme-pack.mjs --list-layouts
+   node scripts/theme-pack.mjs --theme <world-id> --style-tag --layout custom
+   ```
+
+   The theme exposes `--ig-*` tokens. Selecting a named layout emits its own `<style data-ig-layout-css="…">` block. Change the theme without editing the layout CSS or rearranging the shell.
 3. **Interactive Chart Craft V6 (82 Publication Charts, 24/24 Families + 3D Exploded Assembly) & Interaction Primitives (`references/interaction-craft.md`)**:
    - Prefer the repository's zero-dependency browser+Node renderer `visual-intelligence/chart-craft.mjs` (**82 publication chart types** covering **all 24/24 catalog families F01–F24**, including `exploded-layers` & `cutaway-layers`, plus `render-chart.mjs --exploded-3d` for offline 3D exploded assemblies; run `node scripts/render-chart.mjs --help` for the live list) paired with `visual-intelligence/interaction-craft.mjs` (world-styled sliders/segmented switches, synced crosshairs, linked brushing spotlight, scenario preset pills + live Delta badges, and inline entity inspector) so reports escape plain static bars and ugly native blue browser form inputs:
    - **Honest Scales & Clean Multi-Metric Layout** (`synced-trend`): Avoid dual-axis overlays with hyper-zoomed secondary ranges (e.g., stretching a `1–2pp` margin band across the full height of a revenue chart). Prefer synchronized stacked sub-panels (`small multiples`) or clearly annotate the truncated scale band.
    - **Extreme-Ratio Variance Split** (`variance-split`): When positive and negative bars differ by `> 6×–15×` (turning the negative tail into 1-pixel slivers), split into paired **Top Gainers / Top Decliners** panels with independent scales instead of crushing one side onto a shared scale.
    - **Attached Direct Labels** (`direct-bar`, `waterfall`): Place bar value labels directly next to the bar endpoint (`barEnd + 8px`) — never stranded hundreds of pixels away across empty space (unless inside an explicit aligned data table). Use direct end-of-line series labels on multi-line charts when `<= 4` series.
    - **Semantic Color Discipline (Zero Collision)** (`heat-matrix`, stacked bars): Choose **ONE** polarity convention per report and never collide it with risk badges (e.g., if risk/loss badges are red, never paint negative decline bars green right underneath them). Keep stacked charts to `<= 4` harmonious tonal steps plus muted grey "Other" — no saturated rainbow stacks inside a calm editorial palette.
-   - **Scannable Insight Cards**: Lead each takeaway card with a bold headline conclusion + crisp scannable metric callout rather than dense 5-line paragraphs.
+   - **Scannable takeaways.** Place the relevant number and its interpretation together where readers encounter the evidence.
    - **Optional Visual Metaphor**: Only introduce a Visual Metaphor (`references/metaphor-craft.md`, Route A3) when explaining a non-obvious system mechanism adds genuine comprehension — and keep qualitative vs. formula-calibrated labels strictly accurate. Consult `repo:catalog/index.html` for domain-specific representations.
 
 ## 3. Four-Step Standard Reporting Loop
@@ -46,17 +47,17 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
 1. **Brief &口径 Lock**: Confirm audience, core decision/question, metric definitions, units, and period. Ask only for blocking missing inputs.
 2. **Direction, Chart Plan & Anti-Bar-Chart-Gravity (Pre-Code Step)**:
    - Run `node scripts/recommend-charts.mjs --csv <data.csv>` (or `--shape <key>`) before writing HTML so data geometry — not default habit — picks the chart family.
-   - Declare a concise 5–10 line plan stating: Layout Spine, Visual World (`<world-id>`), and each section's **Data Shape → Chart Type → Why Not Plain Bar → Interaction Primitive**.
+   - In a concise 5–10 line plan, name the opening evidence and how its placement helps the reader compare or follow it. Include the composition (`--layout <id>`), Visual World (`<world-id>`), and each section's chart choice and intended interaction.
    - **Plain-Bar Quota**: In any multi-chart report (`>= 3` charts), reserve plain `direct-bar` / vertical column charts for at most **1–2 slots** (and only for genuine single-scalar category ranking); never place two plain bar sections back-to-back.
 3. **Implement Standalone HTML (Monolithic or Layout-Agnostic Modular Assembly)**:
    - For simple 1–2 chart briefs, you may write one self-contained HTML file directly.
    - For multi-chart (`>= 3`) reports, prefer the **Spirit-vs-Form Modular Slot Pipeline** so attention is never diluted and individual charts or themes can be swapped with zero rework:
      1. Run `recommend-charts --brief "<outline>" --with-schema` (note each chart's `naturalRole` & `suggestedWidth`).
-     2. Craft a **subject-native, non-template `shell.html`** tailored to those chart proportions, placing `<!-- @slot id="<id>" width="<px>" -->` where each visual belongs (never force a fixed card wall, and **never repeat the same single-chart horizontal band >3 times in a row** — vary visual rhythm by pairing `companion-square` charts into 2–3 column plates, elevating one high-craft Hero Visual Anchor such as a Route A3 Track B real-object plate, and introducing one subtle/inverted tonal contrast band).
+     2. Author `shell.html` using CSS that reflects the relationships in the report. Use `<!-- @slot id="<id>" width="<px>" -->` where each visual belongs. Check that the most important evidence has enough space and that adjacent visuals invite the intended comparison.
      3. Author each slot independently as `slots/<id>.json` (auto-rendered at exact slot width via `chart-craft.mjs`), `slots/<id>.svg`, or `slots/<id>.html` (for A2/A3/A4 modules).
-     4. Assemble & inject the Visual World + polarity + `IgInteract` runtime last:
+     4. Assemble the shell with the selected theme and layout.
         ```sh
-        node scripts/assemble-report.mjs --shell shell.html --slots slots/ --theme <world-id> [--polarity international|cn-market] --out report.html
+        node scripts/assemble-report.mjs --shell shell.html --slots slots/ --theme <world-id> --layout <id> --out report.html
         ```
 4. **Automated Browser Check & Visual Self-Repair**:
    Run the standalone Playwright QA script from the repository root:

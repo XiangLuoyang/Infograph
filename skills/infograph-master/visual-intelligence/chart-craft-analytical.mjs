@@ -878,9 +878,9 @@ export function renderRocCurve(spec) {
   } = spec ?? {};
   if (!Array.isArray(models) || !models.length) throw new Error('roc-curve requires non-empty models');
 
-  const header = titleBlock(title, subtitle, 14, 22);
+  const header = titleBlock(title, subtitle, 14, 22, width);
   const topY = header.y + 12;
-  const padL = 46, padR = 20, padB = 38;
+  const padL = 54, padR = 20, padB = 38;
   const side = Math.max(150, Math.min(width - padL - padR, height - topY - padB));
   const H = topY + side + padB;
   const xOf = v => padL + Math.max(0, Math.min(1, Number(v))) * side;

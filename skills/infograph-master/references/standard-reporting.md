@@ -52,7 +52,7 @@ Do **not** default to generic `Inter` + purple-blue gradients + uniform equal-si
    - For simple 1–2 chart briefs, you may write one self-contained HTML file directly.
    - For multi-chart (`>= 3`) reports, prefer the **Spirit-vs-Form Modular Slot Pipeline** so attention is never diluted and individual charts or themes can be swapped with zero rework:
      1. Run `recommend-charts --brief "<outline>" --with-schema` (note each chart's `naturalRole` & `suggestedWidth`).
-     2. Craft a **subject-native, non-template `shell.html`** tailored to those chart proportions, placing `<!-- @slot id="<id>" width="<px>" -->` where each visual belongs (never force a fixed card wall).
+     2. Craft a **subject-native, non-template `shell.html`** tailored to those chart proportions, placing `<!-- @slot id="<id>" width="<px>" -->` where each visual belongs (never force a fixed card wall, and **never repeat the same single-chart horizontal band >3 times in a row** — vary visual rhythm by pairing `companion-square` charts into 2–3 column plates, elevating one high-craft Hero Visual Anchor such as a Route A3 Track B real-object plate, and introducing one subtle/inverted tonal contrast band).
      3. Author each slot independently as `slots/<id>.json` (auto-rendered at exact slot width via `chart-craft.mjs`), `slots/<id>.svg`, or `slots/<id>.html` (for A2/A3/A4 modules).
      4. Assemble & inject the Visual World + polarity + `IgInteract` runtime last:
         ```sh

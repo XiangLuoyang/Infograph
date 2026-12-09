@@ -139,13 +139,15 @@ export function renderGeoFlowMap(spec) {
 
   const header = titleBlock(title, subtitle, 14, 22, width);
   const topY = header.y + 10;
-  const padX = 24, padB = 22;
-  const plotW = Math.max(200, width - padX * 2);
+  const padL = 46, padR = 24, padB = 26;
+  const plotW = Math.max(200, width - padL - padR);
   const plotH = Math.max(150, height - topY - padB);
   const H = topY + plotH + padB;
 
-  const xOf = lon => padX + ((lon - (lonMin - lonPad)) / Math.max(1e-6, (lonMax + lonPad) - (lonMin - lonPad))) * plotW;
-  const yOf = lat => topY + plotH - ((lat - (latMin - latPad)) / Math.max(1e-6, (latMax + latPad) - (latMin - latPad))) * plotH;
+  const lonLo = lonMin - lonPad, lonHi = lonMax + lonPad;
+  const latLo = latMin - latPad, latHi = latMax + latPad;
+  const xOf = lon => padL + ((lon - lonLo) / Math.max(1e-6, lonHi - lonLo)) * plotW;
+  const yOf = lat => topY + plotH - ((lat - latLo) / Math.max(1e-6, latHi - latLo)) * plotH;
 
   const byId = new Map(nodes.map(n => [n.id, { ...n, x: xOf(Number(n.lon)), y: yOf(Number(n.lat)) }]));
   const maxFlow = Math.max(...flows.map(f => Number(f.value) || 0), 1);
@@ -154,27 +156,48 @@ export function renderGeoFlowMap(spec) {
   let s = svgHeader(width, H, title || '地理枢纽流向弧线图', id, 'geo-flow-map');
   s += header.svg;
 
-  // Graticule frame
-  s += `<rect x="${padX}" y="${topY}" width="${fmt(plotW)}" height="${fmt(plotH)}" rx="4" fill="${T.subtle}" opacity="0.25" stroke="${T.border}" stroke-width="0.9"/>`;
-  for (let i = 1; i < 4; i++) {
-    s += `<line x1="${fmt(padX + (plotW * i) / 4)}" y1="${topY}" x2="${fmt(padX + (plotW * i) / 4)}" y2="${fmt(topY + plotH)}" stroke="${T.border}" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.55"/>`;
-    s += `<line x1="${padX}" y1="${fmt(topY + (plotH * i) / 4)}" x2="${fmt(padX + plotW)}" y2="${fmt(topY + (plotH * i) / 4)}" stroke="${T.border}" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.55"/>`;
+  // Cartographic graticule frame + lon/lat coordinate ticks
+  s += `<rect x="${padL}" y="${topY}" width="${fmt(plotW)}" height="${fmt(plotH)}" rx="2" fill="${T.subtle}" opacity="0.24" stroke="${T.border}" stroke-width="1"/>`;
+  for (let i = 0; i <= 4; i++) {
+    const gx = padL + (plotW * i) / 4;
+    const gy = topY + (plotH * i) / 4;
+    const lonTick = lonLo + ((lonHi - lonLo) * i) / 4;
+    const latTick = latHi - ((latHi - latLo) * i) / 4;
+    if (i > 0 && i < 4) {
+      s += `<line x1="${fmt(gx)}" y1="${topY}" x2="${fmt(gx)}" y2="${fmt(topY + plotH)}" stroke="${T.border}" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.55"/>`;
+      s += `<line x1="${padL}" y1="${fmt(gy)}" x2="${fmt(padL + plotW)}" y2="${fmt(gy)}" stroke="${T.border}" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.55"/>`;
+    }
+    if (i % 2 === 0) {
+      s += `<text x="${fmt(gx)}" y="${fmt(topY + plotH + 14)}" text-anchor="middle" fill="${T.muted}" font-size="9" font-family="${T.fontMono}">${lonTick.toFixed(0)}°E</text>`;
+      s += `<text x="${fmt(padL - 6)}" y="${fmt(gy + 3)}" text-anchor="end" fill="${T.muted}" font-size="9" font-family="${T.fontMono}">${latTick.toFixed(0)}°N</text>`;
+    }
   }
 
-  // Curved flow arcs
+  // Curved flow arcs with directional midpoint chevrons
   flows.forEach(f => {
     const a = byId.get(f.source), b = byId.get(f.target);
     if (!a || !b) return;
     const v = Math.max(0, Number(f.value) || 0);
-    const sw = 1.4 + (v / maxFlow) * 5.2;
+    const sw = 1.6 + (v / maxFlow) * 5.0;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const dx = b.x - a.x, dy = b.y - a.y;
     const dist = Math.hypot(dx, dy) || 1;
-    const bend = Math.min(38, dist * 0.22);
+    const bend = Math.min(36, dist * 0.22);
     const cx = mx - (dy / dist) * bend;
     const cy = my + (dx / dist) * bend;
     const col = f.role === 'risk' ? T.down : T.accent;
-    s += `<path class="ig-entity-item" d="M ${fmt(a.x)} ${fmt(a.y)} Q ${fmt(cx)} ${fmt(cy)} ${fmt(b.x)} ${fmt(b.y)}" fill="none" stroke="${col}" stroke-width="${fmt(sw)}" stroke-linecap="round" opacity="0.48" data-ig-entity="${esc(f.source)}-${esc(f.target)}" data-ig-label="${esc(a.label)} → ${esc(b.label)}" data-ig-value="${esc(defaultFmt(v, unit))}" data-ig-detail="空间流向弧" style="cursor:pointer"/>`;
+    // Quadratic midpoint (t=0.5) & tangent for directional chevron
+    const qx = 0.25 * a.x + 0.5 * cx + 0.25 * b.x;
+    const qy = 0.25 * a.y + 0.5 * cy + 0.25 * b.y;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const ah = 5.5;
+    const p1 = `${fmt(qx + ah * Math.cos(ang))},${fmt(qy + ah * Math.sin(ang))}`;
+    const p2 = `${fmt(qx - ah * Math.cos(ang - 0.55))},${fmt(qy - ah * Math.sin(ang - 0.55))}`;
+    const p3 = `${fmt(qx - ah * Math.cos(ang + 0.55))},${fmt(qy - ah * Math.sin(ang + 0.55))}`;
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(f.source)}-${esc(f.target)}" data-ig-label="${esc(a.label)} → ${esc(b.label)}" data-ig-value="${esc(defaultFmt(v, unit))}" data-ig-detail="空间流向弧" style="cursor:pointer">`;
+    s += `<path d="M ${fmt(a.x)} ${fmt(a.y)} Q ${fmt(cx)} ${fmt(cy)} ${fmt(b.x)} ${fmt(b.y)}" fill="none" stroke="${col}" stroke-width="${fmt(sw)}" stroke-linecap="round" opacity="0.52"/>`;
+    s += `<polygon points="${p1} ${p2} ${p3}" fill="${col}" opacity="0.9"/>`;
+    s += '</g>';
   });
 
   // Hub bubbles

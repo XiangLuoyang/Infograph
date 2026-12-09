@@ -493,6 +493,14 @@ export function renderWaterfall(spec) {
     s += `<text x="${padL - 8}" y="${fmt(y + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10.5" font-family="${DEFAULT_TOKENS.fontMono}">${esc(defaultNumberFormat(v, unit))}</text>`;
   });
 
+  let targetY = null;
+  if (target && Number.isFinite(Number(target.value))) {
+    targetY = py(Number(target.value));
+    s += `<line x1="${padL}" y1="${fmt(targetY)}" x2="${width - padR}" y2="${fmt(targetY)}" stroke="${DEFAULT_TOKENS.risk}" stroke-width="1.4" stroke-dasharray="6 4" opacity="0.85"/>`;
+    s += `<text x="${width - padR + 8}" y="${fmt(targetY + 3)}" fill="${DEFAULT_TOKENS.risk}" font-size="11.5" font-weight="700">${esc(target.label ?? '目标')}</text>`;
+    s += `<text x="${width - padR + 8}" y="${fmt(targetY + 17)}" fill="${DEFAULT_TOKENS.risk}" font-size="11" font-family="${DEFAULT_TOKENS.fontMono}">${esc(target.display ?? defaultNumberFormat(target.value, unit))}</text>`;
+  }
+
   bars.forEach((b, i) => {
     const cx = padL + (i + 0.5) * slotW;
     const x = cx - colW / 2;
@@ -512,17 +520,13 @@ export function renderWaterfall(spec) {
 
     s += `<rect x="${fmt(x)}" y="${fmt(top)}" width="${fmt(colW)}" height="${fmt(h)}" rx="2" fill="${fill}"/>`;
     const disp = b.display ?? ((isTotal ? '' : (isNeg ? '−' : '+')) + defaultNumberFormat(Math.abs(Number(b.value) || 0), unit));
-    const labelY = isNeg ? Math.min(topY + chartH - 4, bot + 15) : Math.max(topY - 4, top - 7);
-    s += `<text x="${fmt(cx)}" y="${fmt(labelY)}" text-anchor="middle" fill="${isNeg ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="700" style="font-variant-numeric:tabular-nums;paint-order:stroke;stroke:${DEFAULT_TOKENS.surface};stroke-width:4px;stroke-linejoin:round">${esc(disp)}</text>`;
+    let labelY = isNeg ? Math.min(topY + chartH - 4, bot + 15) : Math.max(topY - 4, top - 7);
+    if (targetY !== null && Math.abs(labelY - targetY) < 11) {
+      labelY = isNeg ? Math.min(topY + chartH - 4, targetY + 14) : Math.max(topY - 6, targetY - 10);
+    }
+    s += `<text x="${fmt(cx)}" y="${fmt(labelY)}" text-anchor="middle" fill="${isNeg ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="700" style="font-variant-numeric:tabular-nums;paint-order:stroke;stroke:${DEFAULT_TOKENS.surface};stroke-width:5px;stroke-linejoin:round">${esc(disp)}</text>`;
     s += `<text x="${fmt(cx)}" y="${fmt(topY + chartH + 20)}" text-anchor="middle" fill="${DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="${isTotal ? '700' : '500'}">${esc(b.label)}</text>`;
   });
-
-  if (target && Number.isFinite(Number(target.value))) {
-    const ty = py(Number(target.value));
-    s += `<line x1="${padL}" y1="${fmt(ty)}" x2="${width - padR}" y2="${fmt(ty)}" stroke="${DEFAULT_TOKENS.risk}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-    s += `<text x="${width - padR + 8}" y="${fmt(ty + 3)}" fill="${DEFAULT_TOKENS.risk}" font-size="11.5" font-weight="700">${esc(target.label ?? '目标')}</text>`;
-    s += `<text x="${width - padR + 8}" y="${fmt(ty + 17)}" fill="${DEFAULT_TOKENS.risk}" font-size="11" font-family="${DEFAULT_TOKENS.fontMono}">${esc(target.display ?? defaultNumberFormat(target.value, unit))}</text>`;
-  }
 
   return s + '</svg>';
 }

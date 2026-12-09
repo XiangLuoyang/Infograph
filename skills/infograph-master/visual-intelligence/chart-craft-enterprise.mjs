@@ -474,16 +474,16 @@ export function renderIshikawaFishbone(spec) {
     const col = T.series[idx % 4];
 
     s += `<g class="ig-entity-item" data-ig-entity="cat-${idx}" data-ig-label="${esc(cat.name)}" data-ig-value="${(cat.causes || []).length} 项原因" data-ig-detail="${esc((cat.causes || []).join(' · '))}" style="cursor:pointer">`;
-    s += `<line x1="${fmt(baseX)}" y1="${fmt(midY)}" x2="${fmt(tipX)}" y2="${fmt(tipY)}" stroke="${col}" stroke-width="1.8"/>`;
-    s += `<rect x="${fmt(tipX - 34)}" y="${fmt(isTop ? tipY - 18 : tipY + 2)}" width="74" height="18" rx="3" fill="${col}"/>`;
-    s += `<text x="${fmt(tipX + 3)}" y="${fmt(isTop ? tipY - 6 : tipY + 14)}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">${esc(cat.name)}</text>`;
+    s += `<line x1="${fmt(baseX)}" y1="${fmt(midY)}" x2="${fmt(tipX)}" y2="${fmt(tipY)}" stroke="${col}" stroke-width="2.1"/>`;
+    s += `<rect x="${fmt(tipX - 38)}" y="${fmt(isTop ? tipY - 20 : tipY + 2)}" width="82" height="20" rx="3" fill="${col}"/>`;
+    s += `<text x="${fmt(tipX + 3)}" y="${fmt(isTop ? tipY - 6.5 : tipY + 15.5)}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">${esc(cat.name)}</text>`;
 
     (cat.causes || []).slice(0, 3).forEach((c, ci) => {
       const frac = 0.28 + ci * 0.26;
       const sx = baseX + (tipX - baseX) * frac;
       const sy = midY + (tipY - midY) * frac;
-      s += `<line x1="${fmt(sx)}" y1="${fmt(sy)}" x2="${fmt(sx + 20)}" y2="${fmt(sy)}" stroke="${T.muted}" stroke-width="1"/>`;
-      s += `<text x="${fmt(sx + 24)}" y="${fmt(sy + 3)}" fill="${T.ink}" font-size="9.5">${esc(c)}</text>`;
+      s += `<line x1="${fmt(sx)}" y1="${fmt(sy)}" x2="${fmt(sx + 18)}" y2="${fmt(sy)}" stroke="${T.muted}" stroke-width="1.1"/>`;
+      s += `<text x="${fmt(sx + 22)}" y="${fmt(sy + 3.5)}" fill="${T.ink}" font-size="10.5" font-weight="500">${esc(c)}</text>`;
     });
     s += '</g>';
   });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { loadReportThemePack, lookupTheme, auditThemeContrast, renderThemeCSS, resolveThemeTokens, buildThemeGalleryHTML } from './theme-pack.mjs';
+import { loadReportThemePack, lookupTheme, auditThemeContrast, renderThemeCSS, resolveThemeTokens, buildThemeGalleryHTML, recommendTheme } from './theme-pack.mjs';
 
 const pack = await loadReportThemePack();
 const themes = pack.themes;
@@ -56,4 +56,14 @@ for (const id of ids) assert.ok(fullHtml.includes(id), `Full gallery missing ${i
 const awardHtml = buildThemeGalleryHTML(themes, { group: 'award' });
 for (const id of pack.groups.award) assert.ok(awardHtml.includes(id), `Award showcase missing ${id}`);
 
-console.log(`test-theme-pack: PASS (${ids.length} iconic visual worlds x 10 contrast pairs + 4-modality contracts + aliases + galleries)`);
+// 6. Deterministic Visual World router breaks FT-Editorial gravity
+assert.equal(recommendTheme('固态电池量产导入、SPC直通良率、公差链监控').recommended, 'braun-instrument');
+assert.equal(recommendTheme('风控大模型ROC区分度、SHAP特征贡献、A/B实验置信区间').recommended, 'nature-plate');
+assert.equal(recommendTheme('量化交易K线、盘口深度与水下回撤暗夜大屏').recommended, 'feltron-nocturne');
+assert.equal(recommendTheme('航空发动机剖切爆炸图与装配结构拆解').recommended, 'scmp-cutaway');
+assert.equal(recommendTheme('全国省市物流基地经纬度发运流向地图').recommended, 'imhof-atlas');
+assert.equal(recommendTheme('微服务分布式链路追踪、时序交互与依赖矩阵').recommended, 'beck-transit');
+assert.equal(recommendTheme('季度财报营收、毛利率与渠道商业评论').recommended, 'ft-editorial');
+assert.equal(recommendTheme('未知通用主题').recommended, 'tufte-unigrid');
+
+console.log(`test-theme-pack: PASS (${ids.length} iconic visual worlds x 10 contrast pairs + 4-modality contracts + aliases + galleries + theme router)`);

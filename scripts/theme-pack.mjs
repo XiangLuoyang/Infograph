@@ -1075,8 +1075,93 @@ export function buildThemeGalleryHTML(themes, { group = 'all' } = {}) {
 </html>`;
 }
 
+export const THEME_ROUTING_RULES = [
+  {
+    id: 'braun-instrument',
+    rationale: 'Anodized hardware/instrument precision for manufacturing, battery/semiconductor engineering, SPC yield, tolerance, and SLA telemetry.',
+    keywords: ['电池', '固态', '芯片', '硬件', '制造', '量产', '良率', '公差', '产线', '工艺', '传感器', '运维', '可用性', 'sla', 'spc', 'telemetry', 'hardware', 'battery', 'semiconductor', 'manufacturing', 'tolerance', 'yield', 'instrument', 'device']
+  },
+  {
+    id: 'scmp-cutaway',
+    rationale: 'Isometric cutaway & numbered callout grammar for exploded assemblies, mechanical housings, architecture sections, and physical mechanisms.',
+    keywords: ['爆炸图', '剖切', '剖面', '拆解', '装配', '发动机', '楼层', '建筑', '空间配比', '结构叠层', '光缆', 'exploded', 'cutaway', 'axonometric', 'assembly', 'floorplan', 'architecture', 'anatomy', 'mechanical']
+  },
+  {
+    id: 'nature-plate',
+    rationale: 'Open L-axis scientific plate for clinical trials, bioinformatics, statistical diagnostics, A/B experiments, and AI/ML model evaluation.',
+    keywords: ['科研', '论文', '实验', '置信区间', '森林图', '火山图', '基因', '临床', '医学', '心电', '模型', '算法', 'roc', 'auc', 'shap', '校准', '混淆矩阵', 'ab实验', 'biology', 'genomics', 'clinical', 'scientific', 'experiment', 'model', 'classifier', 'benchmark']
+  },
+  {
+    id: 'feltron-nocturne',
+    rationale: 'Calibrated dark-mode precision for trading/quant markets, orderbook depth, real-time monitoring, cybersecurity, and nocturnal telemetry.',
+    keywords: ['量化', '交易', 'k线', '盘口', '深度', '回撤', '有效前沿', '暗色', '深色', '暗夜', '大屏', '安全态势', '风控大屏', 'trading', 'quant', 'ohlc', 'orderbook', 'drawdown', 'crypto', 'nocturne', 'dark', 'cybersecurity', 'realtime']
+  },
+  {
+    id: 'imhof-atlas',
+    rationale: 'Cartographic atmospheric atlas for regional maps, logistics hubs, spatial flows, energy grids, climate, and environmental topography.',
+    keywords: ['地理', '地图', '省市', '物流', '发运', '基地', '经纬度', '迁徙', '气候', '地形', '能源', '光伏', '风电', '流域', 'geospatial', 'map', 'cartogram', 'logistics', 'migration', 'climate', 'atlas', 'spatial', 'regional']
+  },
+  {
+    id: 'pandemic-ledger',
+    rationale: 'High-contrast crisis & accountability ledger for risk audits, fraud/incident post-mortems, compliance, public health, and defect triage.',
+    keywords: ['危机', '风控', '欺诈', '审计', '事故', '故障', '警讯', '客诉', '缺陷', '公共卫生', '疫情', '合规', '停机', 'crisis', 'fraud', 'audit', 'incident', 'outage', 'risk', 'compliance', 'pandemic', 'alert']
+  },
+  {
+    id: 'beck-transit',
+    rationale: '45°/90° topological trunk-line clarity for microservices, distributed tracing, RPC sequence, network dependencies, and transit/process maps.',
+    keywords: ['微服务', '链路', '追踪', '时序', '依赖矩阵', '架构', '拓扑', '协议', '网关', '流程', '泳道', '交通', '地铁', 'microservice', 'trace', 'sequence', 'dependency', 'topology', 'network', 'protocol', 'transit', 'pipeline']
+  },
+  {
+    id: 'data-humanism',
+    rationale: 'Warm editorial humanism for user research, audience cohorts, cultural/text analysis, brand sentiment, and narrative storytelling.',
+    keywords: ['用户研究', '画像', '文化', '舆情', '词云', '文本', '内容', '社群', '留存', '故事', '调研', '人口', 'humanism', 'culture', 'survey', 'sentiment', 'cohort', 'narrative', 'community', 'editorial-story']
+  },
+  {
+    id: 'tufte-unigrid',
+    rationale: 'Dense Swiss Unigrid with marginalia for technical whitepapers, methodology specs, comparative handbooks, and multi-metric scorecards.',
+    keywords: ['白皮书', '方法论', '手册', '技术规范', '高密度', '指标表', '对照', '评审规范', 'whitepaper', 'handbook', 'specification', 'scorecard', 'tufte', 'dense', 'methodology']
+  },
+  {
+    id: 'ft-editorial',
+    rationale: 'Borderless salmon newsprint for macroeconomics, corporate earnings, P&L bridges, channel revenue/margin briefs, and market commentary.',
+    keywords: ['财报', '宏观', '财经', '营收', '毛利率', '渠道', '估值', 'npv', '利润表', '商业评论', '季度经营', 'earnings', 'macro', 'revenue', 'margin', 'valuation', 'dcf', 'financial', 'quarterly', 'commercial']
+  }
+];
+
+export function recommendTheme(query, { exclude = [] } = {}) {
+  const q = String(query || '').trim().toLowerCase();
+  const excludeSet = new Set((exclude || []).map(x => String(x).trim().toLowerCase()).filter(Boolean));
+  const scored = THEME_ROUTING_RULES
+    .filter(r => !excludeSet.has(r.id))
+    .map(r => {
+      let score = 0;
+      const matchedKeywords = [];
+      for (const kw of r.keywords) {
+        const k = kw.toLowerCase();
+        if (q.includes(k)) {
+          score += (k.length >= 3 ? 5 : 3);
+          matchedKeywords.push(kw);
+        }
+      }
+      return { id: r.id, score, matchedKeywords, rationale: r.rationale };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  // If zero domain keywords matched, pick tufte-unigrid (neutral high-craft) rather than defaulting everything to ft-editorial
+  const top = scored[0]?.score > 0 ? scored[0] : { id: 'tufte-unigrid', score: 0, matchedKeywords: [], rationale: 'Neutral high-craft Unigrid default when no specific domain signals are present (avoids FT-Editorial gravity).' };
+  const runnerUp = scored.find(s => s.id !== top.id && s.score > 0) || scored.find(s => s.id !== top.id) || null;
+  return {
+    recommended: top.id,
+    score: top.score,
+    matchedKeywords: top.matchedKeywords,
+    rationale: top.rationale,
+    runnerUp: runnerUp ? { id: runnerUp.id, score: runnerUp.score, matchedKeywords: runnerUp.matchedKeywords } : null,
+    candidates: scored.filter(s => s.score > 0).slice(0, 4)
+  };
+}
+
 function parseArgs(argv) {
-  const opts = { list: false, theme: null, polarity: 'international', css: false, styleTag: false, json: false, gallery: null, group: 'all', help: false };
+  const opts = { list: false, theme: null, recommend: null, exclude: [], polarity: 'international', css: false, styleTag: false, json: false, gallery: null, group: 'all', help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') { opts.help = true; continue; }
@@ -1085,6 +1170,8 @@ function parseArgs(argv) {
     if (a === '--style-tag') { opts.styleTag = true; opts.css = true; continue; }
     if (a === '--json') { opts.json = true; continue; }
     if (a === '--theme' && argv[i + 1]) { opts.theme = argv[++i]; continue; }
+    if (a === '--recommend' && argv[i + 1]) { opts.recommend = argv[++i]; continue; }
+    if (a === '--exclude' && argv[i + 1]) { opts.exclude.push(...argv[++i].split(',').map(s => s.trim()).filter(Boolean)); continue; }
     if (a === '--polarity' && argv[i + 1]) { opts.polarity = argv[++i]; continue; }
     if (a === '--gallery' && argv[i + 1]) { opts.gallery = resolve(argv[++i]); continue; }
     if (a === '--group' && argv[i + 1]) { opts.group = argv[++i]; continue; }
@@ -1097,15 +1184,20 @@ if (isCli) {
   const opts = parseArgs(process.argv.slice(2));
   const pack = await loadReportThemePack();
   const themes = pack.themes;
-  if (opts.help || (!opts.list && !opts.theme && !opts.gallery)) {
+  if (opts.help || (!opts.list && !opts.theme && !opts.recommend && !opts.gallery)) {
     console.log(`Usage:
   node scripts/theme-pack.mjs --list
+  node scripts/theme-pack.mjs --recommend "<topic or brief>" [--exclude ft-editorial]
   node scripts/theme-pack.mjs --theme <id> --css [--style-tag] [--polarity international|cn-market]
   node scripts/theme-pack.mjs --theme <id> --json [--polarity international|cn-market]
   node scripts/theme-pack.mjs --gallery <out.html> [--group all|core|award]
 
 Themes (${Object.keys(themes).length}): ${Object.keys(themes).join(', ')}`);
     process.exit(opts.help ? 0 : 1);
+  }
+  if (opts.recommend) {
+    console.log(JSON.stringify(recommendTheme(opts.recommend, { exclude: opts.exclude }), null, 2));
+    process.exit(0);
   }
   if (opts.list) {
     const summary = Object.values(themes).map(t => ({

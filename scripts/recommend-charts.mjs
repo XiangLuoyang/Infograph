@@ -9,6 +9,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { CHART_SCHEMAS } from '../skills/infograph-master/visual-intelligence/chart-schemas.mjs';
+import { recommendTheme } from './theme-pack.mjs';
 
 export const SHAPE_RULES = {
   // === Core 10 + Extended 10 (#1-#20) ===
@@ -957,10 +958,20 @@ export function recommendFromBrief(briefText, { withSchema = false, exclude = []
   const raw = String(briefText || '').trim();
   if (!raw) throw new Error('Brief text must be non-empty');
 
-  const segments = raw
+  const coarse = raw
     .split(/(?:\r?\n|[。；;]|(?:\s*\d+[\.、\)])\s*)+/)
     .map(s => s.trim())
     .filter(s => s.length >= 3);
+  const segments = [];
+  for (const seg of coarse) {
+    // Sub-split long comma-delimited multi-topic clauses so 8-10 topic briefs resolve in one call
+    if (seg.length > 36 && /[，,]/.test(seg)) {
+      const parts = seg.split(/[，,]+/).map(s => s.trim()).filter(s => s.length >= 4);
+      segments.push(...(parts.length > 1 ? parts : [seg]));
+    } else {
+      segments.push(seg);
+    }
+  }
   const clauses = segments.length ? segments : [raw];
 
   const usedCharts = new Set((exclude || []).map(x => String(x).trim()));
@@ -998,12 +1009,16 @@ export function recommendFromBrief(briefText, { withSchema = false, exclude = []
   }
 
   const uniqueFamilies = [...new Set(plan.map(p => p.family))];
+  const themeRec = recommendTheme(raw);
   return {
     clauseCount: clauses.length,
     plannedCount: plan.length,
     uniqueChartTypes: usedCharts.size,
     familiesCovered: uniqueFamilies,
     monotonySafe: plan.filter(p => p.chart === 'direct-bar').length <= 1,
+    recommendedTheme: themeRec.recommended,
+    themeRationale: themeRec.rationale,
+    runnerUpTheme: themeRec.runnerUp?.id || null,
     routeEscalations,
     plan
   };

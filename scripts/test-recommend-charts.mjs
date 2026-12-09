@@ -63,6 +63,12 @@ assert.ok(briefPlan.plannedCount >= 3, `Expected >=3 planned charts from brief, 
 assert.equal(briefPlan.uniqueChartTypes, briefPlan.plannedCount, 'Brief planner must strictly deduplicate chart types');
 assert.ok(briefPlan.routeEscalations.some(r => r.id === 'interactive-3d-exploded'), 'Brief planner should surface 3D Route A4 escalation');
 assert.ok(briefPlan.plan.every(p => p.schema && p.schema.type === p.chart), 'withSchema should inline runnable schema per planned chart');
+assert.ok(typeof briefPlan.recommendedTheme === 'string' && briefPlan.recommendedTheme.length > 0, 'Brief planner should return recommendedTheme');
+
+// Long comma-separated 8-topic brief resolves in one single call
+const longBrief = recommendFromBrief('固态电池量产复盘：8个月出货与毛利率趋势，五层模组等距分层爆炸图，电芯同心剖切截面，BOM成本瀑布桥，不良品帕累托80/20归因，SPC直通率过程控制，A/B实验95%置信区间森林图，全国五大基地经纬度发运流向地图，交付延期鱼骨根因分析');
+assert.ok(longBrief.plannedCount >= 7, `Expected >=7 charts from single long brief, got ${longBrief.plannedCount}`);
+assert.equal(longBrief.recommendedTheme, 'braun-instrument', 'Solid-state battery manufacturing brief should route to braun-instrument, not ft-editorial');
 
 // 4. All 24 catalog families (F01..F24) have >=1 executable primary chart!
 for (let i = 1; i <= 24; i++) {

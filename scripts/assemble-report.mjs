@@ -142,7 +142,7 @@ export async function assembleReport({
 }
 
 function parseArgs(argv) {
-  const opts = { shell: null, slots: null, out: null, inspect: null, theme: 'ft-editorial', polarity: 'international', noInteract: false, help: false };
+  const opts = { shell: null, slots: null, out: null, inspect: null, theme: null, polarity: 'international', noInteract: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') { opts.help = true; continue; }
@@ -160,10 +160,12 @@ function parseArgs(argv) {
 const isCli = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isCli) {
   const opts = parseArgs(process.argv.slice(2));
-  if (opts.help || (!opts.inspect && (!opts.shell || !opts.slots))) {
+  if (opts.help || (!opts.inspect && (!opts.shell || !opts.slots || !opts.theme))) {
     console.log(`Usage:
   node scripts/assemble-report.mjs --inspect <shell.html> [--slots <dir>]
-  node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--polarity international|cn-market] --out <report.html>`);
+  node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--polarity international|cn-market] --out <report.html>
+
+Note: --theme is required (never silently defaults to ft-editorial). Run \`node scripts/theme-pack.mjs --recommend "<brief>"\` to pick the domain-native Visual World.`);
     process.exit(opts.help ? 0 : 1);
   }
   if (opts.inspect) {

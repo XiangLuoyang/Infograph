@@ -65,6 +65,8 @@ ${interactCss}
 <style>
   html, body { margin: 0; padding: 0; background: var(--ig-canvas, #f7f4ee); color: var(--ig-ink, #1e2421); font-family: var(--ig-font-body, -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif); }
   .ex-shell { max-width: 1120px; margin: 0 auto; padding: 14px 18px 20px; }
+  .ex-shell a { color: var(--ig-accent, #0F5499); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--ig-accent, #0F5499) 45%, transparent); font-size: 12px; font-weight: 600; }
+  .ex-shell a:hover { border-bottom-color: currentColor; }
   .ex-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; border-bottom: 1.5px solid var(--ig-ink, #1e2421); padding-bottom: 10px; margin-bottom: 12px; }
   .ex-kicker { font-family: var(--ig-font-mono, monospace); font-size: 11px; letter-spacing: 0.08em; color: var(--ig-muted, #555e59); font-weight: 700; }
   .ex-title { margin: 2px 0 0; font-size: 20px; line-height: 1.2; font-family: var(--ig-font-display, Georgia, serif); }

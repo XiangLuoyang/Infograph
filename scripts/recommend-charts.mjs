@@ -677,21 +677,21 @@ export const SHAPE_RULES = {
   }
 };
 
-// Cross-route escalation rules when a request needs Route A2 (Flowchart), Route A3 (SCMP Cutaway/Metaphor Plate), or Route A4 (Interactive 3D Exploded Scene)
+// Cross-route escalation rules when a request needs Route A2 (Flowchart), Route A3 (SCMP Cutaway / Real Product Exploded Plate), or Route A4 (True 3D CAD / Simulation)
 export const CROSS_ROUTE_RULES = [
   {
-    id: 'interactive-3d-exploded',
-    route: 'Route A4 (Interactive 3D Exploded View / Tier 3)',
-    command: 'node scripts/render-chart.mjs --exploded-3d <out.html> [--theme scmp-cutaway]  # or node scripts/route-scene.mjs --spatial 3d-geometry',
-    keywords: ['3d', '3d爆炸', '交互爆炸', '旋转拆解', '装配体', '滑块拉散', '机械3d', 'three.js', 'orbit', 'interactive exploded'],
-    rationale: 'True 3D rotation, occlusion, and live explode-factor sliders belong to Route A4 (interactive 3D canvas/Three.js), not a static 2D chart.'
+    id: 'complex-physical-cutaway-plate',
+    route: 'Route A3 Track B (SCMP Cutaway / Real Product Exploded Plate + SVG Callouts)',
+    command: 'node scripts/generate-metaphor-plate.mjs --world scmp-cutaway --prompt "<no-text isometric exploded/cutaway subject>" --out plate.png',
+    keywords: ['爆炸图', '真实爆炸', '产品爆炸', '3d爆炸', '装配体', '发动机', '涡轮', '引擎', '器官', '心脏', '人体解剖', '解剖图', '机械剖视', '电池模组', 'exploded view', 'engine cutaway', 'organ anatomy', 'photorealistic'],
+    rationale: 'Real physical product exploded views, mechanical housings, and anatomy must use Route A3 Track B (image-generated clean orthographic/isometric plate + crisp SVG callout pins/BOM), NEVER hand-coded geometric boxes.'
   },
   {
-    id: 'complex-physical-cutaway-plate',
-    route: 'Route A3 (SCMP Cutaway / Visual Metaphor Track B)',
-    command: 'node scripts/generate-metaphor-plate.mjs --world scmp-cutaway --prompt "<subject>" --out plate.png',
-    keywords: ['发动机', '涡轮', '引擎', '器官', '心脏', '人体解剖', '解剖图', '机械剖视', 'engine cutaway', 'organ anatomy', 'photorealistic'],
-    rationale: 'Organic anatomy and intricate mechanical housings should use Route A3 Track B (orthographic/isometric clean plate + SVG callout pins) instead of boxed-icon SVG.'
+    id: 'interactive-3d-cad-scene',
+    route: 'Route A4 (True 3D CAD / Interactive Spatial Simulation — Tier 3)',
+    command: 'node scripts/route-scene.mjs --spatial 3d-geometry  # Load user-supplied .glb/.gltf CAD or terrain heightmap in Three.js',
+    keywords: ['glb', 'gltf', 'cad模型', 'three.js', 'webgl', '3d漫游', '轨道旋转仿真', 'orbit simulation'],
+    rationale: 'True interactive 3D orbit/occlusion requires supplied 3D CAD geometry (.glb/.gltf) or spatial terrain under Route A4 Tier 3.'
   },
   {
     id: 'process-swimlane-topology',

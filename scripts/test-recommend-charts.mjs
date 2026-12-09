@@ -51,17 +51,18 @@ assert.equal(recommendForIntent('海底光缆 同心剖切截面图').matches[0]
 
 // Cross-route escalation checks (Route A2 / A3 / A4)
 assert.equal(recommendForIntent('航空发动机剖视图 机械解剖').routeEscalation?.id, 'complex-physical-cutaway-plate');
-assert.equal(recommendForIntent('3D 交互爆炸图 旋转拆解装配体').routeEscalation?.id, 'interactive-3d-exploded');
+assert.equal(recommendForIntent('真实产品爆炸图 固态电池模组 装配体').routeEscalation?.id, 'complex-physical-cutaway-plate');
+assert.equal(recommendForIntent('加载 glb CAD模型 Three.js 3D漫游').routeEscalation?.id, 'interactive-3d-cad-scene');
 assert.equal(recommendForIntent('订单审批流程图 泳道图').routeEscalation?.id, 'process-swimlane-topology');
 
 // Multi-section brief routing enforces zero duplicate chart types & returns runnable schemas
 const briefPlan = recommendFromBrief(
-  '1. 分析各渠道收入趋势和毛利率变化\n2. 展示帕累托80/20客诉缺陷归因\n3. 对比A/B实验效应量95%置信区间\n4. 呈现3D交互爆炸装配体结构拆解',
+  '1. 分析各渠道收入趋势和毛利率变化\n2. 展示帕累托80/20客诉缺陷归因\n3. 对比A/B实验效应量95%置信区间\n4. 呈现真实固态电池模组产品爆炸图结构拆解',
   { withSchema: true }
 );
 assert.ok(briefPlan.plannedCount >= 3, `Expected >=3 planned charts from brief, got ${briefPlan.plannedCount}`);
 assert.equal(briefPlan.uniqueChartTypes, briefPlan.plannedCount, 'Brief planner must strictly deduplicate chart types');
-assert.ok(briefPlan.routeEscalations.some(r => r.id === 'interactive-3d-exploded'), 'Brief planner should surface 3D Route A4 escalation');
+assert.ok(briefPlan.routeEscalations.some(r => r.id === 'complex-physical-cutaway-plate'), 'Real product exploded brief should escalate to Route A3 Track B clean plate');
 assert.ok(briefPlan.plan.every(p => p.schema && p.schema.type === p.chart), 'withSchema should inline runnable schema per planned chart');
 assert.ok(typeof briefPlan.recommendedTheme === 'string' && briefPlan.recommendedTheme.length > 0, 'Brief planner should return recommendedTheme');
 

@@ -79,10 +79,14 @@ Six source-backed, dependency-free SVG prototype renderers are now available in 
 - 3D renderers may use approximate geometry, procedural textures, or simplified territory shapes rather than real DEM/satellite assets.
 - Demos may be exploratory and have **not been individually browser-regression-tested after migration**.
 - Source Nebula knowledge base is private and was **not modified or deleted** during this extraction.
-- No third-party installed Skills are bundled without license review. This repo currently does **not specify a license**; confirm rights before further reuse/distribution.
+- No third-party installed Skills are bundled without license review. This repository is licensed under the **GNU General Public License v3.0**; see [LICENSE](LICENSE) for details.
 
 ## Next steps
 
 Complete missing discipline coverage → normalize canonical graph types vs. variants/modifiers → add authoritative examples and verification levels → create portable reusable HTML components → run browser QA and maintain a tested gallery.
 
 Created from a curated extraction on **2026-11-22**; cross-domain research and skills shortlist expanded on the same date.
+
+## License
+
+Copyright (C) 2026 XiangLuoyang. Licensed under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`).

@@ -10,6 +10,8 @@ Always load references/acceptance.md and references/design-principles.md; budget
 
 ## Phase 0 — Automatic Five-Mode Intake (Default for Raw / Multi-Faceted Material)
 
+If the user supplies unframed strategic/management materials (e.g., 五看三定, GROW, SWOT, raw research piles) and has **not** yet locked their thesis, recommend or run **`brief-director`** first (zero HTML/visuals) to audit materials, spar on the spine, and output a `60/25/15` weight-allocated Render Prompt. When a `brief-director` Render Prompt arrives, **skip Phase 0 M1–M5 re-shuffling** and render strictly in its locked spine order and weight split.
+
 Load `references/content-decomposition.md` whenever the user supplies raw prose/data/docs without restricting output to one single chart or diagram:
 1. **Distill Core Essence**: 1-sentence thesis, 3–5 load-bearing pillars, and strict evidence stratification (**R0** Observed Facts/Exact Math · **R1** Conditional Rules · **R2** Assumptions/Counterfactuals).
 2. **Evidence-Gated Five-Mode Scan** (evaluate all five; render **only** modes backed by real source evidence):

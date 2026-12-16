@@ -6,7 +6,7 @@ description: Create evidence-grounded visualizations, business dashboards, narra
 
 Use the full repository (do not copy this file alone). **CLI invocation** (equivalent anywhere): `infograph-cli <tool>`, `node <skill-dir>/scripts/<tool>.mjs`, or `node <repo-root>/scripts/<tool>.mjs`. Paths below are relative to `skills/infograph-master/`.
 
-Always load references/acceptance.md and references/design-principles.md; budget never waives blocking defects.
+Always load references/acceptance.md and references/design-principles.md; budget never waives blocking defects. Consult references/boundary-acceptance.md for canonical pass/fail adversarial acceptance boundaries.
 
 ## Phase 0 — Automatic Five-Mode Intake (Default for Raw / Multi-Faceted Material)
 

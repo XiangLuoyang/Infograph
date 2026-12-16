@@ -204,7 +204,16 @@ try{
  assert.equal(unusedRes.status,'pass');
  assert.ok(unusedRes.viewports[0].warnings.some(w=>w.kind==='unused-ig-interact'),'expected unused-ig-interact warning');
 
- console.log('PASS: check-report browser QA (layout defects, contrast, flowcharts, M4, static-first, layout similarity, unused interact, and local opt-in)');
+ // 11. Warn when a tall long-form report collapses into prose + tables with only 1 small SVG
+ const longText='<p>'+'区域渠道与经营基线分析指出，各市场消费需求与履约条件存在显著结构性差异，应按证据分层推进渠道分级准入。'.repeat(4)+'</p>';
+ const wordCollapseHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#fff;color:#111;font:15px/1.7 system-ui;padding:32px}section{min-height:460px}</style></head><body><main><h1>区域策略文本报告</h1><svg width="240" height="140" viewBox="0 0 240 140"><rect x="10" y="20" width="80" height="100" fill="#2c5e4f"/></svg>${('<section>'+longText+longText+'</section>').repeat(5)}</main></body></html>`;
+ const wordFile=join(temp,'word-collapse.html');
+ writeFileSync(wordFile,wordCollapseHtml);
+ const wordRes=run([wordFile,'--out',join(temp,'word-collapse-out'),...vpArgs],true);
+ assert.equal(wordRes.status,'pass');
+ assert.ok(wordRes.viewports[0].warnings.some(w=>w.kind==='word-report-collapse'),'expected word-report-collapse warning');
+
+ console.log('PASS: check-report browser QA (layout defects, contrast, flowcharts, M4, static-first, layout similarity, unused interact, word collapse, and local opt-in)');
 }finally{
  rmSync(temp,{recursive:true,force:true});
 }

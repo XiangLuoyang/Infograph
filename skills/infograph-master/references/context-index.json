@@ -5,8 +5,8 @@
     "core": [
       {
         "path": "references/acceptance.md",
-        "bytes": 1805,
-        "sha": "dabdf810560851f77ac12f51b7fcca0ebdd06bb2"
+        "bytes": 3036,
+        "sha": "c3d46172201029c4c35ea7664b9ea7a48e51d085"
       },
       {
         "path": "references/design-principles.md",

@@ -364,6 +364,25 @@ function domAudit(){
   }
  }
 
+ // Detect tall text-and-table reports that collapse into a Word-like document without meaningful visual encoding
+ if(innerWidth>=900){
+  const largeSvgs=svgs.filter(s=>{const r=s.getBoundingClientRect();return r.width>=120&&r.height>=80;});
+  const largeCanvases=[...document.querySelectorAll('canvas')].filter(c=>{const cs=getComputedStyle(c),r=c.getBoundingClientRect();return cs.visibility==='visible'&&cs.display!=='none'&&r.width>=120&&r.height>=80;});
+  const largeImgs=[...document.querySelectorAll('img')].filter(img=>{const cs=getComputedStyle(img),r=img.getBoundingClientRect();return cs.visibility==='visible'&&cs.display!=='none'&&r.width>=160&&r.height>=120;});
+  const visualUnits=[...largeSvgs,...largeCanvases,...largeImgs];
+  const visualHeight=visualUnits.reduce((sum,el)=>sum+el.getBoundingClientRect().height,0);
+  if(root.scrollHeight>=2200&&textLen>=1800&&(visualUnits.length===0||(visualUnits.length<=1&&visualHeight<280))){
+   warnings.push({
+    kind:'word-report-collapse',
+    scrollHeight:root.scrollHeight,
+    textLength:textLen,
+    visualCount:visualUnits.length,
+    visualHeight:Math.round(visualHeight),
+    message:`Long report (${root.scrollHeight}px tall, ${textLen} chars) has only ${visualUnits.length} significant visual(s) (${Math.round(visualHeight)}px tall); encode P0 mechanisms, topologies, or comparisons visually (Routes A1-A4) instead of collapsing into prose and plain tables.`
+   });
+  }
+ }
+
  return {blocking,warnings,metrics:{textLength:textLen,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,svgCount:svgs.length,chartDiversity:{totalCharts:chartSvgs.length,uniqueIgTypes:chartTypeCounts.size,types:[...chartTypeCounts.keys()]}}};
 }
 

@@ -356,6 +356,14 @@ function domAudit(){
   }
  }
 
+ // Detect bundled IgInteract runtime that has zero matching hooks/controls in the DOM
+ if(document.querySelector('script[data-ig-interact="runtime"]')){
+  const igHookCount=document.querySelectorAll('[data-ig-entity], .ig-hit, [data-ig-sync-group], .ig-range, .ig-seg, .ig-preset').length;
+  if(igHookCount===0){
+   warnings.push({kind:'unused-ig-interact',message:'IgInteract runtime/CSS was bundled without any [data-ig-entity], .ig-hit, or .ig-seg/.ig-range/.ig-preset hooks; pass --no-interact to assemble-report.mjs or wire entity hooks.'});
+  }
+ }
+
  return {blocking,warnings,metrics:{textLength:textLen,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,svgCount:svgs.length,chartDiversity:{totalCharts:chartSvgs.length,uniqueIgTypes:chartTypeCounts.size,types:[...chartTypeCounts.keys()]}}};
 }
 

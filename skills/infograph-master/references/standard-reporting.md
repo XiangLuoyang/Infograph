@@ -41,6 +41,11 @@ Use this route for everyday business dashboards, executive reports, analytical b
    - **Semantic Color Discipline (Zero Collision)** (`heat-matrix`, stacked bars): Choose **ONE** polarity convention per report and never collide it with risk badges (e.g., if risk/loss badges are red, never paint negative decline bars green right underneath them). Keep stacked charts to `<= 4` harmonious tonal steps plus muted grey "Other" — no saturated rainbow stacks inside a calm editorial palette.
    - **Scannable takeaways.** Place the relevant number and its interpretation together where readers encounter the evidence.
    - **Optional Visual Metaphor**: Only introduce a Visual Metaphor (`references/metaphor-craft.md`, Route A3) when explaining a non-obvious system mechanism adds genuine comprehension — and keep qualitative vs. formula-calibrated labels strictly accurate. Consult `repo:catalog/index.html` for domain-specific representations.
+4. **Shared-State Portfolio Cockpits (`Mode P` / Annual BP / Multi-View Dashboards)**:
+   - When a portfolio matrix, side inspector, and synchronized monthly trend share one live JS state, either wire `data-ig-entity` / `.ig-hit` / `.ig-seg` to `IgInteract` or pass `--no-interact` to `assemble-report.mjs`.
+   - Always place `<!-- @theme -->` at the top of `<head>` (before author `<style>`) and consume `--ig-*` tokens (`var(--ig-canvas)`, `var(--ig-accent)`, `var(--ig-font-sans)`) instead of redefining colliding fonts or radii.
+   - Render quantitative monthly/resource bar or line trends as **true scaled SVGs with axis ticks and budget/cap threshold lines** — never bare `<div>` bars lacking a scale.
+   - Tuck lengthy row-by-row governance or due-diligence audit tables inside `<details>` accordions so mobile scroll length stays disciplined.
 
 ## 3. Four-Step Standard Reporting Loop
 

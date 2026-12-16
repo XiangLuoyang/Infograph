@@ -196,7 +196,15 @@ try{
  assert.ok(!Object.hasOwn(disabled.viewports[0],'layoutFingerprint'));
  assert.equal(readdirSync(localHistory).length,2);
 
- console.log('PASS: check-report browser QA (layout defects, contrast, flowcharts, M4, static-first, layout similarity, and local opt-in)');
+ // 10. Warn when IgInteract runtime is bundled without any IgInteract hooks/controls
+ const unusedInteractHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#fff;color:#111;font:15px/1.6 system-ui}</style></head><body><main><h1>Static Shell</h1><p>Bundled unused runtime fixture.</p><svg width="240" height="80" viewBox="0 0 240 80"><rect x="10" y="10" width="80" height="40" fill="#1e664f"/></svg></main><script data-ig-interact="runtime">window.IgInteract={init(){}};</script></body></html>`;
+ const unusedFile=join(temp,'unused-interact.html');
+ writeFileSync(unusedFile,unusedInteractHtml);
+ const unusedRes=run([unusedFile,'--out',join(temp,'unused-interact-out'),...vpArgs],true);
+ assert.equal(unusedRes.status,'pass');
+ assert.ok(unusedRes.viewports[0].warnings.some(w=>w.kind==='unused-ig-interact'),'expected unused-ig-interact warning');
+
+ console.log('PASS: check-report browser QA (layout defects, contrast, flowcharts, M4, static-first, layout similarity, unused interact, and local opt-in)');
 }finally{
  rmSync(temp,{recursive:true,force:true});
 }

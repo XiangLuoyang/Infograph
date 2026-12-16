@@ -145,6 +145,14 @@ try {
   assert.ok(comparison.html.includes('data-ig-layout-css="comparison"'));
   assert.deepEqual(comparison.slots, custom.slots);
 
+  // Verify theme base layer injects before shell <style> even without <!-- @theme -->
+  const noMarkerShell = shellHtml.replace('<!-- @theme -->\n', '');
+  const autoPlaced = await assembleReport({ shellHtml: noMarkerShell, slotsDir, themeId: 'tufte-unigrid', layout: 'custom', includeInteract: false });
+  const themeIdx = autoPlaced.html.indexOf('data-ig-theme="tufte-unigrid"');
+  const shellStyleIdx = autoPlaced.html.indexOf('html, body { margin: 0;');
+  assert.ok(themeIdx > -1 && shellStyleIdx > themeIdx, 'Theme base layer must precede custom <style> when <!-- @theme --> is omitted');
+  assert.ok(!autoPlaced.html.includes('IgInteract.init'), 'includeInteract=false must omit IgInteract runtime');
+
   // Persist demo artifact in qa-output for Playwright QA verification
   const demoOut = resolve('qa-output/modular-assembled-demo.html');
   await mkdir(resolve('qa-output'), { recursive: true });

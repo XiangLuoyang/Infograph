@@ -116,11 +116,14 @@ export async function assembleReport({
     throw new Error(`Missing slot assets in ${resolve(slotsDir)} for: ${missing.join(', ')} (expected <id>.svg, <id>.html, or <id>.json)`);
   }
 
-  // Inject the Visual World, its selected layout CSS, and Interaction CSS.
+  // Inject the Visual World, its selected layout CSS, and Interaction CSS as the base layer
+  // (before author <style> tags unless <!-- @theme --> specifies an exact slot).
   const interactCss = includeInteract ? renderInteractionCSS({ wrapStyleTag: true }) : '';
   const headInject = `${themeStyle}\n${interactCss}`;
   if (/<!--\s*@theme\s*-->/.test(out)) {
     out = out.replace(/<!--\s*@theme\s*-->/, headInject);
+  } else if (/<head\b[^>]*>[\s\S]*?<style\b/i.test(out)) {
+    out = out.replace(/(<head\b[^>]*>[\s\S]*?)(<style\b)/i, `$1${headInject}\n$2`);
   } else if (/<\/head>/i.test(out)) {
     out = out.replace(/<\/head>/i, `${headInject}\n</head>`);
   } else {

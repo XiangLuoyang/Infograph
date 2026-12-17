@@ -4,6 +4,7 @@
 // missing reduced-motion support, and Track A light-paper grey-on-grey contrast failures.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 function hexToRgb(hex) {
   const clean = hex.replace('#', '');
@@ -152,16 +153,106 @@ export function auditMetaphorHTML(rawHtml) {
   };
 }
 
-const isCli = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+export async function auditMetaphorBrowser(filePath) {
+  const abs = resolve(filePath);
+  let chromium;
+  try {
+    ({ chromium } = await import('playwright'));
+  } catch (e) {
+    return { status: 'blocked', reason: 'Playwright not installed: ' + String(e.message ?? e), blockers: [], warnings: [] };
+  }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+  } catch (e) {
+    return { status: 'blocked', reason: 'Chromium launch failed: ' + String(e.message ?? e), blockers: [], warnings: [] };
+  }
+
+  const blockers = [];
+  const warnings = [];
+  try {
+    const context = await browser.newContext({ offline: true, serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e.message ?? e)));
+
+    await page.goto(pathToFileURL(abs).href, { waitUntil: 'load', timeout: 30000 });
+    await page.waitForTimeout(250);
+
+    const dom = await page.evaluate(() => {
+      const brokenImgs = [...document.querySelectorAll('img')]
+        .filter((img) => {
+          const cs = getComputedStyle(img);
+          return cs.display !== 'none' && cs.visibility !== 'hidden';
+        })
+        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .map((img) => img.getAttribute('src') || '(empty src)');
+
+      const canvasAudit = [...document.querySelectorAll('canvas')]
+        .filter((c) => {
+          const r = c.getBoundingClientRect();
+          const cs = getComputedStyle(c);
+          return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden';
+        })
+        .map((c, idx) => {
+          let nonEmpty = false;
+          try {
+            const ctx = c.getContext('2d');
+            if (ctx && c.width > 0 && c.height > 0) {
+              const data = ctx.getImageData(0, 0, c.width, c.height).data;
+              const stride = Math.max(4, Math.floor(data.length / 4096) * 4);
+              for (let i = 3; i < data.length; i += stride) {
+                if (data[i] > 0) { nonEmpty = true; break; }
+              }
+            } else {
+              // WebGL canvas: assume drawn if non-zero backing store
+              nonEmpty = c.width > 0 && c.height > 0;
+            }
+          } catch {
+            // Tainted cross-origin or WebGL readback; treat non-zero canvas as drawn
+            nonEmpty = c.width > 0 && c.height > 0;
+          }
+          return { id: c.id || `canvas-${idx}`, width: c.width, height: c.height, nonEmpty };
+        });
+
+      const overflowX = document.documentElement.scrollWidth > window.innerWidth + 2;
+      return { brokenImgs, canvasAudit, overflowX, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth };
+    });
+
+    if (pageErrors.length) blockers.push({ id: 'page-errors', errors: pageErrors });
+    if (dom.brokenImgs.length) blockers.push({ id: 'broken-plate-image', srcs: dom.brokenImgs, message: 'One or more Track B plate images failed to load.' });
+    const blankCanvases = dom.canvasAudit.filter((c) => !c.nonEmpty);
+    if (blankCanvases.length) blockers.push({ id: 'blank-metaphor-canvas', canvases: blankCanvases, message: 'Visible metaphor <canvas> has zero rendered opaque pixels.' });
+    if (dom.overflowX) blockers.push({ id: 'metaphor-overflow-x', scrollWidth: dom.scrollWidth, viewportWidth: dom.innerWidth });
+
+    return {
+      status: blockers.length === 0 ? 'pass' : 'fail',
+      pass: blockers.length === 0,
+      blockerCount: blockers.length,
+      warningCount: warnings.length,
+      blockers,
+      warnings,
+      canvases: dom.canvasAudit
+    };
+  } finally {
+    await browser.close();
+  }
+}
+
+const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isCli) {
-  const file = process.argv[2];
-  if (!file || file === '--help' || file === '-h') {
-    console.log('Usage: node scripts/check-metaphor.mjs <artifact.html>');
+  const args = process.argv.slice(2);
+  const useBrowser = args.includes('--browser');
+  const file = args.find((a) => !a.startsWith('-'));
+  if (!file || args.includes('--help') || args.includes('-h')) {
+    console.log('Usage: node scripts/check-metaphor.mjs <artifact.html> [--browser]');
     process.exit(file ? 0 : 1);
   }
   const abs = resolve(file);
   const raw = await readFile(abs, 'utf8');
   const report = auditMetaphorHTML(raw);
-  console.log(JSON.stringify({ file: abs, ...report }, null, 2));
-  if (!report.pass) process.exitCode = 1;
+  const browserReport = useBrowser ? await auditMetaphorBrowser(abs) : null;
+  const pass = report.pass && (!browserReport || browserReport.pass);
+  console.log(JSON.stringify({ file: abs, ...report, ...(browserReport ? { browser: browserReport } : {}), pass }, null, 2));
+  if (!pass) process.exitCode = 1;
 }

@@ -1,10 +1,10 @@
-# Infograph V2 — 11-Case Adversarial Boundary Evaluation Suite
+# Infograph V2 — 15-Case Adversarial Boundary Evaluation Suite
 
-This suite operationalizes the 11 canonical adversarial stress boundaries in [boundary-acceptance.md](../../skills/infograph-master/references/boundary-acceptance.md) into a repeatable, model-agnostic regression benchmark.
+This suite operationalizes the 11 canonical adversarial stress boundaries in [boundary-acceptance.md](../../skills/infograph-master/references/boundary-acceptance.md) (`B01–B11`) plus 4 V2.1–V2.3 domain/multi-modal boundary cases (`B12` geospatial normalization, `B13` Mermaid-to-ProcessIR, `B14` dual-width responsive single-source reports, `B15` `IgStateBus` cross-modal linkage) into a repeatable, model-agnostic regression benchmark.
 
 ## Quick Start
 
-### 1. Inspect the 11 canonical stress cases
+### 1. Inspect all 15 canonical stress cases
 ```sh
 node scripts/run-boundary-eval.mjs --list
 ```

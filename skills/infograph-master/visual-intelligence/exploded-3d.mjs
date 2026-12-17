@@ -84,6 +84,10 @@ ${interactCss}
   canvas#ex-canvas { width: 100%; height: 470px; display: block; cursor: grab; touch-action: none; }
   canvas#ex-canvas:active { cursor: grabbing; }
   .ex-hint { position: absolute; left: 12px; bottom: 10px; font-family: var(--ig-font-mono, monospace); font-size: 10.5px; color: var(--ig-muted, #555e59); background: color-mix(in srgb, var(--ig-surface, #fffdf8) 86%, transparent); padding: 3px 7px; border-radius: 3px; pointer-events: none; }
+  .ex-callouts-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .ex-callout-pin { position: absolute; transform: translate(-50%, -120%); pointer-events: auto; background: var(--ig-surface, #fffdf8); color: var(--ig-ink, #1e2421); border: 1px solid var(--ig-ink, #1e2421); padding: 2px 7px; font: 700 11px/1.3 var(--ig-font-mono, monospace); border-radius: 2px; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+  .ex-callout-pin[data-ig-active="true"] { background: var(--ig-accent, #0F5499); color: var(--ig-on-accent, #ffffff); border-color: var(--ig-accent, #0F5499); }
+  .ex-glb-badge { position: absolute; right: 12px; top: 10px; font-family: var(--ig-font-mono, monospace); font-size: 10.5px; padding: 3px 7px; background: var(--ig-surface, #fffdf8); border: 1px solid var(--ig-border, #d6cfc0); color: var(--ig-muted, #555e59); }
   .ex-bom { background: var(--ig-surface, #fffdf8); border: 1px solid var(--ig-border, #d6cfc0); border-radius: var(--ig-radius, 4px); padding: 10px 12px; }
   .ex-bom-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--ig-border, #d6cfc0); padding-bottom: 7px; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
   .ex-bom-list { display: flex; flex-direction: column; gap: 6px; }
@@ -127,8 +131,10 @@ ${interactCss}
   </div>
 
   <div class="ex-grid">
-    <div class="ex-stage-wrap">
+    <div class="ex-stage-wrap"${spec.glbModel?.src ? ` data-ig-glb-src="${esc(spec.glbModel.src)}"` : ''}>
       <canvas id="ex-canvas" aria-label="${esc(spec.title)}"></canvas>
+      <div class="ex-callouts-layer" id="ex-callouts" aria-label="3D 投影标注点"></div>
+      ${spec.glbModel?.src ? `<div class="ex-glb-badge" id="ex-glb-badge">GLB: ${esc(spec.glbModel.src)}</div>` : ''}
       <div class="ex-hint">左键拖拽旋转 · 点击零件聚焦 · ESC 取消聚焦</div>
     </div>
     <aside class="ex-bom">
@@ -394,6 +400,46 @@ ${interactCss}
   });
   window.addEventListener('resize', render);
 
+  var calloutsLayer = document.getElementById('ex-callouts');
+  var callouts3d = Array.isArray(SPEC.callouts3d) ? SPEC.callouts3d : [];
+
+  function projectAnchor(x, y, z) {
+    var rect = canvas.getBoundingClientRect();
+    var w = rect.width || 620, h = rect.height || 470;
+    var cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    var cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    var x1 = x * cy - z * sy;
+    var z1 = x * sy + z * cy;
+    var y2 = y * cp - z1 * sp;
+    var z2 = y * sp + z1 * cp;
+    var fov = 560;
+    var scale = fov / (fov + z2 + 260);
+    return { x: w * 0.5 + x1 * scale, y: h * 0.52 - y2 * scale, depth: z2 };
+  }
+
+  function renderCalloutPins() {
+    if (!calloutsLayer || !callouts3d.length) return;
+    calloutsLayer.innerHTML = callouts3d.map(function(c){
+      var pos = c.pos || [0, 0, 0];
+      var dy = (c.explodeY || 0) * state.explode;
+      var p = projectAnchor(pos[0], pos[1] + dy, pos[2]);
+      var active = state.selectedId === c.id;
+      return '<button type="button" class="ex-callout-pin" data-ig-part="' + String(c.id).replace(/"/g, '&quot;') + '" data-ig-active="' + (active ? 'true' : 'false') + '" style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px">' + String(c.label).replace(/</g, '&lt;') + '</button>';
+    }).join('');
+  }
+
+  if (calloutsLayer) {
+    calloutsLayer.addEventListener('click', function(ev){
+      var pin = ev.target && ev.target.closest ? ev.target.closest('[data-ig-part]') : null;
+      if (pin) {
+        state.selectedId = pin.getAttribute('data-ig-part');
+        updateBomUI();
+        render();
+        renderCalloutPins();
+      }
+    });
+  }
+
   window.__exploded3D = {
     snapshot: function(){ return JSON.parse(JSON.stringify(state)); },
     restore: function(s){
@@ -402,15 +448,28 @@ ${interactCss}
       sliderVal.textContent = slider.value + '%';
       updateBomUI();
       render();
+      renderCalloutPins();
     },
-    setExplode: function(v){ state.explode = Math.max(0, Math.min(1, Number(v))); slider.value = String(Math.round(state.explode * 100)); sliderVal.textContent = slider.value + '%'; render(); },
-    selectPart: function(id){ state.selectedId = id; updateBomUI(); render(); }
+    setExplode: function(v){ state.explode = Math.max(0, Math.min(1, Number(v))); slider.value = String(Math.round(state.explode * 100)); sliderVal.textContent = slider.value + '%'; render(); renderCalloutPins(); },
+    selectPart: function(id){ state.selectedId = id; updateBomUI(); render(); renderCalloutPins(); },
+    getProjectedCallouts: function(){
+      return callouts3d.map(function(c){
+        var pos = c.pos || [0, 0, 0];
+        var dy = (c.explodeY || 0) * state.explode;
+        return { id: c.id, label: c.label, screen: projectAnchor(pos[0], pos[1] + dy, pos[2]) };
+      });
+    },
+    glbMode: SPEC.glbModel && SPEC.glbModel.src ? { src: SPEC.glbModel.src, threeLoaded: Boolean(window.THREE) } : null
   };
+
+  var _origRender = render;
+  render = function(){ _origRender(); renderCalloutPins(); };
 
   updateBomUI();
   render();
 })();
 </script>
+${Array.isArray(spec.glbModel?.vendorScripts) ? spec.glbModel.vendorScripts.map(src => `<script src="${esc(src)}"></script>`).join('\n') : ''}
 </body>
 </html>`;
 }

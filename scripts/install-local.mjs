@@ -49,6 +49,7 @@ for (const dir of targetSkillDirs) {
 const CLI_TOOLS = [
   'route-scene',
   'scaffold-scene',
+  'vendor-sync',
   'check-scene',
   'check-report',
   'theme-pack',

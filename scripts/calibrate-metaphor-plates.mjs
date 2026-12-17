@@ -4,12 +4,14 @@
 // and horizontal X-centers of repeated movable/leaking components within a target Y-band.
 import { access, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 function parseArgs(argv) {
   const opts = {
     plateA: null,
     plateB: null,
+    detectCavities: null,
     band: null,          // e.g. "460:515" or normalized "0.60:0.67"
     threshold: 15,
     minGap: 18,
@@ -23,6 +25,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--help' || a === '-h') { opts.help = true; continue; }
     if (a === '--json') { opts.json = true; continue; }
+    if (a === '--detect-cavities' && argv[i + 1]) { opts.detectCavities = resolve(argv[++i]); continue; }
     if (a === '--band' && argv[i + 1]) { opts.band = argv[++i]; continue; }
     if (a === '--threshold' && argv[i + 1]) { opts.threshold = Number(argv[++i]); continue; }
     if (a === '--min-gap' && argv[i + 1]) { opts.minGap = Number(argv[++i]); continue; }
@@ -38,8 +41,10 @@ function parseArgs(argv) {
 function usage() {
   console.log(`Usage:
   node scripts/calibrate-metaphor-plates.mjs <plate-fault> <plate-healthy> [options]
+  node scripts/calibrate-metaphor-plates.mjs --detect-cavities <empty-plate.png> [--json]
 
 Options:
+  --detect-cavities <p>  Scan a single Track B2 empty-glass clean plate for top safe-zone cleanliness & enclosed interior cavities [x,y,w,h]
   --band y1:y2           Y-band (pixels or 0..1 ratios) to scan for repeated component X-centers (default 0.60:0.67)
   --threshold <num>      Mean RGB diff threshold for active regions (default 15)
   --min-gap <px>         Minimum gap separating distinct component peaks (default 18)
@@ -216,20 +221,132 @@ export async function calibratePlates(plateA, plateB, opts = {}) {
   return analyzeBuffers(decoded.width, decoded.height, decoded.dataA, decoded.dataB, decoded.channels, merged);
 }
 
-const isCli = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+async function decodeSinglePng(platePath) {
+  const { PNG } = await import('pngjs');
+  const buf = await readFile(platePath);
+  const img = PNG.sync.read(buf);
+  return { width: img.width, height: img.height, data: img.data, channels: 4 };
+}
+
+export async function detectGlassCavities(platePath, { minCavityWidth = 14, minCavityHeight = 24, wallThreshold = 45 } = {}) {
+  await access(platePath);
+  const { width: w, height: h, data, channels } = await decodeSinglePng(platePath);
+  const rgbAt = (x, y) => {
+    const idx = (y * w + x) * channels;
+    return [data[idx], data[idx + 1], data[idx + 2]];
+  };
+
+  // Estimate studio backdrop from top-left and top-right corners
+  const c1 = rgbAt(2, 2), c2 = rgbAt(Math.max(2, w - 3), 2);
+  const bg = [(c1[0] + c2[0]) / 2, (c1[1] + c2[1]) / 2, (c1[2] + c2[2]) / 2];
+  const distBg = (x, y) => {
+    const p = rgbAt(x, y);
+    return (Math.abs(p[0] - bg[0]) + Math.abs(p[1] - bg[1]) + Math.abs(p[2] - bg[2])) / 3;
+  };
+
+  // 1. Check top 22% safe-zone cleanliness (zero baked text or clipped hardware)
+  const safeH = Math.max(1, Math.round(h * 0.22));
+  let safeDev = 0, safeCnt = 0;
+  for (let y = 0; y < safeH; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      safeDev += distBg(x, y);
+      safeCnt++;
+    }
+  }
+  const meanSafeDeviation = Number((safeDev / Math.max(1, safeCnt)).toFixed(2));
+  const safeClean = meanSafeDeviation <= 14;
+
+  // 2. Scan apparatus band (24%..92% height) for vertical frame walls (high deviation from bg) enclosing interior cavities
+  const scanY1 = Math.round(h * 0.24), scanY2 = Math.round(h * 0.92);
+  const colWallDensity = new Float32Array(w);
+  for (let x = 0; x < w; x++) {
+    let wallPx = 0;
+    for (let y = scanY1; y < scanY2; y++) {
+      if (distBg(x, y) >= wallThreshold) wallPx++;
+    }
+    colWallDensity[x] = wallPx / Math.max(1, scanY2 - scanY1);
+  }
+
+  const wallXs = [];
+  for (let x = 0; x < w; x++) if (colWallDensity[x] >= 0.25) wallXs.push(x);
+  const wallBands = groupIntervals(wallXs, 2, 2);
+
+  // Adjacent pairs of vertical wall bands enclose candidate cavities
+  const cavities = [];
+  for (let i = 0; i < wallBands.length - 1; i++) {
+    const x1 = wallBands[i].end + 1;
+    const x2 = wallBands[i + 1].start - 1;
+    const cw = x2 - x1 + 1;
+    if (cw < minCavityWidth) continue;
+
+    // Measure vertical span of the cavity (rows between top/bottom caps where walls exist on both sides)
+    const cx = Math.round((x1 + x2) / 2);
+    const leftWallX = Math.round(wallBands[i].center);
+    const rightWallX = Math.round(wallBands[i + 1].center);
+    const interiorYs = [];
+    for (let y = scanY1; y < scanY2; y++) {
+      const bothWalls = distBg(leftWallX, y) >= wallThreshold && distBg(rightWallX, y) >= wallThreshold;
+      const centerClear = distBg(cx, y) < wallThreshold;
+      if (bothWalls && centerClear) interiorYs.push(y);
+    }
+    const ySpans = groupIntervals(interiorYs, 3, minCavityHeight);
+    if (!ySpans.length) continue;
+    const best = ySpans.sort((a, b) => b.span - a.span)[0];
+
+    // Confirm true 4-wall enclosure (top cap + bottom cap present at cx, rejecting open air gaps between chambers)
+    const hasCap = (yStart, yEnd) => {
+      for (let y = Math.max(0, yStart); y <= Math.min(h - 1, yEnd); y++) {
+        if (distBg(cx, y) >= wallThreshold) return true;
+      }
+      return false;
+    };
+    const hasTopCap = hasCap(best.start - 8, best.start - 1);
+    const hasBottomCap = hasCap(best.end + 1, best.end + 8);
+    if (!hasTopCap || !hasBottomCap) continue;
+
+    cavities.push({
+      index: cavities.length + 1,
+      x: x1,
+      y: best.start,
+      w: cw,
+      h: best.span,
+      norm: {
+        x: Number((x1 / w).toFixed(4)),
+        y: Number((best.start / h).toFixed(4)),
+        w: Number((cw / w).toFixed(4)),
+        h: Number((best.span / h).toFixed(4))
+      }
+    });
+  }
+
+  return {
+    mode: 'track-b2-cavity-detection',
+    dimensions: { width: w, height: h },
+    backdropRgb: bg.map((v) => Math.round(v)),
+    topSafeZone: {
+      heightPx: safeH,
+      ratio: Number((safeH / h).toFixed(2)),
+      meanDeviation: meanSafeDeviation,
+      clean: safeClean
+    },
+    cavityCount: cavities.length,
+    cavities,
+    pass: safeClean && cavities.length > 0
+  };
+}
+
+const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isCli) {
   const opts = parseArgs(process.argv.slice(2));
-  if (opts.help || !opts.plateA || !opts.plateB) {
+  if (opts.help || (!opts.detectCavities && (!opts.plateA || !opts.plateB))) {
     usage();
     process.exit(opts.help ? 0 : 1);
   }
   try {
-    const result = await calibratePlates(opts.plateA, opts.plateB, opts);
-    if (opts.json) {
-      console.log(JSON.stringify(result, null, 2));
-    } else {
-      console.log(JSON.stringify(result, null, 2));
-    }
+    const result = opts.detectCavities
+      ? await detectGlassCavities(opts.detectCavities)
+      : await calibratePlates(opts.plateA, opts.plateB, opts);
+    console.log(JSON.stringify(result, null, 2));
     if (!result.pass) process.exitCode = 1;
   } catch (err) {
     console.error('Calibration error:', err.message);

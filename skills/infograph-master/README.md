@@ -11,12 +11,12 @@ Open [SKILL.md](SKILL.md) as the single production entry point with the full rep
 - **Acceptance & Adversarial Boundaries**: [references/acceptance.md](references/acceptance.md), [references/design-principles.md](references/design-principles.md), and [references/boundary-acceptance.md](references/boundary-acceptance.md).
 
 ## CLI Invocation (Equivalent Anywhere)
-Install global links with `npm run install:local` from the repository root, or invoke any of the 14 tools directly:
+Install global links with `npm run install:local` from the repository root, or invoke any of the 15 tools directly:
 - `infograph-cli <tool> [args...]`
 - `node skills/infograph-master/scripts/<tool>.mjs [args...]`
 - `node scripts/<tool>.mjs [args...]`
 
-Tools: `theme-pack`, `profile-data`, `recommend-charts`, `render-chart`, `assemble-report`, `export-artifact`, `check-report`, `check-flowchart`, `generate-metaphor-plate`, `calibrate-metaphor-plates`, `check-metaphor`, `route-scene`, `scaffold-scene`, `check-scene`.
+Tools: `theme-pack`, `profile-data`, `recommend-charts`, `render-chart`, `assemble-report`, `export-artifact`, `check-report`, `check-flowchart`, `generate-metaphor-plate`, `calibrate-metaphor-plates`, `check-metaphor`, `route-scene`, `scaffold-scene`, `vendor-sync`, `check-scene`.
 
 ## Pluggable Domain Packs & Evaluation Layers (Outside Active Skill Surface)
 - **Domain Packs** (`repo:domain-packs/`): Opt-in specialized discipline packs (`geospatial` offline Equal Earth / Albers choropleth & area-proportional symbol maps + GeoJSON; `architecture` Mermaid / DOT / OpenAPI → `ProcessIR` converters) with zero cold-start prompt bloat.

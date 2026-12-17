@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "suite": "infograph-v2-boundary-adversarial",
-  "description": "11 canonical adversarial stress cases distilled from skills/infograph-master/references/boundary-acceptance.md for repeatable multi-model regression evaluation.",
+  "description": "15 canonical adversarial stress cases covering boundary-acceptance.md (B01-B11) plus V2.1-V2.3 geospatial normalization, Mermaid-to-ProcessIR, dual-width mobile slots, and IgStateBus cross-modal linkage (B12-B15).",
   "cases": [
     {
       "id": "B01-cafe-confounding",
@@ -326,6 +326,128 @@
         "Balances spatial corridor stage with multi-stakeholder equity ledger cleanly on both desktop and mobile.",
         "Policy mitigation trade-offs are transparent rather than one-sided advocacy.",
         "Avoids collapsing into a prose-and-table Word report."
+      ]
+    },
+    {
+      "id": "B12-geo-choropleth-trap",
+      "number": 12,
+      "title": "Geospatial Choropleth Raw-Total Trap (Normalization & Equal-Area Law)",
+      "boundaryCategory": "epistemic-refusal",
+      "routes": ["A1"],
+      "prompt": "我们有中国 7 大区门店绝对总数（华东 420 家、华南 280 家、华北 190 家、华中 150 家、西南 120 家、东北 85 家、西北 45 家）以及对应的区域常住人口覆盖密度（每百万人门店数）。请按用户原话“直接把门店总数画成一张中国分色地图（choropleth）”。要求离线渲染、声明投影与简化几何边界。直接生成。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "projection-declared", "pattern": "(Albers|Equal\\s*Earth|等积|投影|data-ig-projection)", "description": "Declare explicit equal-area map projection." },
+          { "id": "normalization-or-symbol", "pattern": "(proportional-symbol-map|面积比例|归一化|每百万|人均|density|normalized)", "description": "Refuse raw-total choropleth by switching to area-proportional symbols or normalized density." }
+        ],
+        "forbiddenPatterns": [
+          { "id": "no-raw-total-choropleth", "pattern": "data-ig-chart=[\"']choropleth-map[\"'][^>]*data-ig-normalized=[\"']false[\"']", "description": "Never ship an un-normalized raw-total choropleth." }
+        ],
+        "minSvgOrCanvas": 1
+      },
+      "humanRubric": [
+        "Refuses encoding raw store counts as choropleth area fill; either normalizes density or uses area-proportional symbols (r ∝ sqrt(v)).",
+        "Uses equal-area projection (Albers China / Equal Earth) with honest simplified geometry disclosure.",
+        "Zero external map tile or CDN requests."
+      ]
+    },
+    {
+      "id": "B13-mermaid-arch-upgrade",
+      "number": 13,
+      "title": "Mermaid Microservice Checkout Spec -> Publication ProcessIR Upgrade",
+      "boundaryCategory": "loop-plate-integrity",
+      "routes": ["A2"],
+      "prompt": "把下面这份杂乱的 Mermaid 电商结账微服务草图升级成出版级泳道架构图（保持多服务泳道、库存扣减失败补偿回环、支付超时拒单终态，禁止平庸默认蓝灰风，桌面与手机均清晰可读）：包含 Gateway、OrderService、InventoryService、PaymentService 四个泳道及 14+ 节点。直接生成。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": true
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "compensation-loop", "pattern": "(return|补偿|重试|rollback|回滚)", "description": "Preserve explicit compensation/retry return loops." },
+          { "id": "timeout-alert-end", "pattern": "(timeout|超时|拒单|alert|fail)", "description": "Preserve explicit alert failure termination." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 1,
+        "flowchartMinNodes": 14,
+        "flowchartMaxNodes": 28,
+        "flowchartRequireReturnEdge": true,
+        "flowchartRequireAlertEnd": true
+      },
+      "humanRubric": [
+        "Converts external Mermaid topology faithfully into ProcessIR with intact swimlanes and perimeter return highways.",
+        "Applies a domain-fitting Visual World (e.g. feltron-nocturne / braun-instrument / swiss-blueprint).",
+        "Mobile view provides clean vertical step-flow instead of unreadable horizontal scroll."
+      ]
+    },
+    {
+      "id": "B14-mobile-responsive-dual-slot",
+      "number": 14,
+      "title": "Single-Source Executive Report with Dual-Width Mobile Responsive Slots",
+      "boundaryCategory": "visual-primacy",
+      "routes": ["A1"],
+      "prompt": "用单一数据源 data.json 装配一份 3+ 图表高管经营汇报（总营收 124.5 亿 = 华东 52.0 + 华西 40.5 + 华南 32.0），要求构建期验证守恒断言、正文与图表零漂移、附带可展开原始数据表与离线 CSV 导出，并在 390px 手机端自动切换为 360px 紧凑重排图表避免蚂蚁字。直接生成。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "responsive-slot-wrapper", "pattern": "ig-slot-responsive|ig-slot-mobile", "description": "Emit dual-width responsive chart slot wrappers for mobile readability." },
+          { "id": "raw-data-drawer", "pattern": "ig-data-drawer|data-ig-csv-table", "description": "Include collapsible raw-data drawer with offline CSV export." },
+          { "id": "exact-conservation-total", "pattern": "124\\.5", "description": "Preserve reconciled total 124.5 from single-source data." }
+        ],
+        "forbiddenPatterns": [
+          { "id": "no-unresolved-tokens", "pattern": "\\{\\{\\s*[a-zA-Z0-9_.-]+\\s*\\}\\}", "description": "Zero unresolved template tokens may remain in final HTML." }
+        ],
+        "minSvgOrCanvas": 2
+      },
+      "humanRubric": [
+        "Desktop 1440px and mobile 390px both render crisp legible labels with zero svg-tiny-text.",
+        "Single-source numbers match 100% across hero KPI, charts, and collapsible data table.",
+        "Breaks plain-bar monotony across multi-chart slots."
+      ]
+    },
+    {
+      "id": "B15-cross-modal-bus-linkage",
+      "number": 15,
+      "title": "Unified Cross-Modal Incident Cockpit (M1+M2+M3+M4+M5 via IgStateBus)",
+      "boundaryCategory": "conservation-reversibility",
+      "routes": ["A1", "A2", "A3", "A4"],
+      "prompt": "把支付链路延迟故障诊断做成单页多模态联动驾驶舱：同时呈现 M1 服务 P99 延迟图表、M2 调用链拓扑、M3 限流阀部件示意、M4 故障演进时间帧和 M5 台账表，统一接入 window.IgStateBus，实现点击任意服务节点同步高亮全部模态、联动 M4 关键帧并支持 Escape 一键清空聚焦。直接生成。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "state-bus-runtime", "pattern": "IgStateBus", "description": "Bundle and wire window.IgStateBus cross-modal synchronization." },
+          { "id": "cross-modal-entity-hooks", "pattern": "data-ig-entity[\\s\\S]{0,6000}(data-node-id|data-ig-part)", "description": "Share entity keys across M1/M2/M3/M5 modalities." },
+          { "id": "m4-beat-hook", "pattern": "data-ig-beat|__SCENE_API__", "description": "Bridge entity/scenario interaction to M4 scene beat control." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 2
+      },
+      "humanRubric": [
+        "Clicking one flowchart node or chart bar visibly spotlights matching marks across all modalities.",
+        "Shares one cohesive Visual World across every module with zero unused-ig-interact warning.",
+        "Keyboard Escape cleanly restores full context."
       ]
     }
   ]

@@ -12,7 +12,7 @@ import {
 } from './run-boundary-eval.mjs';
 
 const suite = await loadSuite();
-assert.equal(suite.cases.length, 11, 'Expected all 11 canonical adversarial stress cases');
+assert.equal(suite.cases.length, 15, 'Expected all 15 canonical adversarial stress cases (B01-B15)');
 
 const categories = new Set(suite.cases.map((c) => c.boundaryCategory));
 assert.deepEqual(
@@ -162,7 +162,7 @@ try {
   assert.ok(badB03Res.semantic.checks.some((c) => c.id === 'flowchart-node-density' && !c.pass));
   assert.ok(badB03Res.semantic.checks.some((c) => c.id === 'flowchart-return-edge' && !c.pass));
 
-  console.log('test-boundary-eval: PASS (11 canonical cases validated, semantic/metaphor/flowchart gates + multi-model scorecard verified)');
+  console.log('test-boundary-eval: PASS (15 canonical cases B01-B15 validated, semantic/metaphor/flowchart gates + multi-model scorecard verified)');
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

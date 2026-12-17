@@ -1,0 +1,35 @@
+name: Infograph V2 Core & Skill Audits
+on:
+  push:
+    paths:
+      - 'skills/**'
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/infograph-v2-core.yml'
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/infograph-v2-core.yml'
+  workflow_dispatch:
+concurrency:
+  group: infograph-v2-core-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  v2-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run V2 core unit tests
+        run: npm run test:v2
+      - name: Run skill discovery, portability, dependency, and knowledge-index audits
+        run: npm run audit
+      - name: Syntax-check skill-local CLI forwarders
+        run: find skills/infograph-master/scripts -type f -name '*.mjs' -print0 | xargs -0 -r -n 1 node --check

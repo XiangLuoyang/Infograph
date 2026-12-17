@@ -153,6 +153,15 @@ try {
   assert.ok(themeIdx > -1 && shellStyleIdx > themeIdx, 'Theme base layer must precede custom <style> when <!-- @theme --> is omitted');
   assert.ok(!autoPlaced.html.includes('IgInteract.init'), 'includeInteract=false must omit IgInteract runtime');
 
+  // Verify special String.prototype.replace "$" sequences ($$, $&, $') in slot content are preserved verbatim
+  const dollarSlotDir = join(work, 'dollar-slots');
+  await mkdir(dollarSlotDir, { recursive: true });
+  const dollarToken = "Price $$100 · Margin $& · Note $' verbatim";
+  await writeFile(join(dollarSlotDir, 'dollar.html'), `<div data-dollar="1">${dollarToken}</div>`, 'utf8');
+  const dollarShell = '<!doctype html><html><head><!-- @theme --></head><body><!-- @slot id="dollar" --></body></html>';
+  const dollarRes = await assembleReport({ shellHtml: dollarShell, slotsDir: dollarSlotDir, themeId: 'ft-editorial', layout: 'custom', includeInteract: false });
+  assert.ok(dollarRes.html.includes(dollarToken), 'Slot replacement must preserve $$, $&, and $\' literally');
+
   // Persist demo artifact in qa-output for Playwright QA verification
   const demoOut = resolve('qa-output/modular-assembled-demo.html');
   await mkdir(resolve('qa-output'), { recursive: true });

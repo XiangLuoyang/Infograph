@@ -1,7 +1,7 @@
 {
   "version": 1,
   "packageVersion": "2.0.0",
-  "status": "private-production",
+  "status": "open-source-production",
   "releaseAuthorized": false,
   "defaultEntry": "skills/infograph-master/SKILL.md",
   "skills": [
@@ -10,8 +10,14 @@
       "path": "skills/infograph-master/SKILL.md",
       "mode": "repository",
       "dependencies": [
-        "skills/infograph-master/references/quality-depth.md",
-        "skills/infograph-master/engine/workspace-integration.mjs",
+        "skills/infograph-master/references/acceptance.md",
+        "skills/infograph-master/references/design-principles.md",
+        "skills/infograph-master/references/boundary-acceptance.md",
+        "skills/infograph-master/references/content-decomposition.md",
+        "skills/infograph-master/references/standard-reporting.md",
+        "skills/infograph-master/references/flowchart-craft.md",
+        "skills/infograph-master/references/metaphor-craft.md",
+        "skills/infograph-master/references/scene-contract.md",
         "skills/infograph-master/visual-metaphor-intelligence/GUIDE.md",
         "skills/narrative-design/SKILL.md"
       ]

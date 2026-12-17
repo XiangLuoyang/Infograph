@@ -108,7 +108,7 @@ export async function assembleReport({
       continue;
     }
 
-    out = out.replace(slot.raw, fragment);
+    out = out.replace(slot.raw, () => fragment);
     filled.push({ id: slot.id, sourceKind, chartType, width: slot.width });
   }
 
@@ -121,11 +121,11 @@ export async function assembleReport({
   const interactCss = includeInteract ? renderInteractionCSS({ wrapStyleTag: true }) : '';
   const headInject = `${themeStyle}\n${interactCss}`;
   if (/<!--\s*@theme\s*-->/.test(out)) {
-    out = out.replace(/<!--\s*@theme\s*-->/, headInject);
+    out = out.replace(/<!--\s*@theme\s*-->/, () => headInject);
   } else if (/<head\b[^>]*>[\s\S]*?<style\b/i.test(out)) {
-    out = out.replace(/(<head\b[^>]*>[\s\S]*?)(<style\b)/i, `$1${headInject}\n$2`);
+    out = out.replace(/(<head\b[^>]*>[\s\S]*?)(<style\b)/i, (_, headPrefix, styleOpen) => `${headPrefix}${headInject}\n${styleOpen}`);
   } else if (/<\/head>/i.test(out)) {
-    out = out.replace(/<\/head>/i, `${headInject}\n</head>`);
+    out = out.replace(/<\/head>/i, () => `${headInject}\n</head>`);
   } else {
     out = `${headInject}\n${out}`;
   }
@@ -134,9 +134,9 @@ export async function assembleReport({
   if (includeInteract) {
     const runtime = `${renderInteractionRuntimeScript({ wrapScriptTag: true })}\n<script>if(window.IgInteract){window.IgInteract.init(document.body);}</script>`;
     if (/<!--\s*@interact\s*-->/.test(out)) {
-      out = out.replace(/<!--\s*@interact\s*-->/, runtime);
+      out = out.replace(/<!--\s*@interact\s*-->/, () => runtime);
     } else if (/<\/body>/i.test(out)) {
-      out = out.replace(/<\/body>/i, `${runtime}\n</body>`);
+      out = out.replace(/<\/body>/i, () => `${runtime}\n</body>`);
     } else {
       out += `\n${runtime}`;
     }
@@ -171,9 +171,9 @@ if (isCli) {
   if (opts.help || (!opts.inspect && (!opts.shell || !opts.slots || !opts.theme))) {
     console.log(`Usage:
   node scripts/assemble-report.mjs --inspect <shell.html> [--slots <dir>]
-  node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--layout <id>] [--polarity international|cn-market] --out <report.html>
+  node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--layout <id>] [--polarity international|cn-market] [--no-interact] --out <report.html>
 
-Use --layout custom for shell-authored CSS or run \`node scripts/theme-pack.mjs --list-layouts\` for options. Omitting --layout preserves legacy layout CSS.`);
+Use --layout custom for shell-authored CSS or run \`node scripts/theme-pack.mjs --list-layouts\` for options. Omitting --layout preserves legacy layout CSS. Pass --no-interact when a custom shell does not use IgInteract hooks.`);
     process.exit(opts.help ? 0 : 1);
   }
   if (opts.inspect) {

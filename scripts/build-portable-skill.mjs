@@ -1,8 +1,9 @@
 import {execFileSync} from 'node:child_process';
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,rm} from 'node:fs/promises';
 import {resolve,dirname,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 const root=process.cwd(),out=resolve(root,'dist/portable-skill');
+await rm(out,{recursive:true,force:true});
 const paths=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
 const selected=paths.filter(p=>/^(skills\/|catalog\/|research\/|assets\/|examples\/|docs\/|scripts\/)/.test(p)||p==='README.md'||/^(LICENSE|NOTICE)(\..*)?$/.test(p));
 const registry=JSON.parse(await readFile(resolve(root,'skills/manifest.json'),'utf8'));

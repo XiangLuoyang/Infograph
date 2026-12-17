@@ -11,6 +11,9 @@
  *   - True 3D occlusion/orbit/elevation: tier3-three.
  */
 
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 export function routeScene({
   entityCount = 20,
   spatialMode = '2d-diagram',
@@ -77,7 +80,8 @@ export function routeScene({
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isCli) {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
     console.log('Usage: node scripts/route-scene.mjs --entities <n> --spatial <2d-diagram|2.5d-world|3d-geometry> --flow <true|false> --timeline <true|false> [--choreography <none|basic|complex>] [--narrative <true|false>]');

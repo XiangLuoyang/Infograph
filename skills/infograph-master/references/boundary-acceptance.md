@@ -1,6 +1,6 @@
 # Boundary Acceptance Rubric & Adversarial Stress Cases
 
-Use this rubric before completing any substantial report, diagram, metaphor, or simulation—especially when receiving an aesthetic-free Narrative Brief from `brief-director`. It distills canonical QA stress cases into non-negotiable engineering and epistemic boundaries.
+Use this rubric before completing any substantial report, diagram, metaphor, or simulation—especially when receiving an aesthetic-free Narrative Brief (e.g., from an optional external `brief-director` handoff). It distills canonical QA stress cases into non-negotiable engineering and epistemic boundaries.
 
 ## 1. Non-Negotiable Acceptance Boundaries
 

@@ -370,15 +370,17 @@ function domAudit(){
   const largeCanvases=[...document.querySelectorAll('canvas')].filter(c=>{const cs=getComputedStyle(c),r=c.getBoundingClientRect();return cs.visibility==='visible'&&cs.display!=='none'&&r.width>=120&&r.height>=80;});
   const largeImgs=[...document.querySelectorAll('img')].filter(img=>{const cs=getComputedStyle(img),r=img.getBoundingClientRect();return cs.visibility==='visible'&&cs.display!=='none'&&r.width>=160&&r.height>=120;});
   const visualUnits=[...largeSvgs,...largeCanvases,...largeImgs];
+  const primaryVisuals=visualUnits.filter(el=>{const r=el.getBoundingClientRect();return r.width>=300&&r.height>=160;});
   const visualHeight=visualUnits.reduce((sum,el)=>sum+el.getBoundingClientRect().height,0);
-  if(root.scrollHeight>=2200&&textLen>=1800&&(visualUnits.length===0||(visualUnits.length<=1&&visualHeight<280))){
+  if(root.scrollHeight>=2200&&textLen>=1800&&(visualUnits.length===0||(primaryVisuals.length===0&&visualHeight<360)||(visualUnits.length<=1&&visualHeight<280))){
    warnings.push({
     kind:'word-report-collapse',
     scrollHeight:root.scrollHeight,
     textLength:textLen,
     visualCount:visualUnits.length,
+    primaryVisualCount:primaryVisuals.length,
     visualHeight:Math.round(visualHeight),
-    message:`Long report (${root.scrollHeight}px tall, ${textLen} chars) has only ${visualUnits.length} significant visual(s) (${Math.round(visualHeight)}px tall); encode P0 mechanisms, topologies, or comparisons visually (Routes A1-A4) instead of collapsing into prose and plain tables.`
+    message:`Long report (${root.scrollHeight}px tall, ${textLen} chars) has only ${visualUnits.length} visual(s) (${primaryVisuals.length} primary >=300x160, ${Math.round(visualHeight)}px total height); encode P0 mechanisms, topologies, or comparisons visually (Routes A1-A4) instead of collapsing into prose and plain tables.`
    });
   }
  }

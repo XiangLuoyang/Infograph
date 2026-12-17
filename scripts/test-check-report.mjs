@@ -204,7 +204,7 @@ try{
  assert.equal(unusedRes.status,'pass');
  assert.ok(unusedRes.viewports[0].warnings.some(w=>w.kind==='unused-ig-interact'),'expected unused-ig-interact warning');
 
- // 11. Warn when a tall long-form report collapses into prose + tables with only 1 small SVG
+ // 11. Warn when a tall long-form report collapses into prose + tables with only 1 small SVG or 2 tiny decorative icons
  const longText='<p>'+'区域渠道与经营基线分析指出，各市场消费需求与履约条件存在显著结构性差异，应按证据分层推进渠道分级准入。'.repeat(4)+'</p>';
  const wordCollapseHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#fff;color:#111;font:15px/1.7 system-ui;padding:32px}section{min-height:460px}</style></head><body><main><h1>区域策略文本报告</h1><svg width="240" height="140" viewBox="0 0 240 140"><rect x="10" y="20" width="80" height="100" fill="#2c5e4f"/></svg>${('<section>'+longText+longText+'</section>').repeat(5)}</main></body></html>`;
  const wordFile=join(temp,'word-collapse.html');
@@ -212,6 +212,20 @@ try{
  const wordRes=run([wordFile,'--out',join(temp,'word-collapse-out'),...vpArgs],true);
  assert.equal(wordRes.status,'pass');
  assert.ok(wordRes.viewports[0].warnings.some(w=>w.kind==='word-report-collapse'),'expected word-report-collapse warning');
+
+ const tinyIconsHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#fff;color:#111;font:15px/1.7 system-ui;padding:32px}section{min-height:460px}</style></head><body><main><h1>伪装小图标文本报告</h1><svg width="130" height="90" viewBox="0 0 130 90"><circle cx="65" cy="45" r="30" fill="#2c5e4f"/></svg><svg width="130" height="90" viewBox="0 0 130 90"><rect x="20" y="20" width="90" height="50" fill="#a33c32"/></svg>${('<section>'+longText+longText+'</section>').repeat(5)}</main></body></html>`;
+ const tinyIconsFile=join(temp,'word-collapse-tiny-icons.html');
+ writeFileSync(tinyIconsFile,tinyIconsHtml);
+ const tinyIconsRes=run([tinyIconsFile,'--out',join(temp,'word-collapse-tiny-out'),...vpArgs],true);
+ assert.equal(tinyIconsRes.status,'pass');
+ assert.ok(tinyIconsRes.viewports[0].warnings.some(w=>w.kind==='word-report-collapse'),'2 tiny icons must not bypass word-report-collapse');
+
+ const substantiveVisualHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#fff;color:#111;font:15px/1.7 system-ui;padding:32px}section{min-height:460px}</style></head><body><main><h1>含主体可视化的长报告</h1><svg width="640" height="300" viewBox="0 0 640 300"><rect x="20" y="30" width="200" height="220" fill="#2c5e4f"/></svg>${('<section>'+longText+longText+'</section>').repeat(5)}</main></body></html>`;
+ const substantiveFile=join(temp,'substantive-visual.html');
+ writeFileSync(substantiveFile,substantiveVisualHtml);
+ const substantiveRes=run([substantiveFile,'--out',join(temp,'substantive-out'),...vpArgs],true);
+ assert.equal(substantiveRes.status,'pass');
+ assert.ok(!substantiveRes.viewports[0].warnings.some(w=>w.kind==='word-report-collapse'),'substantive primary visual should not trigger word-report-collapse');
 
  console.log('PASS: check-report browser QA (layout defects, contrast, flowcharts, M4, static-first, layout similarity, unused interact, word collapse, and local opt-in)');
 }finally{

@@ -120,3 +120,10 @@ Never stop at ugly native `<select>` boxes + browser-default blue `<input type="
 
 - **Executive Brief**: Verdict first (`verdict-first`); every essential conclusion and number must be readable **before clicking anything**. Interactions enhance verification (`link` / `focus`), never hide the answer.
 - **Analytical Workbench**: Share one authoritative state & metric model across filters, scenario presets, linked charts, and table drill-down; always provide a one-click `Reset / Restore` control and keyboard accessibility (`Escape` to clear focus, `prefers-reduced-motion` respected).
+
+## 6. Cross-Modal State Bus (`window.IgStateBus` — M1–M5 Unified Linkage)
+
+When a report combines multiple modalities (M1 charts, M2 `ProcessIR` flowcharts, M3 cutaway parts, M4 dynamic scenes, M5 evidence tables), reuse the built-in `window.IgStateBus` bundled by `interaction-craft.mjs` instead of writing bespoke cross-panel glue:
+- **Shared Entity Key**: Use matching IDs across `[data-ig-entity="<id>"]` (M1/M5), `.fc-node[data-node-id="<id>"]` (M2), and `[data-ig-part="<id>"]` (M3). Clicking or hovering any mark highlights peers across all modalities simultaneously.
+- **M4 Scene & Scenario Bridge**: Add `data-ig-beat="<n>"` to any node/card or `data-ig-scenario="<id>"` to preset buttons to automatically drive `window.__SCENE_API__.setBeat(n)` and `setScenario(id)`.
+- **Programmatic API & Drawer**: Subscribe via `window.IgStateBus.subscribe(state => ...)` or emit via `window.IgStateBus.emit({ entityId, timeIndex, scenarioId })`; add `[data-ig-inspector]` (`[data-ig-inspector-title]`, `[data-ig-inspector-meta]`, `[data-ig-clear-inspect]`) for zero-JS inspector updates with automatic `Escape` reset.

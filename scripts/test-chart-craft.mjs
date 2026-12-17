@@ -136,12 +136,12 @@ const br = renderChart('bullet-range', {
 });
 assert.ok(br.includes('data-ig-chart="bullet-range"') && br.includes('103%'));
 
-// 11. interaction-craft primitives (6 patterns + world-styled controls + runtime script)
-assert.equal(Object.keys(INTERACTION_PATTERNS).length, 6);
+// 11. interaction-craft primitives (7 patterns incl. cross-modal-bus + world-styled controls + runtime script)
+assert.equal(Object.keys(INTERACTION_PATTERNS).length, 7);
 const icss = renderInteractionCSS({ wrapStyleTag: true });
 const ijs = renderInteractionRuntimeScript({ wrapScriptTag: true });
-assert.ok(icss.includes('.ig-range') && icss.includes('[data-ig-dim="true"]') && icss.includes('.ig-inspector'));
-assert.ok(ijs.includes('window.IgInteract') && ijs.includes('data-ig-sync-group') && ijs.includes('Escape'));
+assert.ok(icss.includes('.ig-range') && icss.includes('[data-ig-dim="true"]') && icss.includes('.ig-inspector') && icss.includes('.ig-slot-responsive') && icss.includes('.ig-data-drawer'));
+assert.ok(ijs.includes('window.IgInteract') && ijs.includes('window.IgStateBus') && ijs.includes('data-ig-sync-group') && ijs.includes('Escape'));
 
 // 12. All 10 unified Iconic Visual Worlds render cleanly through showcase & interactive workbench
 const pack = await loadReportThemePack();

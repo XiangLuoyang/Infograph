@@ -106,16 +106,17 @@ export function renderDirectBar(spec) {
   } = spec ?? {};
   if (!Array.isArray(items) || items.length === 0) throw new Error('direct-bar requires non-empty items');
 
-  const padL = 16, padR = 16;
+  const padL = width <= 420 ? 10 : 16, padR = width <= 420 ? 10 : 16;
   const header = renderTitleBlock(title, subtitle, padL, 24);
   const topY = header.y + (benchmark ? 24 : 8);
   const rowH = 34;
   const barH = 16;
-  const rankW = 28;
-  const labelW = Math.min(185, Math.max(105, Math.max(...items.map(i => String(i.label).length)) * 13));
-  const valueSpace = 118;
+  const rankW = width <= 420 ? 22 : 28;
+  const maxLabelW = width <= 420 ? Math.min(110, Math.round(width * 0.30)) : 185;
+  const labelW = Math.min(maxLabelW, Math.max(width <= 420 ? 68 : 105, Math.max(...items.map(i => String(i.label).length)) * (width <= 420 ? 11.5 : 13)));
+  const valueSpace = width <= 420 ? 74 : 118;
   const barX = padL + rankW + labelW;
-  const barW = Math.max(180, width - barX - valueSpace - padR);
+  const barW = Math.max(width <= 420 ? 90 : 180, width - barX - valueSpace - padR);
   const H = topY + items.length * rowH + 18;
 
   const maxVal = niceMax(Math.max(
@@ -145,18 +146,24 @@ export function renderDirectBar(spec) {
           : DEFAULT_TOKENS.series[0];
     const disp = item.display ?? defaultNumberFormat(val, unit);
     const rankStr = String(idx + 1).padStart(2, '0');
+    const entityKey = item.entity ?? item.id ?? null;
+    const entityAttrs = entityKey
+      ? ` class="ig-entity-item" data-ig-entity="${esc(entityKey)}" data-ig-label="${esc(item.label)}" data-ig-value="${esc(disp)}"${item.note ? ` data-ig-detail="${esc(item.note)}"` : ''}`
+      : '';
 
+    s += `<g${entityAttrs}>`;
     // Subtle track
     s += `<rect x="${barX}" y="${fmt(by)}" width="${fmt(barW)}" height="${barH}" rx="2" fill="${DEFAULT_TOKENS.subtle}" opacity="0.55"/>`;
     // Rank + Label
     s += `<text x="${padL}" y="${fmt(cy + 4)}" fill="${DEFAULT_TOKENS.muted}" font-size="11" font-family="${DEFAULT_TOKENS.fontMono}">${rankStr}</text>`;
-    s += `<text x="${barX - 10}" y="${fmt(cy + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.ink}" font-size="12.5" font-weight="${item.highlight ? '700' : '500'}">${esc(item.label)}</text>`;
+    s += `<text x="${barX - 10}" y="${fmt(cy + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.ink}" font-size="${width <= 420 ? '11.5' : '12.5'}" font-weight="${item.highlight ? '700' : '500'}">${esc(item.label)}</text>`;
     // Bar
     s += `<rect x="${barX}" y="${fmt(by)}" width="${fmt(w)}" height="${barH}" rx="2" fill="${fill}"/>`;
     // Attached direct label (barEnd + 8px)
     const lx = barX + w + 8;
     const labelFill = item.role === 'risk' || item.role === 'negative' ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.ink;
-    s += `<text x="${fmt(lx)}" y="${fmt(cy + 4)}" fill="${labelFill}" font-size="12.5" font-weight="700" style="font-variant-numeric:tabular-nums;paint-order:stroke;stroke:${DEFAULT_TOKENS.surface};stroke-width:4px;stroke-linejoin:round">${esc(disp)}${item.note ? `<tspan fill="${DEFAULT_TOKENS.muted}" font-weight="400" font-size="11"> · ${esc(item.note)}</tspan>` : ''}</text>`;
+    s += `<text x="${fmt(lx)}" y="${fmt(cy + 4)}" fill="${labelFill}" font-size="${width <= 420 ? '11.5' : '12.5'}" font-weight="700" style="font-variant-numeric:tabular-nums;paint-order:stroke;stroke:${DEFAULT_TOKENS.surface};stroke-width:4px;stroke-linejoin:round">${esc(disp)}${item.note ? `<tspan fill="${DEFAULT_TOKENS.muted}" font-weight="400" font-size="11"> · ${esc(item.note)}</tspan>` : ''}</text>`;
+    s += '</g>';
   });
 
   // Optional benchmark reference line drawn cleanly above bars with top callout

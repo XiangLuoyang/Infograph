@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { parseSlots, inspectShellSlots, assembleReport } from './assemble-report.mjs';
+import { parseSlots, inspectShellSlots, assembleReport, evaluateDataAssertions } from './assemble-report.mjs';
 import { renderChart } from '../skills/infograph-master/visual-intelligence/chart-craft.mjs';
 import { recommendForIntent } from './recommend-charts.mjs';
 
@@ -161,6 +161,96 @@ try {
   const dollarShell = '<!doctype html><html><head><!-- @theme --></head><body><!-- @slot id="dollar" --></body></html>';
   const dollarRes = await assembleReport({ shellHtml: dollarShell, slotsDir: dollarSlotDir, themeId: 'ft-editorial', layout: 'custom', includeInteract: false });
   assert.ok(dollarRes.html.includes(dollarToken), 'Slot replacement must preserve $$, $&, and $\' literally');
+
+  // 6. V2.1 Single-Source Data Binding, Conservation Assertions, Data Drawer, and Dual-Width Responsive Slots
+  const ssoDir = join(work, 'sso-slots');
+  await mkdir(ssoDir, { recursive: true });
+  const singleSourceData = {
+    meta: { period: '2026 Q3', unit: '亿元', source: 'R0 财务实测' },
+    metrics: {
+      total: 124.5,
+      east: 52.0,
+      west: 40.5,
+      south: 32.0,
+      grossMargin: 0.42
+    },
+    chartItems: [
+      { entity: 'east', label: '华东大区', value: 52.0, highlight: true },
+      { entity: 'west', label: '华西大区', value: 40.5 },
+      { entity: 'south', label: '华南大区', value: 32.0 }
+    ],
+    assertions: [
+      { name: 'regional-sum', op: 'sumEq', paths: ['metrics.east', 'metrics.west', 'metrics.south'], target: 'metrics.total', tolerance: 0.01 },
+      { name: 'chart-items-sum', op: 'sumEq', arrayPath: 'chartItems', field: 'value', target: 'metrics.total', tolerance: 0.01 },
+      { name: 'margin-range', op: 'between', path: 'metrics.grossMargin', min: 0, max: 1 }
+    ],
+    tables: [
+      {
+        id: 'regional-ledger',
+        title: '区域营收台账 (R0)',
+        columns: ['区域', '营收 (亿元)'],
+        rows: [
+          { entity: 'east', cells: ['华东大区', '52.0'] },
+          { entity: 'west', cells: ['华西大区', '40.5'] },
+          { entity: 'south', cells: ['华南大区', '32.0'] }
+        ]
+      }
+    ]
+  };
+  await writeFile(join(ssoDir, 'regions.json'), JSON.stringify({
+    type: 'direct-bar',
+    title: '{{meta.period}} 区域营收分布',
+    unit: '{{meta.unit}}',
+    items: { $ref: 'chartItems' }
+  }), 'utf8');
+  const ssoShell = `<!doctype html><html><head><!-- @theme --></head><body><main>
+    <h1>{{meta.period}} 总营收 {{metrics.total}}{{meta.unit}}</h1>
+    <!-- @slot id="regions" width="760" -->
+    <!-- @data-drawer -->
+  </main><!-- @interact --></body></html>`;
+  const ssoRes = await assembleReport({
+    shellHtml: ssoShell,
+    slotsDir: ssoDir,
+    themeId: 'ft-editorial',
+    layout: 'custom',
+    data: singleSourceData,
+    includeDataDrawer: true,
+    responsiveSlots: true
+  });
+  assert.equal(ssoRes.assertions.passed, 3);
+  assert.equal(ssoRes.hasDataDrawer, true);
+  assert.ok(ssoRes.html.includes('2026 Q3 总营收 124.5亿元'), 'Shell tokens must resolve from single-source data');
+  assert.ok(ssoRes.html.includes('class="ig-slot-responsive"') && ssoRes.html.includes('id="slot-regions"') && ssoRes.html.includes('id="slot-regions-mobile"'), 'Responsive slot must emit desktop + mobile SVGs with distinct IDs');
+  assert.ok(ssoRes.html.includes('viewBox="0 0 760 ') && ssoRes.html.includes('viewBox="0 0 360 '), 'Responsive slot must render at 760px desktop and 360px mobile widths');
+  assert.ok(ssoRes.html.includes('class="ig-data-drawer"') && ssoRes.html.includes('data-ig-csv-table="regional-ledger"'), 'Data drawer and offline CSV button must render');
+
+  // Verify conservation failure blocks assembly
+  const driftedData = structuredClone(singleSourceData);
+  driftedData.metrics.total = 999;
+  const driftedAudit = evaluateDataAssertions(driftedData);
+  assert.equal(driftedAudit.failed.length, 2);
+  await assert.rejects(
+    () => assembleReport({ shellHtml: ssoShell, slotsDir: ssoDir, themeId: 'ft-editorial', data: driftedData }),
+    /Data conservation assertion\(s\) failed/
+  );
+
+  // Verify unresolved template token blocks assembly
+  await assert.rejects(
+    () => assembleReport({ shellHtml: ssoShell.replace('{{metrics.total}}', '{{metrics.missingKey}}'), slotsDir: ssoDir, themeId: 'ft-editorial', data: singleSourceData }),
+    /Unresolved data token/
+  );
+
+  // Verify responsive slot CSS fallback still injects when includeInteract=false
+  const noIntResp = await assembleReport({
+    shellHtml: ssoShell,
+    slotsDir: ssoDir,
+    themeId: 'ft-editorial',
+    layout: 'custom',
+    data: singleSourceData,
+    responsiveSlots: true,
+    includeInteract: false
+  });
+  assert.ok(noIntResp.html.includes('data-ig-responsive-slots="true"'), 'Responsive slot CSS must still emit when --no-interact is set');
 
   // Persist demo artifact in qa-output for Playwright QA verification
   const demoOut = resolve('qa-output/modular-assembled-demo.html');

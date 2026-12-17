@@ -60,9 +60,9 @@ Use this route for everyday business dashboards, executive reports, analytical b
      1. Run `recommend-charts --brief "<outline>" --with-schema` (note each chart's `naturalRole` & `suggestedWidth`).
      2. Author `shell.html` using CSS that reflects the relationships in the report. Use `<!-- @slot id="<id>" width="<px>" -->` where each visual belongs. Check that the most important evidence has enough space and that adjacent visuals invite the intended comparison.
      3. Author each slot independently as `slots/<id>.json` (auto-rendered at exact slot width via `chart-craft.mjs`), `slots/<id>.svg`, or `slots/<id>.html` (for A2/A3/A4 modules).
-     4. Assemble the shell with the selected theme and layout.
+     4. Assemble the shell with the selected theme, layout, optional single-source `--data` (for `{{metric}}` interpolation, build-time conservation assertions, and `--data-drawer` offline CSV export), and `--responsive-slots` (auto-renders both desktop and `360px` mobile SVGs for `.json` chart slots):
         ```sh
-        node scripts/assemble-report.mjs --shell shell.html --slots slots/ --theme <world-id> --layout <id> --out report.html
+        node scripts/assemble-report.mjs --shell shell.html --slots slots/ --theme <world-id> --layout <id> [--data data.json --data-drawer] [--responsive-slots] --out report.html
         ```
 4. **Automated Browser Check & Visual Self-Repair**:
    Run the standalone Playwright QA script from the repository root:

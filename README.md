@@ -15,6 +15,8 @@
 - **Route A3 (Visual Metaphors)**: VMI P1–P3 mechanism brain + Track B1/B2 orthographic clean-plate + `<canvas>` compositing + `check-metaphor.mjs`.
 - **Route A4 (Dynamic Spatial Scenes & Simulations)**: Deterministic tier router (`route-scene.mjs`), "Spirit vs. Form" grammar (5 invariant laws, 4 visual gates, zero forced layout shell), pure JS `model.js` + Dual Clocks, and blocking `check-scene.mjs` + `check-report.mjs` gates.
 - **Global CLI & Multi-Harness Sync**: `npm run install:local` links all three discoverable skills ([infograph-master](skills/infograph-master/SKILL.md), [narrative-design](skills/narrative-design/SKILL.md), [visual-metaphor-intelligence](skills/visual-metaphor-intelligence/SKILL.md)) and installs `~/.local/bin/infograph-cli`.
+- **11-Case Adversarial Boundary Eval Suite**: [evals/boundary-suite/](evals/boundary-suite/README.md) (`node scripts/run-boundary-eval.mjs`) operationalizes all 11 canonical stress cases from `boundary-acceptance.md` for repeatable multi-model regression scoring.
+- **V1 Archive Separation**: Legacy `engine/`, `benchmark/`, and V1 enterprise contract references live under [archive/](archive/README.md) so `skills/infograph-master/` stays lean and noise-free.
 - **Release Notes & Evidence**: [V2.0.0 Release Notes](docs/consolidation/V2.0-RELEASE-NOTES.md) · [Legacy V1.3 notes](docs/consolidation/V1.3-RELEASE-NOTES.md) · [Registry](skills/manifest.json).
 
 ## Browse / 快速入口

@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const cli=fileURLToPath(new URL('./infograph.mjs',import.meta.url));
 const load=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
-const rules=load('../skills/infograph-master/references/execution-gates.json');
+const rules=load('../archive/references/execution-gates.json');
 const dir=mkdtempSync(join(tmpdir(),'infograph-production-'));
 const call=(args,ok=true)=>{const r=spawnSync(process.execPath,[cli,...args],{encoding:'utf8'});assert.equal(r.status,ok?0:1,r.stderr||r.stdout);return r.stdout?JSON.parse(r.stdout):null};
 const save=(name,v)=>{const p=join(dir,name);writeFileSync(p,JSON.stringify(v));return p};
@@ -34,7 +34,7 @@ try{
  const ir={version:1,sourceRef,coverage:{completeness:'bounded-snapshot'},nodes:[{id:'obs:x',ref:sourceRef+'#x',kind:'text',key:'x',label:'Allocation',value:{},truncated:false}]};
  call(['run',prep,'reconstruction-prepare',save('ir.json',{ir})]);assert.equal(call(['status',prep]).next,'reconstruction-plan');
  const prepared=JSON.parse(readFileSync(join(prep,'reconstruction-prepare','output.json'),'utf8'));
- const packet=load('../skills/infograph-master/engine/reconstruction.example.json');packet.sourceRef=sourceRef;
+ const packet=load('../archive/engine/reconstruction.example.json');packet.sourceRef=sourceRef;
  packet.relationships=[{id:'r',type:'flow_constraint',status:'hypothesis',statement:'possible allocation constraints',ref:'fixture:comparison',limit:'verify availability and periods',assetIds:['a0','a1'],intentId:'i1',findingIds:['f3']}];
  const options=['refine','restructure','reinvent'].map((mode,i)=>({id:mode,mode,architecture:['existing layout','aligned comparison','mechanism progression'][i],representation:['existing charts','evidence bars','qualitative model plus data'][i],interaction:['same','linked detail','state toggle'][i],readerPath:['lookup','compare','mechanism then data'][i],benefit:'same task',tradeoff:'different cost',evidencePlan:'same inputs',preservationPlan:'retain assets',readerTest:'retell',opportunityIds:i?['r']:[],routes:['references/dynamic-visual-metaphor.md']}));
  const authored={inputFingerprint:prepared.inputFingerprint,brief:{audience:'synthetic executive',readerTask:'compare allocation',decision:'consider governance',constraints:'preserve data',unknowns:'cause unverified'},packet,intentLinks:[{intentId:'i1',observationId:'obs:x',relation:'supports',note:'synthetic evidence only'}],assetEvidence:packet.assets.map(x=>({assetId:x.id,observationIds:['obs:x'],runtimeRefs:[]})),exploration:{options,selected:'reinvent',reason:'conditional mechanism'}};

@@ -35,9 +35,9 @@
       "path": "skills/visual-metaphor-intelligence/SKILL.md",
       "mode": "manual-or-full-repository",
       "dependencies": [
+        "skills/infograph-master/references/metaphor-craft.md",
         "skills/infograph-master/visual-metaphor-intelligence/GUIDE.md",
-        "skills/infograph-master/visual-metaphor-intelligence/engine/handoff.mjs",
-        "skills/infograph-master/engine/reference-scene.mjs"
+        "skills/infograph-master/visual-metaphor-intelligence/engine/handoff.mjs"
       ]
     }
   ]

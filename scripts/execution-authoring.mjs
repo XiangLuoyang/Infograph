@@ -1,14 +1,14 @@
 // Blank authoring scaffolds, never benchmark answers or invented pass records.
 import {bindScenes,sceneInputs} from './execution-vmi.mjs';
 const refs={
- 'reconstruction-prepare':['references/reconstruction-entry.md','references/runtime-intent-recovery.md'],
- 'reconstruction-plan':['references/reconstruction-entry.md','references/system-level-refactoring.md'],
- 'production-plan':['references/visual-opportunity-discovery.md','references/quality-depth.md','references/execution-gates.md'],
- 'vmi-explore':['visual-metaphor-intelligence/GUIDE.md','visual-metaphor-intelligence/references/open-discovery.md'],
- 'vmi-packet':['visual-metaphor-intelligence/references/creative-critique.md','visual-metaphor-intelligence/references/scene-compilation.md'],
- 'specialist-plan':['references/quality-depth.md']
+ 'reconstruction-prepare':['skills/infograph-master/references/reconstruction-entry.md','archive/references/runtime-intent-recovery.md'],
+ 'reconstruction-plan':['skills/infograph-master/references/reconstruction-entry.md','archive/references/system-level-refactoring.md'],
+ 'production-plan':['archive/references/visual-opportunity-discovery.md','archive/references/quality-depth.md','archive/references/execution-gates.md'],
+ 'vmi-explore':['skills/infograph-master/visual-metaphor-intelligence/GUIDE.md','skills/infograph-master/visual-metaphor-intelligence/references/open-discovery.md'],
+ 'vmi-packet':['skills/infograph-master/visual-metaphor-intelligence/references/creative-critique.md','skills/infograph-master/visual-metaphor-intelligence/references/scene-compilation.md'],
+ 'specialist-plan':['archive/references/quality-depth.md']
 };
-const specialistRefs={QD01:'references/narrative-director.md',QD02:'references/interaction-choreography.md',QD03:'references/concept-art-pipeline.md',QD04:'references/motion-completeness.md',QD05:'references/global-spatial-composition.md'};
+const specialistRefs={QD01:'archive/references/narrative-director.md',QD02:'archive/references/interaction-choreography.md',QD03:'archive/references/concept-art-pipeline.md',QD04:'archive/references/motion-completeness.md',QD05:'archive/references/global-spatial-composition.md'};
 const rec=(revision,key)=>({key,revision,status:'not-run',ref:''});
 const area=(revision,id)=>({id,applicable:null,reason:'',design:{revision,status:'not-run',ref:''}});
 const blankPerspective=()=>({id:'',rationale:'',evidenceRef:'',evidenceKind:null,nodes:[],edges:[]});
@@ -43,14 +43,14 @@ export function authoringTask(stage,run,prior,rules,previous=null){
  case 'specialist-plan':
   required(p,'production-plan');assignment='Author only applicable specialist specs using the verified inventory and previous outputs. Static route needs evidence and justification.';
   template={revision};
-  if(p.specialists.integrated){template.workspace=null;references.push('references/workspace-integration.md')}
+  if(p.specialists.integrated){template.workspace=null;references.push('archive/references/workspace-integration.md')}
   else template.routes=Object.fromEntries(p.specialists.areas.map(id=>[id,{mode:'compile',spec:null}]));
   references.push(...p.specialists.areas.map(id=>specialistRefs[id]));
   if(p.selectedMechanisms.length){template.vmiOutputSha256=required(prior['vmi-packet'],'vmi-packet').receipt.outputSha256;locked.push('vmiOutputSha256')}
   locked.push('revision');break;
  default:throw Error('no authoring scaffold for '+stage);
  }
- return {stage,assignment,references:[...new Set(references)].map(x=>'skills/infograph-master/'+x),locked,template,previousInput:previous,verifiedUpstream:Object.fromEntries(Object.entries(prior).map(([k,v])=>[k,{outputSha256:v.receipt.outputSha256,outputFile:k+'/output.json'}])),scope:'Blank scaffold; null/empty/not-run are intentionally incomplete. Author actual evidence before execution.'};
+ return {stage,assignment,references:[...new Set(references)],locked,template,previousInput:previous,verifiedUpstream:Object.fromEntries(Object.entries(prior).map(([k,v])=>[k,{outputSha256:v.receipt.outputSha256,outputFile:k+'/output.json'}])),scope:'Blank scaffold; null/empty/not-run are intentionally incomplete. Author actual evidence before execution.'};
 }
 export function hydrateInput(stage,input,run,prior){
  if(run.workflow!=='production')return input;

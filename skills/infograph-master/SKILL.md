@@ -61,7 +61,7 @@ Index: `references/visual-design.md`.
 ## Escalation & Archived Legacy Layer
 
 - **Revising an existing HTML/dashboard**: load `references/reconstruction-entry.md` FIRST to recover intent and avoid cosmetic drift.
-- **Legacy Enterprise Contracts (`Route B` / `engine/*` / `QD01–QD05` / `references/context-guide.md`)**: **do NOT load for standard Route A1–A4 work.** Escalate to `references/enterprise-routes.md` (`references/modes.md`) only when the user explicitly requests formal SHA-256 execution receipts or multi-page `QD01–QD05` contract audits.
+- **Legacy Enterprise Contracts (`Route B` / `repo:archive/engine/*` / `QD01–QD05` / `repo:archive/references/context-guide.md`)**: **do NOT load for standard Route A1–A4 work.** Escalate to `references/enterprise-routes.md` (`repo:archive/references/modes.md`) only when the user explicitly requests formal SHA-256 execution receipts or multi-page `QD01–QD05` contract audits.
 
 ## Invariant Guardrails
 

@@ -14,9 +14,9 @@ for(const s of manifest.studios){
  assert.equal(s.file,s.name+'-studio.html');
  const bytes=await readFile(resolve(out,s.file));assert.equal(bytes.length,s.bytes);assert.equal(hash(bytes),s.sha256);
  const html=bytes.toString('utf8');assert.ok(!/<script\b[^>]*\bsrc\s*=/i.test(html));assert.ok(!/<script\b[^>]*type=["']module["']/i.test(html));
- const source='skills/infograph-master/'+(s.name==='master'?'engine/':'visual-intelligence/')+s.file;
+ const source=(s.name==='master'?'archive/engine/':'skills/infograph-master/visual-intelligence/')+s.file;
  assert.ok(Object.hasOwn(s.inputs,source));assert.ok(Object.keys(s.inputs).length>1);
- if(s.name==='master')assert.ok(Object.hasOwn(s.inputs,'skills/infograph-master/engine/master-engine.example.json'));
+ if(s.name==='master')assert.ok(Object.hasOwn(s.inputs,'archive/engine/master-engine.example.json'));
  for(const [p,h] of Object.entries(s.inputs)){const full=resolve(root,p),rel=relative(root,full);assert.ok(!isAbsolute(p)&&!rel.startsWith('..')&&!isAbsolute(rel));assert.equal(hash(await readFile(full)),h,p);}
 }
 console.log(JSON.stringify({status:'pass',studios:names.length,manifest:'verified'}));

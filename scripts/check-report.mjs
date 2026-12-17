@@ -5,7 +5,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,dirname,join,basename,sep} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {auditContrast} from '../skills/infograph-master/engine/studio-contrast.mjs';
+import {auditContrast} from './lib/contrast.mjs';
 import {archiveLayoutFingerprint,collectLayoutFingerprint,compareLayoutHistory,configuredLayoutHistory,loadLayoutHistory} from './report-layout-fingerprint.mjs';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');

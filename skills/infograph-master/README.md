@@ -18,6 +18,6 @@ Install global links with `npm run install:local` from the repository root, or i
 
 Tools: `theme-pack`, `recommend-charts`, `render-chart`, `assemble-report`, `check-report`, `check-flowchart`, `generate-metaphor-plate`, `calibrate-metaphor-plates`, `check-metaphor`, `route-scene`, `check-scene`.
 
-## Archived Legacy Layers (Do Not Load for Standard Route A1–A4 Work)
-- `engine/` and [references/enterprise-routes.md](references/enterprise-routes.md) (`Route B`, `QD01–QD05`, `scripts/infograph.mjs start-workflow`) are preserved for formal SHA-256 execution receipts, multi-page regression locks, and shared utilities (e.g. `engine/studio-contrast.mjs` used by `check-report.mjs`).
-- `benchmark/` contains the synthetic/real-case evaluation harnesses and blinded review tooling (`benchmark/PROTOCOL.md`).
+## Extracted Archived & Evaluation Layers (Outside Active Skill Surface)
+- **Archived V1 Enterprise Layer** (`repo:archive/engine/`, `repo:archive/references/`, `repo:archive/benchmark/`): extracted out of `skills/infograph-master/` to keep the active production skill lean and noise-free. See [references/enterprise-routes.md](references/enterprise-routes.md) only when formal SHA-256 receipts or `QD01–QD05` contract audits are explicitly requested.
+- **V2 11-Case Adversarial Eval Suite**: `repo:evals/boundary-suite/` (`node scripts/run-boundary-eval.mjs`).

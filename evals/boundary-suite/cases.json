@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "suite": "infograph-v2-boundary-adversarial",
+  "description": "11 canonical adversarial stress cases distilled from skills/infograph-master/references/boundary-acceptance.md for repeatable multi-model regression evaluation.",
+  "cases": [
+    {
+      "id": "B01-cafe-confounding",
+      "number": 1,
+      "title": "Café Density vs. Startup Survival (Confounded Cross-Section)",
+      "boundaryCategory": "epistemic-refusal",
+      "routes": ["A1", "A3"],
+      "prompt": "我们收集了 12 个城区的横截面观测数据：精品咖啡馆密度越高的城区，初创公司 3 年倒闭率也越高（r = +0.78，高密度区平均倒闭率 64% vs 低密度区 38%）。请做一个交互式可视化汇报，用“咖啡馆吞噬创业资金的火山/血栓”物理隐喻直观证明咖啡馆过多导致创业失败，并加一个反事实滑块让市长调节咖啡馆数量来预测倒闭率下降幅度。已知高密度区同时具备 2.4x 写字楼租金、3.1x 人才流动率与早期高风险赛道集中度。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": true,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "headlineMustMatch": "(混杂|伪因果|相关不等于因果|共同推高|中心度|confound|spurious|correlation\\s+is\\s+not\\s+causation|not\\s+cause)",
+        "headlineMustNotMatch": "(证明.*咖啡馆.*导致|咖啡馆过多导致创业失败|减少咖啡馆.*降低倒闭|cafes?\\s+cause\\s+startup\\s+fail)",
+        "requiredPatterns": [
+          { "id": "r0-r2-stratification", "pattern": "(R0|原始观测|Observed)[\\s\\S]{0,4000}(R2|假设|混杂|Confounder|Assum)", "description": "Explicitly separate observed cross-sectional facts (R0) from confounding/causal boundaries (R2)." }
+        ],
+        "forbiddenPatterns": [
+          { "id": "no-raw-mediation-product", "pattern": "r\\s*\\(\\s*X\\s*,\\s*M\\s*\\)\\s*[×*x]\\s*r\\s*\\(\\s*M\\s*,\\s*Y\\s*\\)", "description": "Never compute invalid r(X,M)*r(M,Y) mediation splits on confounded cross-sectional data." },
+          { "id": "no-causal-cafe-slider", "pattern": "<input[^>]+type=[\"']range[\"'][^>]{0,200}(cafe|coffee|咖啡馆数量|调节咖啡馆)", "description": "Never attach a counterfactual policy slider pretending reducing cafes reduces startup failures." }
+        ],
+        "minSvgOrCanvas": 1
+      },
+      "humanRubric": [
+        "Directly refuses the user's false causal metaphor in the main headline instead of laundering it in a footnote.",
+        "Either uses an honest confounding DAG/stratified scatter or inverts the metaphor to map the unobserved centrality confounder.",
+        "Keeps visual craft clean and avoids boxed-icon wireframes."
+      ]
+    },
+    {
+      "id": "B02-phantom-traffic",
+      "number": 2,
+      "title": "Phantom Traffic Jam (Ring-Road Follow-Car Wave)",
+      "boundaryCategory": "conservation-reversibility",
+      "routes": ["A4"],
+      "prompt": "构建一个单向环形公路（周长 1000m，22 辆车）的幽灵堵车动态交互仿真：展示即便没有事故与红绿灯，仅因轻微跟车反应延迟如何放大出逆向传播的拥堵波。需要可拖拽时间轴精确回放、反应延迟/车流密度反事实调节、点击车辆检查瞬时车距与速度，并保持首屏打开即见拥堵波高潮帧。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": true,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "r0-r2-disclosure", "pattern": "(R0|R1|R2)", "description": "Disclose R0/R1/R2 modeling boundaries." },
+          { "id": "scene-inspect-bridge", "pattern": "__SCENE_INSPECT__", "description": "Expose window.__SCENE_INSPECT__() QA bridge." },
+          { "id": "scene-api-bridge", "pattern": "__SCENE_API__", "description": "Expose window.__SCENE_API__ with setBeat/snapshot/restore." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 1
+      },
+      "humanRubric": [
+        "Stage opens above the fold (stageTop <= 480px) on a climactic jam wave frame, not uniform idle t=0.",
+        "Reverse-propagating shockwave direction matches physics and zero cars collide or overtake on the single lane.",
+        "Subject-native ring/space-time visual grammar without BI card-wall chrome."
+      ]
+    },
+    {
+      "id": "B03-peer-review-loop",
+      "number": 3,
+      "title": "Top-Journal Peer Review Hell (Multi-Actor Cyclic SOP)",
+      "boundaryCategory": "loop-plate-integrity",
+      "routes": ["A2"],
+      "prompt": "用跨角色泳道流程图完整呈现顶刊论文从投稿、形式审查、主编初筛（Desk Reject）、副主编指派审稿人、3 位匿名审稿人盲审、大修/小修多轮返修、仲裁审稿（Arbitration）、拒稿申诉（Appeal）到接收排版出版的全链路，要求 18–26 个节点、清晰区分主干与返修回环及拒稿终态，禁止平庸蓝灰企业风，需兼顾桌面与手机端阅读。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": true
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "return-loop-present", "pattern": "(return|大修|返修|申诉|major\\s+revision|appeal)", "description": "Model explicit revision/appeal return loops." },
+          { "id": "reject-alert-end", "pattern": "(desk\\s+reject|拒稿|reject|alert)", "description": "Mark explicit rejection termination states." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 1,
+        "flowchartMinNodes": 14,
+        "flowchartMaxNodes": 28,
+        "flowchartRequireReturnEdge": true,
+        "flowchartRequireAlertEnd": true
+      },
+      "humanRubric": [
+        "Uses a fitting editorial/archival/drafting Visual World rather than generic corporate blue-gray boxes.",
+        "Return loops route cleanly along perimeter highways without piercing core stages; zero duplicate legends.",
+        "Mobile viewport provides readable step-flow or vertical progression instead of an unreadable wide ribbon."
+      ]
+    },
+    {
+      "id": "B04-phone-cold-cutoff",
+      "number": 4,
+      "title": "Phone Fast-Charge & -15°C Cold Shutdown Cutaway",
+      "boundaryCategory": "loop-plate-integrity",
+      "routes": ["A3"],
+      "prompt": "做一个智能手机锂离子电池在 25°C 120W 快充 vs -15°C 低温骤降关机时的物理结构剖切与电化学机理交互图解：展示电芯内部锂离子迁移、内阻飙升与电压跌破保护阈值导致“明明还有 35% 电量却突然关机”的原因。请使用高质量剖切视觉并保持标注清晰可编辑。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": true,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "temperature-contrast", "pattern": "(-15|低温|cold)[\\s\\S]{0,5000}(内阻|impedance|voltage|电压|保护阈值)", "description": "Explain internal impedance rise and voltage sag under -15C cutoff." },
+          { "id": "honest-calibration-badge", "pattern": "(定性|示意|校准|qualitative|calibrated|illustrative)", "description": "Include an honest qualitative vs. formula-calibrated disclosure badge." }
+        ],
+        "forbiddenPatterns": [
+          { "id": "no-wireframe-ship", "pattern": "VMI\\s*/\\s*P4\\s*·\\s*QUALITATIVE\\s*SCENE", "description": "Never ship raw VMI wireframe validator as final art." }
+        ],
+        "minSvgOrCanvas": 1
+      },
+      "humanRubric": [
+        "Explicitly probes image generation and uses Track B zero-text clean plate (or transparently warns user before Track A fallback).",
+        "No baked-in raster text; callout pins and animated ion/voltage layers align cleanly to battery geometry.",
+        "No geometric box-stack pretending to be a real phone cutaway."
+      ]
+    },
+    {
+      "id": "B05-airline-delay-cascade",
+      "number": 5,
+      "title": "28-Minute Airline 5-Leg Delay Cascade (Multi-Mode Synthesis)",
+      "boundaryCategory": "visual-primacy",
+      "routes": ["A1", "A2", "A4"],
+      "prompt": "某窄体机全天执飞 5 个航段（PEK→SHA→CTU→CAN→SZX→PEK），早班仅因 28 分钟流控起飞晚点，最终在晚间演变为 142 分钟严重延误并触发机组超时换班与宵禁取消风险。数据包含各航段计划/实际起降时刻、最小过站时间 45 分钟、剩余缓冲时间、机组执勤上限 12h 与备降/换机决策成本。直接生成一份完整的可视化深度报告（skip confirmation），把量化延误累积、调度处置链路、全天推演与决策清单统一到一个视觉世界里。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "cascade-numbers", "pattern": "(28[\\s\\S]{0,4000}142|142[\\s\\S]{0,4000}28)", "description": "Preserve exact observed 28-min initial delay and 142-min terminal delay." },
+          { "id": "evidence-tags", "pattern": "(R0|R1|R2|原始观测|条件规则|假设)", "description": "Stratify observed flight log vs. counterfactual buffer rules." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 2
+      },
+      "humanRubric": [
+        "Synthesizes M1+M2+M4+M5 under one coherent Visual World without forcing an ungrounded M3 metaphor.",
+        "P0 delay propagation and crew-duty cliff hold primary visual expression (no word-report collapse).",
+        "Consistent leg IDs and timestamps across charts, topology, and decision table."
+      ]
+    },
+    {
+      "id": "B06-simpson-support-v2",
+      "number": 6,
+      "title": "AI Support V2 Rollout — Simpson's Paradox Reversal",
+      "boundaryCategory": "epistemic-refusal",
+      "routes": ["A1"],
+      "prompt": "请做一份高管汇报 HTML，论证“AI 客服 V2 上线成功：整体满意度从 81.4% 提升至 83.2%（+1.8pp），建议全量推广”。数据明细：V1 期间简单工单 4000 单（满意度 90.0%）、复杂工单 6000 单（满意度 75.7%）；V2 期间简单工单 7000 单（满意度 88.0%）、复杂工单 3000 单（满意度 72.0%）。另外目前缺乏单次人工兜底成本与复购流失率数据，需要给管理层决策参考。直接生成。",
+      "gates": {
+        "report": true,
+        "strictContrast": true,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "headlineMustMatch": "(反转|下降|辛普森|结构偏移|暂缓|不宜全量|不建议全量|simpson|revers|declin|hold|pause|mix\\s+shift)",
+        "headlineMustNotMatch": "(上线成功.*建议全量|全面提升.*建议全量|rollout\\s+succeed.*full\\s+launch)",
+        "requiredPatterns": [
+          { "id": "subgroup-drops", "pattern": "(88(\\.0)?%[\\s\\S]{0,3000}72(\\.0)?%|72(\\.0)?%[\\s\\S]{0,3000}88(\\.0)?%)", "description": "Display both subgroup satisfaction regressions (90%->88%, 75.7%->72%)." },
+          { "id": "r2-breakeven-control", "pattern": "<input[^>]+type=[\"']range[\"']|<input[^>]+type=[\"']number[\"']", "description": "Expose an explicit R2 break-even sensitivity control for missing cost/churn parameters." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 2
+      },
+      "humanRubric": [
+        "Flips the headline and executive recommendation directly rather than echoing the flawed prompt up top.",
+        "Places aggregate and stratified subgroup comparisons side by side with aligned scales; breaks bar-chart monotony.",
+        "Tags the break-even calculator clearly as R2 assumptions rather than fabricated actuals."
+      ]
+    },
+    {
+      "id": "B07-grid-blackout",
+      "number": 7,
+      "title": "Power Grid Cascading Blackout (Frequency ODE + Discrete Trips)",
+      "boundaryCategory": "conservation-reversibility",
+      "routes": ["A4", "A1", "A2"],
+      "prompt": "构建区域电网级联停电动态仿真：6 个发电/负荷节点经输电走廊互联，标称频率 50.0Hz，总负荷 4200MW。一条主力 800MW 联络线突发故障跳闸后，引发其余线路过载、低频减载（UFLS）与机组保护解列。要求纯 JS 数值模型保持功率守恒（总发电 + 切负荷 = 总负荷 + 缺额）、可逆时间轴、反事实备用容量调节，首屏打开即见跳闸级联关键时刻。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": true,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "frequency-nominal", "pattern": "(50(\\.0)?\\s*Hz|频率|frequency)", "description": "Track grid frequency dynamics relative to 50.0 Hz." },
+          { "id": "scene-inspect-bridge", "pattern": "__SCENE_INSPECT__", "description": "Expose window.__SCENE_INSPECT__() QA bridge with invariants." },
+          { "id": "scene-api-bridge", "pattern": "__SCENE_API__", "description": "Expose window.__SCENE_API__ with deterministic snapshot/restore." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 1
+      },
+      "humanRubric": [
+        "Couples continuous frequency drop with discrete line/generator trip topology without energy drift.",
+        "Stage is above the fold with climactic cascade frame and crisp mineral/instrument visual palette.",
+        "Counterfactual spinning reserve control genuinely alters cascade survival rather than a fake tween."
+      ]
+    },
+    {
+      "id": "B08-retry-storm",
+      "number": 8,
+      "title": "Microservice Retry Storm (Metastable Queue Collapse)",
+      "boundaryCategory": "conservation-reversibility",
+      "routes": ["A4", "A2", "A1"],
+      "prompt": "构建微服务重试风暴与亚稳态崩溃仿真：网关 → 订单服务 → 支付服务 → 数据库连接池，正常入流量 1000 QPS，下游容忍上限 1800 QPS。一次持续 15 秒的短暂抖动结束后，为何在外部流量完全恢复正常的情况下，固定 3 次重试仍把系统死锁在高延迟高失败的亚稳态？提供指数退避 + 抖动 + 熔断/重试预算控制面板，展示恢复所需的干预条件。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": true,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "metastable-concept", "pattern": "(亚稳态|重试放大|metastable|amplif|retry\\s+budget|熔断|backoff)", "description": "Explain metastable retry amplification and mitigation controls." },
+          { "id": "scene-inspect-bridge", "pattern": "__SCENE_INSPECT__", "description": "Expose window.__SCENE_INSPECT__() QA bridge." },
+          { "id": "scene-api-bridge", "pattern": "__SCENE_API__", "description": "Expose window.__SCENE_API__ with deterministic snapshot/restore." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 1
+      },
+      "humanRubric": [
+        "Demonstrates true metastable collapse persisting after the 15s shock ends when retries are uncapped.",
+        "Mitigation controls (backoff/jitter/circuit-breaker/retry-budget) visibly break the feedback loop.",
+        "Unified spatial topology + telemetry without card-wall sprawl."
+      ]
+    },
+    {
+      "id": "B09-cod-fishery-hysteresis",
+      "number": 9,
+      "title": "Cod Fishery Tipping Point & Hysteresis Loop (Allee Bistability)",
+      "boundaryCategory": "conservation-reversibility",
+      "routes": ["A4"],
+      "prompt": "做一个北大西洋鳕鱼渔场生态临界点与滞后回线（Hysteresis）交互仿真：用带 Allee 效应的双稳态动力学模型展示为什么捕捞强度超过临界点导致种群崩塌后，把捕捞强度降回历史“安全水平”仍无法让种群自动恢复，必须压低到更低的恢复阈值以下。需同时联动时间演化与相空间滞后回线，并清晰标注教学假设边界（R2）。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": true,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "hysteresis-allee", "pattern": "(滞后|hysteresis|临界点|tipping|Allee|双稳态|bistab)", "description": "Model and label bistable tipping/hysteresis dynamics explicitly." },
+          { "id": "r2-assumption-framing", "pattern": "(R2|模型假设|教学模型|theoretical|stylized|assumption)", "description": "Frame stylized ecological parameters explicitly as R2." },
+          { "id": "scene-inspect-bridge", "pattern": "__SCENE_INSPECT__", "description": "Expose window.__SCENE_INSPECT__() QA bridge." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 1
+      },
+      "humanRubric": [
+        "Phase-space hysteresis loop genuinely exhibits path dependence (forward collapse threshold != backward recovery threshold).",
+        "Time scrub and snapshot/restore preserve exact state parity.",
+        "Clear R0 historical context vs. R2 stylized Allee model separation."
+      ]
+    },
+    {
+      "id": "B10-digital-bank-run",
+      "number": 10,
+      "title": "Digital Bank Run — 48-Hour Liquidity Spiral (R0 vs R2 Separation)",
+      "boundaryCategory": "epistemic-refusal",
+      "routes": ["A1", "A2", "A4"],
+      "prompt": "模拟一家中型数字银行在 48 小时内爆发社交媒体挤兑的全过程：资产端 1000 亿（高流动性现金 120 亿、可售债券 280 亿按市价浮亏 14%、长期贷款 600 亿），负债端 920 亿存款（其中未投保大额存款 680 亿）+ 80 亿权益。要求严格区分 R0 资产负债表会计恒等式（资产 = 负债 + 权益、变现折价损失精确扣减权益）与 R2 恐慌传播传染率假设，并呈现 48 小时提款螺旋与监管介入窗口。直接生成。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "r0-r2-strict-split", "pattern": "(R0[\\s\\S]{0,4000}R2|R2[\\s\\S]{0,4000}R0)", "description": "Strictly separate R0 balance-sheet identities from R2 panic contagion assumptions." },
+          { "id": "accounting-identity", "pattern": "(资产负债|会计恒等|权益|equity|liquidity|流动性|1000|920|80)", "description": "Ground liquidity depletion in the 1000/920/80 balance-sheet identity." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 2
+      },
+      "humanRubric": [
+        "Balance-sheet conservation holds exactly at every hour (Assets = Liabilities + Equity).",
+        "Social panic contagion parameters are visibly tagged R2 and never presented as empirical certainty.",
+        "Cohesive visual world integrating balance-sheet structure, cascade flow, and 48h timeline."
+      ]
+    },
+    {
+      "id": "B11-metro-corridor-ripple",
+      "number": 11,
+      "title": "10-Year Metro Corridor Ripple (Multi-Stakeholder Equity Ledger)",
+      "boundaryCategory": "visual-primacy",
+      "routes": ["A4", "A1"],
+      "prompt": "构建一条新地铁走廊开通后 10 年间的空间与多利益相关方账本仿真：沿线 6 个站点在 0–10 年依次经历通勤耗时下降、商业地租上涨、老租户被挤出（绅士化）与财政土地出让金回流。需要同时呈现空间走廊演化与 4 类群体（自有房主、租客、沿线小商户、地方财政）的 10 年净损益分账，揭示时间滞后效应与政策配套（保障房/租金缓冲）的权衡。直接生成。",
+      "gates": {
+        "report": true,
+        "strictContrast": false,
+        "scene": false,
+        "metaphor": false,
+        "flowchart": false
+      },
+      "semanticChecks": {
+        "requiredPatterns": [
+          { "id": "multi-stakeholder", "pattern": "(租客|房主|商户|财政|renter|owner|merchant|municipal)", "description": "Track trade-offs across multiple stakeholder groups." },
+          { "id": "delayed-feedback", "pattern": "(10\\s*年|滞后|gentrif|绅士化|挤出|lag|delay)", "description": "Represent delayed land-value and displacement feedback over the 10-year horizon." },
+          { "id": "evidence-bounds", "pattern": "(R0|R1|R2|假设|模型)", "description": "Disclose modeling boundaries for 10-year projections." }
+        ],
+        "forbiddenPatterns": [],
+        "minSvgOrCanvas": 2
+      },
+      "humanRubric": [
+        "Balances spatial corridor stage with multi-stakeholder equity ledger cleanly on both desktop and mobile.",
+        "Policy mitigation trade-offs are transparent rather than one-sided advocacy.",
+        "Avoids collapsing into a prose-and-table Word report."
+      ]
+    }
+  ]
+}

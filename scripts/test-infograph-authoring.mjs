@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 const load=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
-const rules=load('../skills/infograph-master/references/execution-gates.json');
+const rules=load('../archive/references/execution-gates.json');
 const packet=load('../skills/infograph-master/visual-metaphor-intelligence/benchmark/studio-packet.json');
 const dir=mkdtempSync(join(tmpdir(),'infograph-authoring-'));
 const cli=fileURLToPath(new URL('./infograph.mjs',import.meta.url));

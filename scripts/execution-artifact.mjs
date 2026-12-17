@@ -52,7 +52,7 @@ export async function browserReview(dir,design){
  const qa=join(folder,'browser');mkdirSync(qa);
  let report;
  try{
-  const {auditProductionHTML}=await import('../skills/infograph-master/engine/production-browser-audit.mjs');
+  const {auditProductionHTML}=await import('../archive/engine/production-browser-audit.mjs');
   report=await auditProductionHTML(join(folder,'output.html'),plan,qa,{trusted:true});
  }catch(e){const unavailable=e.code==='BROWSER_LAUNCH_FAILED'||(e.code==='ERR_MODULE_NOT_FOUND'&&String(e.message).includes('playwright'));report={version:1,status:unavailable?'blocked':'error',reason:String(e.message??e),cases:[],scope:'browser not completed'}}
  const output={...report,outputSha256:receipt.outputSha256,planSha256:receipt.planSha256,releaseAuthorized:false};

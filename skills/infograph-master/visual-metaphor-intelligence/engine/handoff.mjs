@@ -1,4 +1,4 @@
-import {compileReference} from "../../engine/reference-scene.mjs";
+import {compileReference} from "../../../../archive/engine/reference-scene.mjs";
 
 export function planReferenceHandoff(plan,requirements,capabilities){
  const txt=x=>typeof x==="string"&&x.trim().length>0;

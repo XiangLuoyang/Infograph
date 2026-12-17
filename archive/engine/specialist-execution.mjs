@@ -1,10 +1,10 @@
-import {palette} from '../visual-intelligence/color.mjs';
-import {typographyPlan} from '../visual-intelligence/typography.mjs';
-import {solveComposition} from '../visual-intelligence/parametric-composition.mjs';
-import {renderMaterial} from '../visual-intelligence/material-renderer.mjs';
-import {createMotionEngine} from '../visual-intelligence/motion-engine.mjs';
-import {renderRepresentation} from '../visual-intelligence/specialist-adapter.mjs';
-import {studioOutput} from '../visual-intelligence/studio-output.mjs';
+import {palette} from '../../skills/infograph-master/visual-intelligence/color.mjs';
+import {typographyPlan} from '../../skills/infograph-master/visual-intelligence/typography.mjs';
+import {solveComposition} from '../../skills/infograph-master/visual-intelligence/parametric-composition.mjs';
+import {renderMaterial} from '../../skills/infograph-master/visual-intelligence/material-renderer.mjs';
+import {createMotionEngine} from '../../skills/infograph-master/visual-intelligence/motion-engine.mjs';
+import {renderRepresentation} from '../../skills/infograph-master/visual-intelligence/specialist-adapter.mjs';
+import {studioOutput} from '../../skills/infograph-master/visual-intelligence/studio-output.mjs';
 export function executeSpecialist(studio,input){
  const engines={color:palette,typography:typographyPlan,composition:solveComposition,material:renderMaterial,motion:x=>createMotionEngine(x).view(),representation:renderRepresentation};
  if(!Object.hasOwn(engines,studio))throw Error('unknown specialist');

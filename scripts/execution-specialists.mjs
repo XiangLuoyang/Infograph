@@ -1,10 +1,10 @@
 import {hasVmiPreview} from './execution-vmi.mjs';
-import {compileDirector} from '../skills/infograph-master/engine/narrative-director.mjs';
-import {compileChoreography} from '../skills/infograph-master/engine/interaction-choreography.mjs';
-import {compileConceptArt} from '../skills/infograph-master/engine/concept-art-pipeline.mjs';
-import {compileMotionCompleteness} from '../skills/infograph-master/engine/motion-completeness.mjs';
-import {compileSpatialComposition} from '../skills/infograph-master/engine/global-spatial-composition.mjs';
-import {compileWorkspace} from '../skills/infograph-master/engine/workspace-integration.mjs';
+import {compileDirector} from '../archive/engine/narrative-director.mjs';
+import {compileChoreography} from '../archive/engine/interaction-choreography.mjs';
+import {compileConceptArt} from '../archive/engine/concept-art-pipeline.mjs';
+import {compileMotionCompleteness} from '../archive/engine/motion-completeness.mjs';
+import {compileSpatialComposition} from '../archive/engine/global-spatial-composition.mjs';
+import {compileWorkspace} from '../archive/engine/workspace-integration.mjs';
 const ids=['QD01','QD02','QD03','QD04','QD05'];
 const names={QD01:'narrative-director.mjs',QD02:'interaction-choreography.mjs',QD03:'concept-art-pipeline.mjs',QD04:'motion-completeness.mjs',QD05:'global-spatial-composition.mjs'};
 const ensure=(ok,msg)=>{if(!ok)throw Error(msg)};

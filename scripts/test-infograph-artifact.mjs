@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {validateBrowserPlan} from './execution-artifact.mjs';
 const dir=mkdtempSync(join(tmpdir(),'ig-production-browser-')),cli=fileURLToPath(new URL('./infograph.mjs',import.meta.url));
-const rules=JSON.parse(readFileSync(new URL('../skills/infograph-master/references/execution-gates.json',import.meta.url),'utf8'));
+const rules=JSON.parse(readFileSync(new URL('../archive/references/execution-gates.json',import.meta.url),'utf8'));
 const call=(args,ok=true)=>{const r=spawnSync(process.execPath,[cli,...args],{encoding:'utf8',maxBuffer:8*1024*1024});assert.equal(r.status,ok?0:1,r.stderr||r.stdout);return r.stdout?JSON.parse(r.stdout):null};
 const save=(name,value)=>{const p=join(dir,name);writeFileSync(p,typeof value==='string'?value:JSON.stringify(value));return p};
 const source=save('brief.txt','synthetic QA fixture'),revision=1,inventory=[{id:'s1',page:'p',ref:'fixture'},{id:'s2',page:'p',ref:'fixture'}];

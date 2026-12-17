@@ -1,9 +1,9 @@
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {critiquePlan} from '../skills/infograph-master/engine/critique-plan.mjs';
+import {critiquePlan} from '../archive/engine/critique-plan.mjs';
 import {artifactStatus,verifyBinding} from './execution-artifact.mjs';
-const rubric=JSON.parse(readFileSync(new URL('../skills/infograph-master/references/critique-rubric.json',import.meta.url),'utf8'));
+const rubric=JSON.parse(readFileSync(new URL('../archive/references/critique-rubric.json',import.meta.url),'utf8'));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const read=p=>readFileSync(p);
 const json=p=>JSON.parse(read(p).toString('utf8'));

@@ -8,5 +8,5 @@ assert.equal(compileUnified({ir},deps).status,'incomplete');
 assert.throws(()=>compileUnified({ir,facts:{...facts,revision:99}},deps));
 assert.throws(()=>compileUnified({ir,storyboard:{}},deps));
 assert.throws(()=>compileUnified({},deps));
-const storyboard=read('../../narrative-design/templates/storyboard.json');
+const storyboard=read('../../skills/narrative-design/templates/storyboard.json');
 assert.equal(compileUnified({storyboard,id:'fresh'},deps).status,'incomplete');

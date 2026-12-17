@@ -8,13 +8,13 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-const root=fileURLToPath(new URL('../../../',import.meta.url)),offline=process.argv.includes('--offline');
+const root=fileURLToPath(new URL('../../',import.meta.url)),offline=process.argv.includes('--offline');
 const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root))throw Error('path');res.setHeader('Content-Type',({'.html':'text/html','.mjs':'text/javascript','.json':'application/json'})[extname(p)]??'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true}),report=[];
 try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:900},acceptDownloads:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  if(offline)await page.route(/^https?:/,r=>r.abort());
- await page.goto(offline?pathToFileURL(resolve(root,'dist/studios/master-studio.html')).href:'http://127.0.0.1:'+server.address().port+'/skills/infograph-master/engine/master-studio.html');
+ await page.goto(offline?pathToFileURL(resolve(root,'dist/studios/master-studio.html')).href:'http://127.0.0.1:'+server.address().port+'/archive/engine/master-studio.html');
  await page.locator('#run').waitFor();await page.locator('#confirm').check();await page.locator('#run').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='rendered-unverified');
  const originalHTML=await page.locator('#preview').getAttribute('srcdoc');const originalWidth=Number(await page.locator('#width').inputValue());

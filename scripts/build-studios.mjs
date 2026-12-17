@@ -11,7 +11,7 @@ const hash=x=>createHash('sha256').update(x).digest('hex');
 await mkdir(out,{recursive:true});
 const manifest={version:1,builder:'esbuild',studios:[]};
 for(const name of names){
- const dir=name==='master'?resolve(root,'skills/infograph-master/engine'):source;
+ const dir=name==='master'?resolve(root,'archive/engine'):source;
  const path=resolve(dir,name+'-studio.html'),html=await readFile(path,'utf8');
  const matches=[...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
  if(matches.length!==1)throw Error(name+': expected one inline module');

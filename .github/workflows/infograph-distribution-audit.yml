@@ -37,7 +37,7 @@ jobs:
           node scripts/verify-portable-skill.mjs .
           node scripts/audit-skill-discovery.mjs .
           node scripts/audit-knowledge-index.mjs
-          cd skills/infograph-master/engine
+          cd archive/engine
           node test-master-engine.mjs
           node test-skill-package.mjs
           node test-reconstruction-orchestrator.mjs

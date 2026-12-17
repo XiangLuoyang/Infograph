@@ -3,7 +3,7 @@ on:
   push:
     paths:
       - 'docs/consolidation/candidate-trigger.json'
-      - 'skills/infograph-master/engine/**'
+      - 'archive/engine/**'
       - 'skills/infograph-master/visual-intelligence/**'
       - '.github/workflows/infograph-engine-check.yml'
       - 'scripts/**'
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: skills/infograph-master/engine
+        working-directory: archive/engine
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -81,8 +81,8 @@ jobs:
           set -e
           for f in test-*.mjs; do node "$f"; done
       - name: JavaScript syntax checks
-        working-directory: skills/infograph-master
-        run: find engine visual-intelligence -type f -name '*.mjs' -print0 | xargs -0 -r -n 1 node --check
+        working-directory: .
+        run: find archive/engine skills/infograph-master/visual-intelligence -type f -name '*.mjs' -print0 | xargs -0 -r -n 1 node --check
 
       - name: Dependency audit self-test
         working-directory: .

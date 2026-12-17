@@ -3,7 +3,7 @@ on:
   push:
     paths:
       - 'docs/consolidation/candidate-trigger.json'
-      - 'skills/infograph-master/engine/**'
+      - 'archive/engine/**'
       - 'skills/infograph-master/visual-intelligence/**'
       - '.github/workflows/infograph-browser-qa.yml'
       - 'scripts/build-studios.mjs'
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: skills/infograph-master/engine
+        working-directory: archive/engine
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,10 +33,10 @@ jobs:
         working-directory: .
         run: |
           npm install --no-save --no-package-lock esbuild@0.25.5
-          node scripts/audit-installed-dependencies.mjs node_modules standalone-build > skills/infograph-master/engine/qa-output/npm-build-inventory.json
+          node scripts/audit-installed-dependencies.mjs node_modules standalone-build > archive/engine/qa-output/npm-build-inventory.json
           node scripts/build-studios.mjs
           node scripts/verify-studios.mjs
-          node scripts/audit-studio-distribution.mjs > skills/infograph-master/engine/qa-output/studio-distribution.json
+          node scripts/audit-studio-distribution.mjs > archive/engine/qa-output/studio-distribution.json
       - run: node artifact-inspector-browser-test.mjs
       - run: node artifact-runtime-browser-test.mjs
       - run: node design-dna-browser-test.mjs
@@ -69,5 +69,5 @@ jobs:
         with:
           name: infograph-browser-qa
           path: |
-            skills/infograph-master/engine/qa-output/
+            archive/engine/qa-output/
             dist/studios/

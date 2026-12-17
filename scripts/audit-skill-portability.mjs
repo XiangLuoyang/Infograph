@@ -6,9 +6,8 @@ import {posix,resolve} from 'node:path';
 const tracked=new Set(execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean));
 const root=process.cwd();
 const base='skills/infograph-master/';
-const docs=[
+const activeDocs=[
   'SKILL.md',
-  // V2 active production core
   'references/acceptance.md',
   'references/design-principles.md',
   'references/boundary-acceptance.md',
@@ -21,28 +20,20 @@ const docs=[
   'references/scene-tier2.md',
   'references/scene-tier3.md',
   'references/interaction-craft.md',
-  'references/enterprise-routes.md',
-  // Reconstruction & legacy enterprise layer
-  'references/context-guide.md',
-  'references/modes.md',
-  'references/engineering-assets.md',
-  'references/execution-gates.md',
-  'references/critique-protocol.md',
+  'references/visual-design.md',
+  'references/contextual-focus.md',
   'references/reconstruction-entry.md',
-  'references/reverse-design-reconstruction.md',
-  'references/system-level-refactoring.md',
-  'references/design-dna-sampling.md',
-  'references/system-batch-execution.md'
+  'references/enterprise-routes.md'
 ];
 
 const rows=[];
-for(const doc of docs){
+for(const doc of activeDocs){
  const content=await readFile(base+doc,'utf8');
- const refs=[...new Set(content.match(/(?:repo:)?(?:references|engine|visual-intelligence|visual-metaphor-intelligence|skills|benchmark|docs|examples|catalog|assets|scripts)\/[\w./-]+\.(?:md|mjs|json|html|css|py|js|svg|png)\b/g)||[])];
+ const refs=[...new Set(content.match(/(?:repo:)?(?:references|archive|visual-intelligence|visual-metaphor-intelligence|skills|docs|examples|catalog|assets|scripts|evals)\/[\w./-]+\.(?:md|mjs|json|html|css|py|js|svg|png)\b/g)||[])];
  for(const ref of refs){
   let path;
   if(ref.startsWith('repo:'))path=posix.normalize(ref.slice(5));
-  else if(/^(?:docs|examples|catalog|assets|scripts|skills)\//.test(ref))path=posix.normalize(ref);
+  else if(/^(?:archive|docs|examples|catalog|assets|scripts|skills|evals)\//.test(ref))path=posix.normalize(ref);
   else path=posix.normalize(base+ref);
   rows.push({document:base+doc,reference:ref,path,exists:tracked.has(path)||existsSync(resolve(root,path))});
  }
@@ -68,5 +59,5 @@ for(const ref of vmiRefs){
 }
 
 const missing=rows.filter(r=>!r.exists);
-console.log(JSON.stringify({version:2,documents:docs.length+1,cliTools:cliTools.length,references:rows.length,missing,rows,limitations:'Explicit qualified paths and SKILL.md infograph-cli tool forwarders checked; indirect/shorthand references and host-specific loading require separate review.'},null,2));
+console.log(JSON.stringify({version:3,documents:activeDocs.length+1,cliTools:cliTools.length,references:rows.length,missing,rows,limitations:'Explicit qualified paths across active V2 skill docs and SKILL.md infograph-cli tool forwarders checked; archived V1 docs live under archive/.'},null,2));
 if(missing.length)process.exitCode=1;

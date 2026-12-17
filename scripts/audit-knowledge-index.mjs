@@ -1,13 +1,20 @@
 import {readFile} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve,relative} from 'node:path';
-const root=process.cwd(),base=resolve(root,'skills/infograph-master');
-const load=async p=>JSON.parse(await readFile(resolve(base,p),'utf8'));
+const root=process.cwd(),base=resolve(root,'skills/infograph-master'),archive=resolve(root,'archive');
+const load=async p=>JSON.parse(await readFile(resolve(archive,p),'utf8'));
+const resolveEntry=p=>{
+ if(p.startsWith('repo:'))return resolve(root,p.slice(5));
+ const inSkill=resolve(base,p);
+ if(existsSync(inSkill))return inSkill;
+ return resolve(archive,p);
+};
 const context=await load('references/context-index.json'),knowledge=await load('references/knowledge-units.json');
 const rows=[];
 for(const [kind,entries] of [['context',Object.values(context.groups).flat()],['knowledge',knowledge.units]]){
  for(const e of entries){
-  const path=e.path.startsWith('repo:')?resolve(root,e.path.slice(5)):resolve(base,e.path);
+  const path=resolveEntry(e.path);
   if(relative(root,path).startsWith('..'))throw Error('outside repository');
   const b=await readFile(path),sha=createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
   const bytes=kind==='context'?b.length:Buffer.byteLength(e.content);

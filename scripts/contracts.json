@@ -1,8 +1,8 @@
 [
   {
     "id": "design-v2",
-    "schema": "skills/infograph-master/engine/design-v2.schema.json",
-    "fixture": "skills/infograph-master/engine/design-v2.example.json"
+    "schema": "archive/engine/design-v2.schema.json",
+    "fixture": "archive/engine/design-v2.example.json"
   },
   {
     "id": "storyboard",
@@ -16,7 +16,7 @@
   },
   {
     "id": "design-v3",
-    "schema": "skills/infograph-master/engine/design-v3.schema.json",
-    "fixture": "skills/infograph-master/engine/design-v3.example.json"
+    "schema": "archive/engine/design-v3.schema.json",
+    "fixture": "archive/engine/design-v3.example.json"
   }
 ]

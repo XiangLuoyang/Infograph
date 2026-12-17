@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - 'docs/consolidation/candidate-trigger.json'
-      - 'skills/infograph-master/benchmark/**'
+      - 'archive/benchmark/**'
       - '.github/workflows/infograph-benchmark-smoke.yml'
 permissions:
   contents: read
@@ -21,11 +21,11 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
-      - run: node skills/infograph-master/benchmark/business-validation/test-prepare.mjs
-      - run: node skills/infograph-master/benchmark/business-validation/test-arms.mjs
-      - run: node skills/infograph-master/benchmark/business-validation/mock-experiment.mjs
-      - run: node skills/infograph-master/benchmark/business-validation/mock-capture.mjs
-      - run: node skills/infograph-master/benchmark/test-native-smoke.mjs
+      - run: node archive/benchmark/business-validation/test-prepare.mjs
+      - run: node archive/benchmark/business-validation/test-arms.mjs
+      - run: node archive/benchmark/business-validation/mock-experiment.mjs
+      - run: node archive/benchmark/business-validation/mock-capture.mjs
+      - run: node archive/benchmark/test-native-smoke.mjs
         env:
           SMOKE_OUT: ${{ runner.temp }}/infograph-smoke
       - uses: actions/upload-artifact@v4

@@ -1,5 +1,5 @@
-import {renderMaterial} from '../visual-intelligence/material-renderer.mjs';
-import {lightingPlan} from '../visual-intelligence/lighting-plan.mjs';
+import {renderMaterial} from '../../skills/infograph-master/visual-intelligence/material-renderer.mjs';
+import {lightingPlan} from '../../skills/infograph-master/visual-intelligence/lighting-plan.mjs';
 export function previewReferenceSurfaces(plan,light={}){
  const lighting=lightingPlan(light);
  return {lighting,objects:plan.slots.filter(s=>s.material).map(s=>{

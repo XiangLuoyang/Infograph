@@ -4,12 +4,16 @@ on:
     paths:
       - 'skills/**'
       - 'scripts/**'
+      - 'evals/**'
+      - 'archive/**'
       - 'package.json'
       - '.github/workflows/infograph-v2-core.yml'
   pull_request:
     paths:
       - 'skills/**'
       - 'scripts/**'
+      - 'evals/**'
+      - 'archive/**'
       - 'package.json'
       - '.github/workflows/infograph-v2-core.yml'
   workflow_dispatch:
@@ -27,8 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run V2 core unit tests
-        run: npm run test:v2
+      - name: Run V2 core unit tests and 11-case adversarial eval self-tests
+        run: npm run test:v2 && npm run test:eval
       - name: Run skill discovery, portability, dependency, and knowledge-index audits
         run: npm run audit
       - name: Syntax-check skill-local CLI forwarders

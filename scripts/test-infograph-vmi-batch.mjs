@@ -8,7 +8,7 @@ import {extendedCorpus,bindScenes,evaluateSceneBatch} from './execution-vmi.mjs'
 const load=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const base='../skills/infograph-master/visual-metaphor-intelligence/';
 const packet=load(base+'benchmark/studio-packet.json'),objects=load(base+'ontology/objects.json'),ontology=load(base+'ontology/mechanisms.json');
-const rules=load('../skills/infograph-master/references/execution-gates.json');
+const rules=load('../archive/references/execution-gates.json');
 const dir=mkdtempSync(join(tmpdir(),'infograph-vmi-batch-'));
 const cli=fileURLToPath(new URL('./infograph.mjs',import.meta.url));
 const source=join(dir,'brief.txt');writeFileSync(source,'synthetic batch fixture');

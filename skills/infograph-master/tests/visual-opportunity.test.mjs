@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {auditVisualOpportunity} from "../engine/visual-opportunity.mjs";
+import {auditVisualOpportunity} from "../../../archive/engine/visual-opportunity.mjs";
 const fixture={
   "revision": 1,
   "inventory": [

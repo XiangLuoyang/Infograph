@@ -1,11 +1,11 @@
-import {auditVisualOpportunity} from '../skills/infograph-master/engine/visual-opportunity.mjs';
-import {auditQualityDepth} from '../skills/infograph-master/engine/quality-depth.mjs';
-import {auditExecution} from '../skills/infograph-master/engine/execution-gates.mjs';
-import {prepareReconstruction,planReconstruction} from '../skills/infograph-master/engine/reconstruction-orchestrator.mjs';
+import {auditVisualOpportunity} from '../archive/engine/visual-opportunity.mjs';
+import {auditQualityDepth} from '../archive/engine/quality-depth.mjs';
+import {auditExecution} from '../archive/engine/execution-gates.mjs';
+import {prepareReconstruction,planReconstruction} from '../archive/engine/reconstruction-orchestrator.mjs';
 import {readFileSync} from 'node:fs';
 import {sceneInputs,hasVmiPreview,MAX_SCENES} from './execution-vmi.mjs';
 import {specialistRequirements,runSpecialists} from './execution-specialists.mjs';
-const rules=JSON.parse(readFileSync(new URL('../skills/infograph-master/references/execution-gates.json',import.meta.url),'utf8'));
+const rules=JSON.parse(readFileSync(new URL('../archive/references/execution-gates.json',import.meta.url),'utf8'));
 const ensure=(ok,msg)=>{if(!ok)throw Error(msg)};
 export const productionStages=['reconstruction-prepare','reconstruction-plan','production-plan','specialist-plan'];
 export const productionEngines={'reconstruction-prepare':'reconstruction-orchestrator.mjs:prepareReconstruction','reconstruction-plan':'reconstruction-orchestrator.mjs:planReconstruction','production-plan':'visual-opportunity.mjs+quality-depth.mjs+execution-gates.mjs','specialist-plan':'execution-specialists.mjs'};

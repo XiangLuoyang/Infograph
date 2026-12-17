@@ -22,11 +22,11 @@ const manifest=()=>json(join(root,'skills/manifest.json'));
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const stageNames=['reconstruction-prepare','reconstruction-plan','production-plan','vmi-explore','vmi-packet','specialist-plan'];
-const rules=()=>json(join(root,'skills/infograph-master/references/execution-gates.json'));
+const rules=()=>json(join(root,'archive/references/execution-gates.json'));
 const engineNames={'vmi-explore':'exploration.mjs','vmi-packet':'pipeline.mjs',...productionEngines};
 function fingerprints(){
  const paths=['skills/infograph-master/SKILL.md','skills/visual-metaphor-intelligence/SKILL.md','skills/narrative-design/SKILL.md','docs/EXECUTION-ARCHITECTURE.md','scripts/infograph.mjs','scripts/execution-controller.mjs','scripts/execution-specialists.mjs','scripts/execution-authoring.mjs','scripts/execution-vmi.mjs','scripts/execution-artifact.mjs','scripts/execution-critique.mjs','scripts/execution-delivery.mjs','skills/manifest.json'];
- for(const sub of ['engine','references'])for(const name of readdirSync(join(root,'skills/infograph-master',sub)).sort())if(/\.(mjs|json|md)$/.test(name))paths.push('skills/infograph-master/'+sub+'/'+name);
+ for(const dir of ['skills/infograph-master/references','archive/engine','archive/references'])for(const name of readdirSync(join(root,dir)).sort())if(/\.(mjs|json|md)$/.test(name))paths.push(dir+'/'+name);
  for(const sub of ['engine','ontology']){
   for(const name of readdirSync(join(vmi,sub)).sort()){
    if(/\.(mjs|json)$/.test(name))paths.push('skills/infograph-master/visual-metaphor-intelligence/'+sub+'/'+name);

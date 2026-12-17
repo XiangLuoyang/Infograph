@@ -48,6 +48,7 @@ for (const dir of targetSkillDirs) {
 
 const CLI_TOOLS = [
   'route-scene',
+  'scaffold-scene',
   'check-scene',
   'check-report',
   'theme-pack',
@@ -56,6 +57,7 @@ const CLI_TOOLS = [
   'recommend-charts',
   'render-chart',
   'assemble-report',
+  'export-artifact',
   'generate-metaphor-plate',
   'calibrate-metaphor-plates'
 ];

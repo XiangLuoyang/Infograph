@@ -11,12 +11,12 @@ Open [SKILL.md](SKILL.md) as the single production entry point with the full rep
 - **Acceptance & Adversarial Boundaries**: [references/acceptance.md](references/acceptance.md), [references/design-principles.md](references/design-principles.md), and [references/boundary-acceptance.md](references/boundary-acceptance.md).
 
 ## CLI Invocation (Equivalent Anywhere)
-Install global links with `npm run install:local` from the repository root, or invoke any of the 11 tools directly:
+Install global links with `npm run install:local` from the repository root, or invoke any of the 13 tools directly:
 - `infograph-cli <tool> [args...]`
 - `node skills/infograph-master/scripts/<tool>.mjs [args...]`
 - `node scripts/<tool>.mjs [args...]`
 
-Tools: `theme-pack`, `recommend-charts`, `render-chart`, `assemble-report`, `check-report`, `check-flowchart`, `generate-metaphor-plate`, `calibrate-metaphor-plates`, `check-metaphor`, `route-scene`, `check-scene`.
+Tools: `theme-pack`, `recommend-charts`, `render-chart`, `assemble-report`, `export-artifact`, `check-report`, `check-flowchart`, `generate-metaphor-plate`, `calibrate-metaphor-plates`, `check-metaphor`, `route-scene`, `scaffold-scene`, `check-scene`.
 
 ## Extracted Archived & Evaluation Layers (Outside Active Skill Surface)
 - **Archived V1 Enterprise Layer** (`repo:archive/engine/`, `repo:archive/references/`, `repo:archive/benchmark/`): extracted out of `skills/infograph-master/` to keep the active production skill lean and noise-free. See [references/enterprise-routes.md](references/enterprise-routes.md) only when formal SHA-256 receipts or `QD01–QD05` contract audits are explicitly requested.

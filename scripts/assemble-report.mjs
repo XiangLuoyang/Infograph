@@ -254,11 +254,153 @@ export async function inspectShellSlots(shellPath, slotsDir = null) {
   return { shell: resolve(shellPath), slotCount: resolved.length, slots: resolved };
 }
 
+export function renderDeckCSS() {
+  return `<style data-ig-deck="css">
+body.ig-deck-mode { padding-bottom: 58px; }
+body.ig-deck-mode:not(.ig-deck-overview) .ig-deck-slide { display: none; }
+body.ig-deck-mode:not(.ig-deck-overview) .ig-deck-slide[data-ig-slide-active="true"] {
+  display: block;
+  min-height: calc(100vh - 96px);
+  box-sizing: border-box;
+}
+body.ig-deck-mode.ig-deck-overview .ig-deck-slide {
+  display: block;
+  margin-bottom: 24px;
+  border-bottom: 1px dashed var(--ig-border);
+  padding-bottom: 18px;
+}
+.ig-deck-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  background: var(--ig-surface);
+  border-top: 1px solid var(--ig-border);
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font: 600 12px/1 var(--ig-font-mono);
+  color: var(--ig-ink);
+}
+.ig-deck-progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 2px;
+  background: var(--ig-accent);
+  transition: width 160ms ease;
+}
+.ig-deck-btn-row { display: inline-flex; align-items: center; gap: 6px; }
+.ig-deck-btn {
+  appearance: none;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-canvas);
+  color: var(--ig-ink);
+  font: 600 11.5px/1 var(--ig-font-body);
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.ig-deck-btn:hover { border-color: var(--ig-accent); color: var(--ig-accent); }
+.ig-deck-btn:focus-visible { outline: 2px solid var(--ig-accent); outline-offset: 2px; }
+@media (max-width: 640px), print {
+  body.ig-deck-mode { padding-bottom: 0; }
+  body.ig-deck-mode .ig-deck-slide { display: block !important; min-height: auto !important; break-after: page; page-break-after: always; }
+  .ig-deck-nav { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ig-deck-progress { transition: none !important; }
+}
+</style>`;
+}
+
+export function renderDeckRuntimeScript() {
+  return `<script data-ig-deck="runtime">
+(function(){
+  if (window.IgDeck) return;
+  function initDeck() {
+    var container = document.querySelector('main') || document.body;
+    var slides = Array.prototype.slice.call(container.querySelectorAll(':scope > [data-ig-slide], :scope > section, :scope > header'));
+    if (!slides.length) return;
+    document.body.classList.add('ig-deck-mode');
+    slides.forEach(function(el, i){
+      el.classList.add('ig-deck-slide');
+      el.setAttribute('data-ig-slide-index', String(i));
+    });
+    var idx = 0;
+    var overview = false;
+
+    var nav = document.createElement('nav');
+    nav.className = 'ig-deck-nav';
+    nav.setAttribute('aria-label', '演示文稿翻页控制');
+    nav.innerHTML = '<div class="ig-deck-progress" style="width:0%"></div>' +
+      '<span class="ig-deck-counter" data-ig-deck-counter>01 / ' + String(slides.length).padStart(2, '0') + '</span>' +
+      '<div class="ig-deck-btn-row">' +
+        '<button type="button" class="ig-deck-btn" data-ig-deck-prev>← 上一页</button>' +
+        '<button type="button" class="ig-deck-btn" data-ig-deck-next>下一页 →</button>' +
+        '<button type="button" class="ig-deck-btn" data-ig-deck-overview>总览 (G)</button>' +
+      '</div>';
+    document.body.appendChild(nav);
+
+    var prog = nav.querySelector('.ig-deck-progress');
+    var counter = nav.querySelector('[data-ig-deck-counter]');
+
+    function render() {
+      document.body.classList.toggle('ig-deck-overview', overview);
+      slides.forEach(function(el, i){
+        if (i === idx) el.setAttribute('data-ig-slide-active', 'true');
+        else el.removeAttribute('data-ig-slide-active');
+      });
+      var pct = slides.length > 1 ? ((idx + 1) / slides.length) * 100 : 100;
+      prog.style.width = pct.toFixed(1) + '%';
+      counter.textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    }
+
+    function go(nextIdx) {
+      idx = Math.max(0, Math.min(slides.length - 1, Number(nextIdx) || 0));
+      overview = false;
+      render();
+      return idx;
+    }
+
+    nav.addEventListener('click', function(ev){
+      if (ev.target.closest('[data-ig-deck-prev]')) go(idx - 1);
+      else if (ev.target.closest('[data-ig-deck-next]')) go(idx + 1);
+      else if (ev.target.closest('[data-ig-deck-overview]')) { overview = !overview; render(); }
+    });
+
+    document.addEventListener('keydown', function(ev){
+      if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { ev.preventDefault(); go(idx + 1); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); go(idx - 1); }
+      else if (ev.key === 'Home') { ev.preventDefault(); go(0); }
+      else if (ev.key === 'End') { ev.preventDefault(); go(slides.length - 1); }
+      else if (ev.key === 'g' || ev.key === 'G') { overview = !overview; render(); }
+    });
+
+    window.IgDeck = {
+      go: go,
+      next: function(){ return go(idx + 1); },
+      prev: function(){ return go(idx - 1); },
+      toggleOverview: function(){ overview = !overview; render(); return overview; },
+      getState: function(){ return { index: idx, total: slides.length, overview: overview }; }
+    };
+    render();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDeck);
+  else initDeck();
+})();
+</script>`;
+}
+
 export async function assembleReport({
   shellHtml,
   slotsDir,
   themeId = 'ft-editorial',
   layout = 'legacy',
+  mode = 'scroll',
   polarity = 'international',
   includeInteract = true,
   data = null,
@@ -266,6 +408,9 @@ export async function assembleReport({
   responsiveSlots = false,
   defaultMobileWidth = 360
 }) {
+  if (!['scroll', 'deck'].includes(mode)) {
+    throw new Error(`Unsupported --mode "${mode}". Expected "scroll" or "deck".`);
+  }
   let assertionReport = null;
   if (data) {
     assertionReport = evaluateDataAssertions(data);
@@ -356,8 +501,9 @@ export async function assembleReport({
   const responsiveFallbackCss = !includeInteract && hasResponsiveSlot
     ? '<style data-ig-responsive-slots="true">.ig-slot-responsive .ig-slot-mobile{display:none}.ig-slot-responsive .ig-slot-desktop{display:block}@media (max-width:640px){.ig-slot-responsive .ig-slot-desktop{display:none}.ig-slot-responsive .ig-slot-mobile{display:block}}</style>'
     : '';
+  const deckCss = mode === 'deck' ? renderDeckCSS() : '';
   const interactCss = includeInteract ? renderInteractionCSS({ wrapStyleTag: true }) : responsiveFallbackCss;
-  const headInject = `${themeStyle}\n${interactCss}`;
+  const headInject = [themeStyle, interactCss, deckCss].filter(Boolean).join('\n');
   if (/<!--\s*@theme\s*-->/.test(out)) {
     out = out.replace(/<!--\s*@theme\s*-->/, () => headInject);
   } else if (/<head\b[^>]*>[\s\S]*?<style\b/i.test(out)) {
@@ -368,9 +514,16 @@ export async function assembleReport({
     out = `${headInject}\n${out}`;
   }
 
-  // Inject Interaction + IgStateBus runtime script
+  // Inject Interaction + IgStateBus runtime script (and optional Deck runtime)
+  const runtimeParts = [];
   if (includeInteract) {
-    const runtime = `${renderInteractionRuntimeScript({ wrapScriptTag: true })}\n<script>if(window.IgInteract){window.IgInteract.init(document.body);}</script>`;
+    runtimeParts.push(`${renderInteractionRuntimeScript({ wrapScriptTag: true })}\n<script>if(window.IgInteract){window.IgInteract.init(document.body);}</script>`);
+  }
+  if (mode === 'deck') {
+    runtimeParts.push(renderDeckRuntimeScript());
+  }
+  if (runtimeParts.length) {
+    const runtime = runtimeParts.join('\n');
     if (/<!--\s*@interact\s*-->/.test(out)) {
       out = out.replace(/<!--\s*@interact\s*-->/, () => runtime);
     } else if (/<\/body>/i.test(out)) {
@@ -384,6 +537,7 @@ export async function assembleReport({
     html: out,
     theme: theme.id,
     layout,
+    mode,
     polarity,
     slotCount: filled.length,
     slots: filled,
@@ -399,6 +553,7 @@ function parseArgs(argv) {
     out: null,
     inspect: null,
     theme: null,
+    mode: 'scroll',
     polarity: 'international',
     noInteract: false,
     data: null,
@@ -423,6 +578,7 @@ function parseArgs(argv) {
       if (!argv[i + 1] || argv[i + 1].startsWith('-')) throw new Error('--layout requires a report layout ID');
       opts.layout = argv[++i]; continue;
     }
+    if (a === '--mode' && argv[i + 1]) { opts.mode = argv[++i]; continue; }
     if (a === '--polarity' && argv[i + 1]) { opts.polarity = argv[++i]; continue; }
     if (a === '--out' && argv[i + 1]) { opts.out = resolve(argv[++i]); continue; }
   }
@@ -435,7 +591,7 @@ if (isCli) {
   if (opts.help || (!opts.inspect && (!opts.shell || !opts.slots || !opts.theme))) {
     console.log(`Usage:
   node scripts/assemble-report.mjs --inspect <shell.html> [--slots <dir>]
-  node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--layout <id>] [--polarity international|cn-market] [--data <data.json>] [--data-drawer] [--responsive-slots] [--mobile-width 360] [--no-interact] --out <report.html>
+  node scripts/assemble-report.mjs --shell <shell.html> --slots <dir> --theme <world-id> [--layout <id>] [--mode scroll|deck] [--polarity international|cn-market] [--data <data.json>] [--data-drawer] [--responsive-slots] [--mobile-width 360] [--no-interact] --out <report.html>
 
 Use --layout custom for shell-authored CSS or run \`node scripts/theme-pack.mjs --list-layouts\` for options. Omitting --layout preserves legacy layout CSS. Pass --data <data.json> for single-source {{metric}} interpolation and build-time conservation assertions; pass --responsive-slots to emit desktop + 360px mobile chart SVGs.`);
     process.exit(opts.help ? 0 : 1);
@@ -451,6 +607,7 @@ Use --layout custom for shell-authored CSS or run \`node scripts/theme-pack.mjs 
     slotsDir: opts.slots,
     themeId: opts.theme,
     layout: opts.layout,
+    mode: opts.mode,
     polarity: opts.polarity,
     includeInteract: !opts.noInteract,
     data: dataObj,

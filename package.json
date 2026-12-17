@@ -10,9 +10,11 @@
   },
   "scripts": {
     "preflight": "node scripts/infograph.mjs preflight",
-    "test": "npm run test:v2 && npm run test:eval && npm run test:golden && npm run test:execution && npm run test:vmi && npm run test:vi && npm run test:engine && npm run audit",
-    "test:v2": "node scripts/test-assemble-report.mjs && node scripts/test-theme-pack.mjs && node scripts/test-recommend-charts.mjs && node scripts/test-chart-craft.mjs && node scripts/test-check-metaphor.mjs && node scripts/test-generate-metaphor-plate.mjs && node scripts/test-calibrate-metaphor-plates.mjs",
+    "test": "npm run test:v2 && npm run test:domains && npm run test:eval && npm run test:golden && npm run test:execution && npm run test:vmi && npm run test:vi && npm run test:engine && npm run audit",
+    "test:v2": "node scripts/test-assemble-report.mjs && node scripts/test-theme-pack.mjs && node scripts/test-recommend-charts.mjs && node scripts/test-chart-craft.mjs && node scripts/test-chart-stress.mjs && node scripts/test-check-metaphor.mjs && node scripts/test-generate-metaphor-plate.mjs && node scripts/test-calibrate-metaphor-plates.mjs",
+    "test:domains": "node scripts/test-domain-packs.mjs && node scripts/test-profile-data.mjs",
     "test:eval": "node scripts/test-boundary-eval.mjs",
+    "profile:data": "node scripts/profile-data.mjs",
     "eval:boundary": "node scripts/run-boundary-eval.mjs",
     "test:golden": "node tests/golden-six.test.mjs",
     "test:execution": "node scripts/test-infograph-execution.mjs && node scripts/test-infograph-production.mjs && node scripts/test-infograph-specialists.mjs && node scripts/test-infograph-authoring.mjs && node scripts/test-infograph-vmi-batch.mjs && node scripts/test-infograph-delivery.mjs && node scripts/test-skill-discovery.mjs && node scripts/test-audit-dependencies.mjs",

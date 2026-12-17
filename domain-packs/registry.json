@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "geospatial",
+      "title": "Offline Geospatial & Cartography Pack",
+      "families": ["F09"],
+      "grammar": "domain-packs/geospatial/grammar.md",
+      "adapter": "domain-packs/geospatial/adapter.mjs",
+      "checker": "domain-packs/geospatial/checker.mjs",
+      "inputs": ["GeoJSON FeatureCollection", "built-in world-regions", "built-in china-regions"],
+      "outputs": ["choropleth-map SVG", "proportional-symbol-map SVG"]
+    },
+    {
+      "id": "architecture",
+      "title": "Architecture & Process Topology Converter Pack",
+      "families": ["F08", "F13"],
+      "grammar": "domain-packs/architecture/grammar.md",
+      "adapter": "domain-packs/architecture/adapter.mjs",
+      "checker": "domain-packs/architecture/checker.mjs",
+      "inputs": ["Mermaid flowchart/graph", "Graphviz DOT", "OpenAPI 3.x JSON"],
+      "outputs": ["ProcessIR JSON", "flowchart-compiler SVG/HTML"]
+    }
+  ]
+}

@@ -52,6 +52,7 @@ const CLI_TOOLS = [
   'check-scene',
   'check-report',
   'theme-pack',
+  'profile-data',
   'check-flowchart',
   'check-metaphor',
   'recommend-charts',

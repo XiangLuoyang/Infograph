@@ -694,7 +694,7 @@ export function renderBoxWhisker(spec) {
     const col = g.role === 'risk' ? T.down : g.role === 'positive' ? T.up : T.series[idx % T.series.length];
     const entityId = g.entity || g.id || g.name;
 
-    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(g.name)}" data-ig-value="中位 ${esc(defaultFmt(g.median, unit))}" data-ig-detail="IQR [${defaultFmt(g.q1, unit)}, ${defaultFmt(g.q3, unit)}] · 离群点 ${g.outliers.length} 个" style="cursor:pointer">`;
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(g.name)}" data-ig-value="中位 ${esc(defaultFmt(g.median, unit))}" data-ig-detail="IQR [${esc(defaultFmt(g.q1, unit))}, ${esc(defaultFmt(g.q3, unit))}] · 离群点 ${g.outliers.length} 个" style="cursor:pointer">`;
     s += `<text x="${fmt(plotX - 10)}" y="${fmt(cy + 4)}" text-anchor="end" fill="${T.ink}" font-size="11.5" font-weight="600">${esc(g.name)}</text>`;
     // Whisker line + caps
     s += `<line x1="${fmt(xOf(g.wMin))}" y1="${fmt(cy)}" x2="${fmt(xOf(g.wMax))}" y2="${fmt(cy)}" stroke="${col}" stroke-width="1.5"/>`;

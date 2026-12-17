@@ -550,7 +550,7 @@ export function renderSparklineMatrix(spec) {
     const mn = Math.min(...vals), mx = Math.max(...vals);
     const span = Math.max(1e-6, mx - mn);
 
-    s += `<g class="ig-entity-item" data-ig-entity="${esc(r.entity || r.label)}" data-ig-label="${esc(r.label)}" data-ig-value="${esc(r.display ?? defaultFmt(last, r.unit || ''))}" data-ig-detail="区间 [${defaultFmt(mn, r.unit || '')}, ${defaultFmt(mx, r.unit || '')}]" style="cursor:pointer">`;
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(r.entity || r.label)}" data-ig-label="${esc(r.label)}" data-ig-value="${esc(r.display ?? defaultFmt(last, r.unit || ''))}" data-ig-detail="区间 [${esc(defaultFmt(mn, r.unit || ''))}, ${esc(defaultFmt(mx, r.unit || ''))}]" style="cursor:pointer">`;
     if (idx % 2 === 1) s += `<rect x="${padL}" y="${fmt(ry)}" width="${fmt(width - padL - padR)}" height="${rowH}" fill="${T.subtle}" opacity="0.32"/>`;
     s += `<text x="${padL + 2}" y="${fmt(cy + 4)}" fill="${T.ink}" font-size="11.5" font-weight="600">${esc(r.label)}</text>`;
     s += `<text x="${fmt(padL + labelW + valW - 8)}" y="${fmt(cy + 4)}" text-anchor="end" fill="${T.ink}" font-size="11.5" font-weight="700" font-family="${T.fontMono}">${esc(r.display ?? defaultFmt(last, r.unit || ''))}</text>`;

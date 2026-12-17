@@ -161,13 +161,16 @@ export async function evaluateArtifactStatic(caseSpec, htmlPath, irPath = null) 
       if (caseSpec.gates?.flowchart) {
         const compiled = compileFlowchart(irObj, { direction: 'auto' });
         const a = compiled.audit;
-        const blockers = [];
-        if (a.nodeOverlaps > 0) blockers.push(`nodeOverlaps=${a.nodeOverlaps}`);
-        if (a.edgeNodePiercings > 0) blockers.push(`edgeNodePiercings=${a.edgeNodePiercings}`);
-        if (a.labelNodeOverlaps > 0) blockers.push(`labelNodeOverlaps=${a.labelNodeOverlaps}`);
-        if (a.labelLabelOverlaps > 0) blockers.push(`labelLabelOverlaps=${a.labelLabelOverlaps}`);
-        if (a.viewBoxOverflow) blockers.push('viewBoxOverflow=true');
-        if (a.undeclaredCycles > 0) blockers.push(`undeclaredCycles=${a.undeclaredCycles}`);
+        const m = a.metrics || a;
+        const blockers = [...(a.hardFailures || [])];
+        if (!blockers.length) {
+          if (m.nodeOverlaps > 0) blockers.push(`nodeOverlaps=${m.nodeOverlaps}`);
+          if (m.edgeNodePiercings > 0) blockers.push(`edgeNodePiercings=${m.edgeNodePiercings}`);
+          if (m.labelNodeOverlaps > 0) blockers.push(`labelNodeOverlaps=${m.labelNodeOverlaps}`);
+          if (m.labelLabelOverlaps > 0) blockers.push(`labelLabelOverlaps=${m.labelLabelOverlaps}`);
+          if (m.viewBoxOverflow) blockers.push('viewBoxOverflow=true');
+          if (m.undeclaredCycles > 0) blockers.push(`undeclaredCycles=${m.undeclaredCycles}`);
+        }
         flowchartAudit = {
           status: blockers.length === 0 ? 'pass' : 'fail',
           blockingCount: blockers.length,

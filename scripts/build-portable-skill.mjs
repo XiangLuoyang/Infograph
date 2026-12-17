@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 const root=process.cwd(),out=resolve(root,'dist/portable-skill');
 await rm(out,{recursive:true,force:true});
 const paths=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
-const selected=paths.filter(p=>/^(skills\/|archive\/|catalog\/|research\/|assets\/|examples\/|docs\/|scripts\/|evals\/)/.test(p)||p==='README.md'||/^(LICENSE|NOTICE)(\..*)?$/.test(p));
+const selected=paths.filter(p=>/^(skills\/|archive\/|domain-packs\/|catalog\/|research\/|assets\/|examples\/|docs\/|scripts\/|evals\/)/.test(p)||p==='README.md'||/^(LICENSE|NOTICE)(\..*)?$/.test(p));
 const registry=JSON.parse(await readFile(resolve(root,'skills/manifest.json'),'utf8'));
 const {auditDiscovery}=await import('./skill-discovery.mjs');
 const sources=new Map();for(const path of selected.filter(p=>p.endsWith('/SKILL.md')))sources.set(path,await readFile(resolve(root,path),'utf8'));

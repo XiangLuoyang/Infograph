@@ -572,7 +572,7 @@ export function renderBumpRank(spec) {
     const shift = firstR - lastR;
     const shiftText = shift === 0 ? '持平' : (shift > 0 ? `升 ${shift} 位` : `降 ${Math.abs(shift)} 位`);
 
-    s += `<g class="ig-entity-item" data-ig-entity="${esc(sr.entity || sr.name)}" data-ig-label="${esc(sr.name)}" data-ig-value="#${firstR} → #${lastR}（${shiftText}）" data-ig-detail="${periods[0]} 至 ${periods[n - 1]} 排名轨迹" style="cursor:pointer">`;
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(sr.entity || sr.name)}" data-ig-label="${esc(sr.name)}" data-ig-value="#${firstR} → #${lastR}（${esc(shiftText)}）" data-ig-detail="${esc(periods[0])} 至 ${esc(periods[n - 1])} 排名轨迹" style="cursor:pointer">`;
     s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${bold ? 2.8 : 1.7}" stroke-linecap="round"/>`;
     ranks.forEach((rk, i) => {
       s += `<circle cx="${fmt(xAt(i))}" cy="${fmt(yAt(rk))}" r="${bold ? 4 : 3}" fill="${T.surface}" stroke="${col}" stroke-width="2"/>`;

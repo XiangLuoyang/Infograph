@@ -17,18 +17,18 @@ Separate **topology semantics** from **visual rendering**:
    - Embedding inside a larger multi-section report (prevents duplicate header/legend):
      `node scripts/check-flowchart.mjs <ir.json> --theme <id> --direction auto --embed --svg <out.svg>`
 
-## 2. Select One Intentional Visual Lineage + Distinct Layout Spine (Avoid Cookie-Cutter Blue-Gray)
+## 2. Select One Intentional Visual Lineage + Distinct Layout Spine (Avoid Cookie-Cutter Blue-Gray & Rigid Locks)
 
-Do **not** default every flowchart to light gray + corporate blue! Match the domain's temperament to one of the **10 unified Iconic Visual Worlds** (`report-themes.json`) or 5 legacy themes AND pair it with a fitting **Layout Spine** (`--layout auto` picks the native spine per theme, or override explicitly):
+Do **not** default every flowchart to light gray + corporate blue — and do **not** treat the table below as a rigid 1-to-1 domain lock! Treat these pairings as **starting options**; cross-pair freely across the **10 unified Iconic Visual Worlds** (`report-themes.json`), override `--layout` (`editorial-scroll` | `dossier-grid` | `cockpit-stage` | `sidebar-inspector`), or inherit a host report's subject-native CSS tokens via `--embed`:
 
-| Domain Temperament | Recommended Visual World | Native Layout (`--layout`) | Native SVG Diagram Grammar (Nodes · Connectors · Lanes) |
+| Domain Temperament (Examples) | Candidate Visual Worlds (Not Fixed Locks) | Suggested Layout (`--layout`) | Native SVG Diagram Grammar (Nodes · Connectors · Lanes) |
 | --- | --- | --- | --- |
-| Executive / Finance / Strategy | **`ft-editorial`** / **`editorial-print`** / **`imhof-atlas`** | **`editorial-scroll`** | Frameless double-rule editorial plates + diamond crest gates · **Curved S-Beziers** · Open hairline columns + halo labels |
-| Compliance / Procurement / Governance SOP | **`swiss-blueprint`** / **`tufte-unigrid`** | **`dossier-grid`** | CAD crop-tick modules + **45° hexagonal logic gates** · Precision orthogonal lines + hollow drafting arrows · Stage-ruled blueprint grid |
-| AI Agent / Event Pipeline / Platform Arch | **`feltron-nocturne`** / **`linear-obsidian`** | **`cockpit-stage`** | Dark silicon chips + luminous primary glow · **45° chamfered PCB turns** · LED channel rack + micro-chip labels |
-| Service Journey / SLA Operations | **`beck-transit`** / **`vignelli-transit`** | **`sidebar-inspector`** | Rounded stations + double-ring interchange hubs · **45° double-sheen metro rails** · Open track guides + pill line badges |
-| Industrial / Supply Chain / Hardware | **`braun-instrument`** | **`sidebar-inspector`** | Machined recessed faceplates + **physical toggle-switch gates** + LED dots · Precision orthogonal lines · Instrument channel rack |
-| Human-Centered / Research / Workshop | **`data-humanism`** | **`sidebar-inspector`** | Offset risograph cards + highlighter title bars + stitched lozenge gates · **Curved S-Beziers** · Stitched pastel washes |
+| Executive / Finance / Strategy | **`tufte-unigrid`** / **`imhof-atlas`** / **`ft-editorial`** | **`editorial-scroll`** | Frameless editorial plates or rule headers + diamond crest gates · **Curved S-Beziers** · Open hairline columns + halo labels |
+| Compliance / Procurement / Governance SOP | **`swiss-blueprint`** / **`tufte-unigrid`** / **`pandemic-ledger`** | **`dossier-grid`** | CAD crop-tick modules + **45° hexagonal logic gates** · Precision orthogonal lines + hollow drafting arrows · Stage-ruled blueprint grid |
+| AI Agent / Event Pipeline / Platform Arch | **`braun-instrument`** / **`beck-transit`** / **`feltron-nocturne`** | **`cockpit-stage`** | Instrument modules, transit hubs, or dark silicon chips · **45° chamfered or orthogonal routing** · Clean channel racks |
+| Service Journey / SLA Operations | **`beck-transit`** / **`vignelli-transit`** / **`imhof-atlas`** | **`sidebar-inspector`** | Rounded stations + double-ring interchange hubs · **45° double-sheen metro rails** · Open track guides + pill line badges |
+| Industrial / Energy / Supply Chain / Hardware | **`braun-instrument`** / **`scmp-cutaway`** / **`tufte-unigrid`** | **`sidebar-inspector`** | Machined recessed faceplates + **physical toggle-switch gates** + LED dots · Precision orthogonal lines · Instrument channel rack |
+| Human-Centered / Research / Workshop | **`data-humanism`** / **`nature-plate`** | **`sidebar-inspector`** | Offset risograph cards + highlighter title bars + stitched lozenge gates · **Curved S-Beziers** · Stitched pastel washes |
 
 Override connector geometry explicitly with `--connector <auto|orthogonal|chamfer|curved|rail>`, and group macro stages with optional `ir.phases` (`[{ label, fromStage, toStage }]`). Legacy standalone IDs remain supported (`editorial-print`, `linear-obsidian`, `vercel-alabaster`, `swiss-blueprint`, `vignelli-transit`).
 

@@ -15,7 +15,7 @@ Use this route for everyday business dashboards, executive reports, analytical b
 
 ## 2. Composition, Theme, and Chart Encoding
 
-1. **Page composition.** Identify the evidence that changes the reader's decision and what they must see together to understand it. If averages hide a difference between groups, place the aggregate and the group comparisons next to one another with aligned scales. If the reader is tracing a bottleneck, connect the stages in the order they occur and annotate the delay where it starts. A KPI strip fits a recurring status scan. Sketch which evidence should dominate, align, or follow in sequence before choosing styles. `--layout custom` loads theme tokens and base styles for any shell. Three optional CSS layouts cover common reading tasks.
+1. **Page composition.** Identify the evidence that changes the reader's decision and what they must see together to understand it. If averages hide a difference between groups, place the aggregate and the group comparisons next to one another with aligned scales. If the reader is tracing a bottleneck, connect the stages in the order they occur and annotate the delay where it starts. A KPI strip fits a recurring status scan. Follow the exploration step in §3 before choosing styles. `--layout custom` loads theme tokens and base styles for any shell. Three optional CSS layouts cover common reading tasks.
 
    | Layout | Reading task | Direct children of the layout root |
    |---|---|---|
@@ -24,7 +24,7 @@ Use this route for everyday business dashboards, executive reports, analytical b
    | `monitor` | Read a primary view alongside recurring status or controls. | `primary`, `rail`, and optional `wide` rows. |
 
    Set `data-ig-layout="<id>"` on the shell's layout root and `data-ig-region="<region>"` on its direct children. Put regions in reading order in the HTML so they make sense when stacked on mobile. Use `--list-layouts` to see the supported IDs. Existing `.ig-*` shells can use `--layout legacy`, the compatibility default when the flag is omitted.
-2. **Iconic Visual World.** Choose palette, typography, and data styling independently of page composition. Use `--list` for the **10 visual worlds** from `visual-intelligence/report-themes.json`.
+2. **Visual Language (Subject-Native or Iconic Visual World).** Choose palette, typography, and data styling independently of page composition. When the subject carries clear domain or brand identity (e.g., EV supercharging, aviation, medical, hardware), derive a **subject-native custom world** (WCAG AA audited) or pick a domain-aligned preset from the **10 visual worlds** (`visual-intelligence/report-themes.json`); reserve `ft-editorial` for financial/macro commentary rather than defaulting every executive brief to salmon paper.
 
    ```sh
    node scripts/theme-pack.mjs --list
@@ -34,7 +34,7 @@ Use this route for everyday business dashboards, executive reports, analytical b
 
    The theme exposes `--ig-*` tokens. Selecting a named layout emits its own `<style data-ig-layout-css="…">` block. Change the theme without editing the layout CSS or rearranging the shell.
 3. **Interactive Chart Craft V6 (82 Publication Charts, 24/24 Families + 3D Exploded Assembly) & Interaction Primitives (`references/interaction-craft.md`)**:
-   - Prefer the repository's zero-dependency browser+Node renderer `visual-intelligence/chart-craft.mjs` (**82 publication chart types** covering **all 24/24 catalog families F01–F24**, including `exploded-layers` & `cutaway-layers`, plus `render-chart.mjs --exploded-3d` for offline 3D exploded assemblies; run `node scripts/render-chart.mjs --help` for the live list) paired with `visual-intelligence/interaction-craft.mjs` (world-styled sliders/segmented switches, synced crosshairs, linked brushing spotlight, scenario preset pills + live Delta badges, and inline entity inspector) so reports escape plain static bars and ugly native blue browser form inputs:
+   - When it fits the composition, use the repository's zero-dependency browser+Node renderer `visual-intelligence/chart-craft.mjs` (**82 publication chart types** covering **all 24/24 catalog families F01–F24**, including `exploded-layers` & `cutaway-layers`, plus `render-chart.mjs --exploded-3d` for offline 3D exploded assemblies; run `node scripts/render-chart.mjs --help` for the live list) paired with `visual-intelligence/interaction-craft.mjs` (world-styled sliders/segmented switches, synced crosshairs, linked brushing spotlight, scenario preset pills + live Delta badges, and inline entity inspector) so reports escape plain static bars and ugly native blue browser form inputs:
    - **Honest Scales & Clean Multi-Metric Layout** (`synced-trend`): Avoid dual-axis overlays with hyper-zoomed secondary ranges (e.g., stretching a `1–2pp` margin band across the full height of a revenue chart). Prefer synchronized stacked sub-panels (`small multiples`) or clearly annotate the truncated scale band.
    - **Extreme-Ratio Variance Split** (`variance-split`): When positive and negative bars differ by `> 6×–15×` (turning the negative tail into 1-pixel slivers), split into paired **Top Gainers / Top Decliners** panels with independent scales instead of crushing one side onto a shared scale.
    - **Attached Direct Labels** (`direct-bar`, `waterfall`): Place bar value labels directly next to the bar endpoint (`barEnd + 8px`) — never stranded hundreds of pixels away across empty space (unless inside an explicit aligned data table). Use direct end-of-line series labels on multi-line charts when `<= 4` series.
@@ -43,21 +43,17 @@ Use this route for everyday business dashboards, executive reports, analytical b
    - **Optional Visual Metaphor**: Only introduce a Visual Metaphor (`references/metaphor-craft.md`, Route A3) when explaining a non-obvious system mechanism adds genuine comprehension — and keep qualitative vs. formula-calibrated labels strictly accurate. Consult `repo:catalog/index.html` for domain-specific representations.
 4. **Shared-State Portfolio Cockpits (`Mode P` / Annual BP / Multi-View Dashboards)**:
    - When a portfolio matrix, side inspector, and synchronized monthly trend share one live JS state, either wire `data-ig-entity` / `.ig-hit` / `.ig-seg` to `IgInteract` or pass `--no-interact` to `assemble-report.mjs`.
-   - Always place `<!-- @theme -->` at the top of `<head>` (before author `<style>`) and consume `--ig-*` tokens (`var(--ig-canvas)`, `var(--ig-accent)`, `var(--ig-font-sans)`) instead of redefining colliding fonts or radii.
+   - When using the theme injector, place `<!-- @theme -->` at the top of `<head>` (before author `<style>`) and consume `--ig-*` tokens (`var(--ig-canvas)`, `var(--ig-accent)`, `var(--ig-font-sans)`) instead of redefining colliding fonts or radii.
    - Render quantitative monthly/resource bar or line trends as **true scaled SVGs with axis ticks and budget/cap threshold lines** — never bare `<div>` bars lacking a scale.
    - Tuck lengthy row-by-row governance or due-diligence audit tables inside `<details>` accordions so mobile scroll length stays disciplined.
 
 ## 3. Four-Step Standard Reporting Loop
 
 1. **Brief &口径 Lock**: Confirm audience, core decision/question, metric definitions, units, and period. Ask only for blocking missing inputs.
-2. **Direction, Chart Plan & Anti-Bar-Chart-Gravity (Pre-Code Step)**:
-   - Run `node scripts/recommend-charts.mjs --csv <data.csv>` (or `--shape <key>`) before writing HTML so data geometry — not default habit — picks the chart family.
-   - In a concise 5–10 line plan, name the opening evidence and how its placement helps the reader compare or follow it. Include the composition (`--layout <id>`), Visual World (`<world-id>`), and each section's chart choice and intended interaction.
-   - **Plain-Bar Quota**: In any multi-chart report (`>= 3` charts), reserve plain `direct-bar` / vertical column charts for at most **1–2 slots** (and only for genuine single-scalar category ranking); never place two plain bar sections back-to-back.
-3. **Implement Standalone HTML (Monolithic or Layout-Agnostic Modular Assembly)**:
-   - For simple 1–2 chart briefs, you may write one self-contained HTML file directly.
-   - For multi-chart (`>= 3`) reports, prefer the **Spirit-vs-Form Modular Slot Pipeline** so attention is never diluted and individual charts or themes can be swapped with zero rework:
-     1. Run `recommend-charts --brief "<outline>" --with-schema` (note each chart's `naturalRole` & `suggestedWidth`).
+2. **Choose the composition once**. Follow the A1 entry in SKILL.md and `references/creative-exploration.md` when applicable. Reuse the chosen direction in the existing blueprint. Name the opening evidence, its spatial relationship and the mobile adaptation. Keep repeated charts when a common scale helps comparison. Remove duplicate views that add no insight.
+3. **Implement standalone HTML**. Any chart count can use a custom composition with semantic HTML, SVG or accessible canvas. Supply equivalent text and keyboard access, and preserve requested editable exports. For custom process drawings, compare rendered node ownership, branches and return paths with the verified process model at both widths.
+   - If independently replaceable visuals help, use modular assembly:
+     1. Optionally query `recommend-charts --brief "<outline>" --with-schema` for encodings that fit the chosen composition.
      2. Author `shell.html` using CSS that reflects the relationships in the report. Use `<!-- @slot id="<id>" width="<px>" -->` where each visual belongs. Check that the most important evidence has enough space and that adjacent visuals invite the intended comparison.
      3. Author each slot independently as `slots/<id>.json` (auto-rendered at exact slot width via `chart-craft.mjs`), `slots/<id>.svg`, or `slots/<id>.html` (for A2/A3/A4 modules).
      4. Assemble the shell with the selected theme, layout, optional `--mode deck` (16:9 keyboard-navigable presentation slides), single-source `--data` (for `{{metric}}` interpolation, build-time conservation assertions, and `--data-drawer` offline CSV export), and `--responsive-slots` (auto-renders both desktop and `360px` mobile SVGs for `.json` chart slots):
@@ -72,7 +68,7 @@ Use this route for everyday business dashboards, executive reports, analytical b
    ```
    (Add `--strict-contrast` for high-stakes executive presentations.)
    - Fix **every blocking defect** (`document-overflow-x`, `svg-viewbox-overflow`, `svg-text-overlap`, `scroll-hidden-sections`, `countup-unfinished-kpi`, `page-errors`, `console-errors`, `blocked-external-resources`).
-   - Review warnings (`low-contrast`, `chart-monotony`, `tiny-text`, `svg-tiny-text`, `non-tabular-numerals`, `heading-below-fold`) — if `chart-monotony` fires on a multi-chart report, swap redundant plain bars to the shape-matched higher-order charts recommended by `recommend-charts.mjs` — and **open the saved `desktop-fold.png`, `desktop-full.png`, `mobile-fold.png` screenshots** to inspect hierarchy, spacing, and visual coherence. Repair and re-run before handoff.
+   - Review warnings (`low-contrast`, `chart-monotony`, `tiny-text`, `svg-tiny-text`, `non-tabular-numerals`, `heading-below-fold`) — if `chart-monotony` fires, check whether repetition supports comparison or wastes space — and **open the saved `desktop-fold.png`, `desktop-full.png`, `mobile-fold.png` screenshots** to inspect hierarchy, spacing, and visual coherence. Apply the composition review in `references/visual-design.md` to new designs. Repair and re-run before handoff.
    - If Playwright/Chromium is unavailable in the host, explicitly report browser QA as untested rather than claiming visual pass.
 
 ## 4. When to Escalate to Full P1–P4 Enterprise Workflow

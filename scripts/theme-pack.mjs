@@ -974,7 +974,7 @@ export const THEME_ROUTING_RULES = [
   {
     id: 'braun-instrument',
     rationale: 'Anodized hardware/instrument precision for manufacturing, battery/semiconductor engineering, SPC yield, tolerance, and SLA telemetry.',
-    keywords: ['电池', '固态', '芯片', '硬件', '制造', '量产', '良率', '公差', '产线', '工艺', '传感器', '运维', '可用性', 'sla', 'spc', 'telemetry', 'hardware', 'battery', 'semiconductor', 'manufacturing', 'tolerance', 'yield', 'instrument', 'device']
+    keywords: ['电池', '固态', '芯片', '硬件', '制造', '量产', '良率', '公差', '产线', '工艺', '传感器', '运维', '可用性', '超充', '充电', '充电桩', '电站', 'sla', 'spc', 'telemetry', 'hardware', 'battery', 'semiconductor', 'manufacturing', 'tolerance', 'yield', 'instrument', 'device', 'charging']
   },
   {
     id: 'scmp-cutaway',
@@ -1019,7 +1019,7 @@ export const THEME_ROUTING_RULES = [
   {
     id: 'ft-editorial',
     rationale: 'Borderless salmon newsprint for macroeconomics, corporate earnings, P&L bridges, channel revenue/margin briefs, and market commentary.',
-    keywords: ['财报', '宏观', '财经', '营收', '毛利率', '渠道', '估值', 'npv', '利润表', '商业评论', '季度经营', 'earnings', 'macro', 'revenue', 'margin', 'valuation', 'dcf', 'financial', 'quarterly', 'commercial']
+    keywords: ['财报', '宏观', '财经', '营收', '毛利率', '渠道', '估值', 'npv', '利润表', '商业评论', 'earnings', 'macro', 'revenue', 'margin', 'valuation', 'dcf', 'financial', 'commercial']
   }
 ];
 

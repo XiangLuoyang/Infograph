@@ -10,8 +10,8 @@
       },
       {
         "path": "references/design-principles.md",
-        "bytes": 4044,
-        "sha": "030e1e9ee4f55042ca2423c7ffed0c49be9a7aeb"
+        "bytes": 4132,
+        "sha": "7c9d55fe55e4c344c3cd28367efe5c7417d4137b"
       }
     ],
     "standard": [
@@ -22,8 +22,8 @@
       },
       {
         "path": "references/visual-design.md",
-        "bytes": 4052,
-        "sha": "76371da858ed8f089151eba77bf00c2752f09353"
+        "bytes": 4651,
+        "sha": "2aa8551f9c48a93cc71184a7a70cb08dfe406278"
       }
     ],
     "narrative": [

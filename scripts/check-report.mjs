@@ -456,6 +456,62 @@ export async function checkReport(file,{out=null,allowNetwork=false,strictContra
 
    const blocking=[...audit.blocking];
    const warnings=[...audit.warnings];
+
+   // Detect visible position:sticky/fixed bars that slice through charts, headings, or controls during scroll/export
+   const stickyHits=await page.evaluate(()=>{
+    const root=document.documentElement;
+    const bars=[...document.querySelectorAll('*')].filter(el=>{
+     const cs=getComputedStyle(el);
+     if(cs.position!=='sticky'&&cs.position!=='fixed')return false;
+     if(cs.display==='none'||cs.visibility!=='visible'||Number(cs.opacity)<=0.05)return false;
+     const r=el.getBoundingClientRect();
+     return r.width>=innerWidth*0.45&&r.height>=24&&r.height<=180;
+    });
+    if(!bars.length)return [];
+    const targets=[...document.querySelectorAll('svg,h1,h2,h3,input[type="range"]')].filter(el=>{
+     const cs=getComputedStyle(el);
+     if(cs.display==='none'||cs.visibility!=='visible'||Number(cs.opacity)<=0.05)return false;
+     const r=el.getBoundingClientRect();
+     return r.width>=40&&r.height>=16;
+    });
+    const probeHits=()=>{
+     const found=[];
+     for(const bar of bars){
+      const br=bar.getBoundingClientRect();
+      if(br.height<20||br.bottom<=0||br.top>=innerHeight)continue;
+      for(const t of targets){
+       if(bar.contains(t)||t.contains(bar))continue;
+       const tr=t.getBoundingClientRect();
+       const ox=Math.min(br.right,tr.right)-Math.max(br.left,tr.left);
+       const oy=Math.min(br.bottom,tr.bottom)-Math.max(br.top,tr.top);
+       if(ox>=40&&oy>=12){
+        found.push({bar:(bar.id||bar.className||bar.tagName).toString().slice(0,48),target:(t.id||t.tagName).toString().slice(0,48),overlapPx:[Math.round(ox),Math.round(oy)]});
+        if(found.length>=5)return found;
+       }
+      }
+     }
+     return found;
+    };
+    const origY=window.scrollY;
+    let hits=probeHits();
+    if(!hits.length&&root.scrollHeight>innerHeight+200){
+     const midTarget=targets.find(t=>{
+      const absTop=t.getBoundingClientRect().top+origY;
+      return absTop>280&&t.getBoundingClientRect().height>=80;
+     })||targets.find(t=>t.getBoundingClientRect().top+origY>280);
+     if(midTarget){
+      const targetY=Math.max(0,Math.round(midTarget.getBoundingClientRect().top+origY-16));
+      window.scrollTo(0,targetY);
+      hits=probeHits();
+      window.scrollTo(0,origY);
+     }
+    }
+    return hits;
+   });
+   if(stickyHits.length){
+    warnings.push({kind:'sticky-occlusion',count:stickyHits.length,samples:stickyHits,message:'Visible position:sticky/fixed bar overlaps charts, headings, or controls during scroll/export; prefer a non-sticky inline status strip or compact corner inspector that stays clear of full-page screenshots.'});
+   }
+
    const layoutComparison=layoutFingerprint?compareLayoutHistory(vp,layoutFingerprint,history):null;
    if(layoutComparison?.matches.length){
     warnings.push({kind:'layout-similarity',matches:layoutComparison.matches,message:'The initial layout resembles past reports at this viewport. Review whether the repeated composition serves the reader’s task.'});

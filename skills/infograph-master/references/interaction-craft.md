@@ -1,10 +1,10 @@
 # Chart Selection & Interaction Craft Playbook (Route A1 — Operationalized from Repo Ontology & Paradigms)
 
-Use this playbook to turn static reports into **The Pudding / Financial Times / Stripe-caliber interactive analytical artifacts**. It operationalizes the repository's representation ontology (`catalog/types.csv`, 630 types / 24 families), business paradigms (`repo:docs/research/business-channel-process-visual-paradigms.md`), interaction grammar (`visual-intelligence/interaction-grammar.json`), disclosure patterns (`visual-intelligence/disclosure-patterns.json`), and `references/contextual-focus.md`.
+Use this playbook to choose interactions that help readers investigate the evidence. It operationalizes the repository's representation ontology (`catalog/types.csv`, 630 types / 24 families), business paradigms (`repo:docs/research/business-channel-process-visual-paradigms.md`), interaction grammar (`visual-intelligence/interaction-grammar.json`), disclosure patterns (`visual-intelligence/disclosure-patterns.json`), and `references/contextual-focus.md`.
 
-## 1. Break Bar-Chart Gravity & Choose the Right Chart (82 Publication Types Across All 24/24 Catalog Families)
+## 1. Choose an Encoding After Composition (82 Publication Types Across All 24/24 Catalog Families)
 
-Models default to plain bar charts because bars rarely fail mechanically — even when they hide narrow rate swings, 2D efficiency quadrants, flows, or outliers. **Before writing HTML**, run the deterministic data-shape / intent / family recommender (which also auto-escalates complex physical cutaways → Route A3, interactive 3D assemblies → Route A4, and swimlane flowcharts → Route A2):
+Models default to plain bar charts because bars rarely fail mechanically — even when they hide narrow rate swings, 2D efficiency quadrants, flows, or outliers. After selecting the composition, optionally consult the deterministic data-shape / intent / family recommender (which also auto-escalates complex physical cutaways → Route A3, interactive 3D assemblies → Route A4, and swimlane flowcharts → Route A2):
 
 ```sh
 node scripts/recommend-charts.mjs --brief "<multi-section outline>" --with-schema   # auto-deduplicated plan + runnable JSON
@@ -16,11 +16,11 @@ node scripts/render-chart.mjs --schema <chart-type>                  # minimal r
 node scripts/render-chart.mjs --exploded-3d <out.html>               # zero-CDN interactive 3D exploded assembly
 ```
 
-Enforce the **Bar-Chart Quota & Anti-Repetition Gate**: in any `>= 3`-chart dashboard, use plain `direct-bar` / column charts in at most **1–2 slots** (strictly for single-scalar ranking), never place two plain bar sections back-to-back, never repeat one chart type for `>= 50%` of a `>= 4`-chart report, and treat `WARN: chart-monotony` or `WARN: chart-repetition` from `check-report.mjs` as a signal to upgrade via `--brief` + `--schema`.
+Review `chart-monotony` and `chart-repetition` warnings for redundant evidence. Keep repeated encodings where consistent scales simplify comparison. Choose a different encoding only when it improves the reader's task.
 
 All **82 chart types** below dispatch through `renderChart(type, spec)` in `visual-intelligence/chart-craft.mjs` (zero-dependency, Node + Browser universal, inheriting all 10 Visual World CSS tokens):
 
-| Reader Question | Anti-Pattern to Ban | Use This `chart-craft.mjs` Renderer |
+| Reader Question | Potential mismatch | Candidate `chart-craft.mjs` Renderer |
 |---|---|---|
 | Volume + narrow rate over time (`36%–38%`) | Stretched dual-axis overlay | **`synced-trend`** (synchronized 2-panel + inflection pins + crosshair) |
 | Narrow rate fluctuation vs mean (`44%–46%`) | 0%–65% flat-fence column chart | **`deviation-bar`** (baseline-centered `+/-pp` diverging bars) |

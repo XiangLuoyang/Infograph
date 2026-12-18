@@ -212,7 +212,54 @@ const dsm = renderChart('dependency-matrix', {
 });
 assert.ok(dsm.includes('循环依赖') && dsm.includes('data-ig-chart="dependency-matrix"'));
 
-// 15. Every single one of the 82 chart types has a runnable schema that renders valid SVG
+// 15. V2.4.1 chart-craft regressions: percentage waterfall caps at 100% + pp delta, dumbbell/slope use pp, quadrant median anchor stays neutral + integer ticks drop .0
+const wfPct = renderChart('waterfall', {
+  unit: '%',
+  steps: [
+    { label: 'V1总体', value: 89.0, kind: 'start' },
+    { label: '结构效应', value: 3.9, kind: 'delta' },
+    { label: '体验效应', value: -2.8, kind: 'delta' },
+    { label: 'V2总体', value: 90.1, kind: 'total' }
+  ]
+});
+assert.ok(!wfPct.includes('150%'), 'Percentage waterfall must never stretch Y-axis to 150%');
+assert.ok(wfPct.includes('100%') && wfPct.includes('+3.9pp') && wfPct.includes('−2.8pp'), 'Percentage waterfall should cap at 100% and render pp deltas');
+
+const sgPct = renderChart('slopegraph', {
+  unit: '%',
+  items: [
+    { entity: 'city', label: '市区', start: 95.0, end: 94.0 },
+    { entity: 'hwy', label: '高速', start: 85.0, end: 81.0 }
+  ]
+});
+assert.ok(sgPct.includes('−1.0pp') && sgPct.includes('−4.0pp'), 'Percentage slopegraph should render pp deltas');
+
+const dbPct = renderChart('dumbbell-gap', {
+  unit: '%',
+  items: [
+    { label: '市区常规站', start: 95.0, end: 94.0 },
+    { label: '高速高峰站', start: 85.0, end: 81.0 }
+  ]
+});
+assert.ok(dbPct.includes('−1.0pp') && dbPct.includes('−4.0pp') && !dbPct.includes('105%'), 'Percentage dumbbell-gap should cap at 100% and render pp deltas');
+
+const qbAnchor = renderChart('quadrant-bubble', {
+  xUnit: '座',
+  yUnit: '%',
+  quadrantPolarity: 'bottom-right-good',
+  riskQuadrant: 'topRight',
+  quadrants: { topLeft: '小而挤', topRight: '大而挤', bottomLeft: '小而畅', bottomRight: '大而畅' },
+  items: [
+    { label: '华东', x: 420, y: 31, size: 420 },
+    { label: '华中', x: 150, y: 19, size: 150 },
+    { label: '西北', x: 45, y: 6, size: 45 }
+  ]
+});
+assert.ok(qbAnchor.includes('中位 150座') && !qbAnchor.includes('150.0座'), 'Integer quadrant ticks should drop trailing .0');
+assert.ok(qbAnchor.includes('fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="700">大而挤<'), 'Explicit riskQuadrant should tint topRight risk');
+assert.ok(!qbAnchor.match(/data-ig-label="华中"[^>]*><circle[^>]*var\(--ig-down/), 'Median-intersection point must not auto-color as risk');
+
+// 16. Every single one of the 82 chart types has a runnable schema that renders valid SVG
 assert.equal(Object.keys(CHART_SCHEMAS).length, CHART_TYPES.length, 'CHART_SCHEMAS must match CHART_TYPES count');
 for (const ct of CHART_TYPES) {
   const schema = getChartSchema(ct);

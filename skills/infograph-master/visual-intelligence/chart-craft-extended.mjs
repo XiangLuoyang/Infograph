@@ -480,7 +480,8 @@ export function renderDumbbellGap(spec) {
   const rawSpan = Math.max(1, rawMax - rawMin);
   // Zoom cleanly onto non-zero band when values sit in a tight upper range (e.g. 36%–50%) so dumbbells never collapse into tiny dots
   const vMin = rawMin > 0 && rawSpan < rawMax * 0.45 ? Math.max(0, Math.floor((rawMin - rawSpan * 0.25) / 5) * 5) : Math.min(0, rawMin);
-  const vMax = Math.ceil((rawMax + rawSpan * 0.2) / 5) * 5;
+  const rawVMax = Math.ceil((rawMax + rawSpan * 0.2) / 5) * 5;
+  const vMax = unit === '%' && rawMax <= 100 ? Math.min(100, rawVMax) : rawVMax;
   const px = v => padL + ((v - vMin) / Math.max(1e-6, vMax - vMin)) * plotW;
 
   let s = svgHeader(width, H, title || '哑铃差距对比图', id, 'dumbbell-gap');
@@ -509,7 +510,8 @@ export function renderDumbbellGap(spec) {
     const positive = it.invertPolarity ? diff <= 0 : diff >= 0;
     const col = positive ? T.up : T.down;
     const sign = diff >= 0 ? '+' : '−';
-    const gapDisp = `${sign}${Math.abs(diff).toFixed(1)}${unit}`;
+    const deltaUnit = spec?.deltaUnit ?? (unit === '%' ? 'pp' : unit);
+    const gapDisp = `${sign}${Math.abs(diff).toFixed(1)}${deltaUnit}`;
 
     s += `<g class="ig-entity-item" data-ig-entity="${esc(it.entity || it.label)}" data-ig-label="${esc(it.label)}" data-ig-value="${Number(it.start).toFixed(1)}${esc(unit)} → ${Number(it.end).toFixed(1)}${esc(unit)}（${esc(gapDisp)}）" data-ig-detail="${esc(it.note || `${startLabel} vs ${endLabel}`)}" style="cursor:pointer">`;
     s += `<text x="${padL - 10}" y="${fmt(cy + 4)}" text-anchor="end" fill="${T.ink}" font-size="11.5" font-weight="600">${esc(it.label)}</text>`;

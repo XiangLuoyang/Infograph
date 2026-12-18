@@ -79,6 +79,7 @@ assert.equal(recommendTheme('航空发动机剖切爆炸图与装配结构拆解
 assert.equal(recommendTheme('全国省市物流基地经纬度发运流向地图').recommended, 'imhof-atlas');
 assert.equal(recommendTheme('微服务分布式链路追踪、时序交互与依赖矩阵').recommended, 'beck-transit');
 assert.equal(recommendTheme('季度财报营收、毛利率与渠道商业评论').recommended, 'ft-editorial');
+assert.equal(recommendTheme('极光超充网络 2026 Q3 经营与技术复盘，充电桩与电网负荷').recommended, 'braun-instrument');
 assert.equal(recommendTheme('未知通用主题').recommended, 'tufte-unigrid');
 
 console.log(`test-theme-pack: PASS (${ids.length} iconic visual worlds x 10 contrast pairs + 4-modality contracts + aliases + galleries + theme router)`);

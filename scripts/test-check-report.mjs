@@ -227,7 +227,24 @@ try{
  assert.equal(substantiveRes.status,'pass');
  assert.ok(!substantiveRes.viewports[0].warnings.some(w=>w.kind==='word-report-collapse'),'substantive primary visual should not trigger word-report-collapse');
 
- console.log('PASS: check-report browser QA (layout defects, contrast, flowcharts, M4, static-first, layout similarity, unused interact, word collapse, and local opt-in)');
+ // 12. Warn when a full-width sticky bar slices through charts/headings during scroll/export
+ const stickyHtml=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+  *{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:15px/1.6 system-ui}
+  .sticky-focus{position:sticky;top:0;width:100%;height:44px;background:#f7f2ea;border-bottom:1px solid #ccc;padding:10px 24px;z-index:10}
+  section{padding:24px;min-height:620px}
+ </style></head><body>
+  <section><h1>Sticky Occlusion Fixture</h1><p>Lead section above sticky focus bar.</p></section>
+  <div class="sticky-focus" id="focus-bar">联动焦点：点击图元聚焦</div>
+  <section><h2>全国大区地图</h2><svg id="china-map" width="680" height="360" viewBox="0 0 680 360"><rect x="10" y="10" width="660" height="340" fill="#2c5e4f"/></svg></section>
+  <section><h2>底部明细</h2><p>Bottom spacer to ensure page scrolling.</p></section>
+ </body></html>`;
+ const stickyFile=join(temp,'sticky-occlusion.html');
+ writeFileSync(stickyFile,stickyHtml);
+ const stickyRes=run([stickyFile,'--out',join(temp,'sticky-out'),...vpArgs],true);
+ assert.equal(stickyRes.status,'pass');
+ assert.ok(stickyRes.viewports[0].warnings.some(w=>w.kind==='sticky-occlusion'),'expected sticky-occlusion warning for sticky bar covering SVG/heading');
+
+ console.log('PASS: check-report browser QA (layout defects, contrast, flowcharts, M4, static-first, layout similarity, unused interact, word collapse, sticky occlusion, and local opt-in)');
 }finally{
  rmSync(temp,{recursive:true,force:true});
 }

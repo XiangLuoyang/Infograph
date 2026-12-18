@@ -20,11 +20,23 @@ Before writing any SVG, probe image-generation capability in 2 seconds:
    - If `"available": true` (e.g. `GEMINI_API_KEY` or `OPENAI_API_KEY` configured), **use Track B** via `node scripts/generate-metaphor-plate.mjs --world <visual-world-id> --prompt ... --out plate1.png` and `--edit plate1.png --world <visual-world-id> --prompt ... --out plate2.png`. Passing `--world` (e.g. `scmp-cutaway`, `braun-instrument`, `feltron-nocturne`, `data-humanism`, `pandemic-ledger`) automatically injects that visual world's studio backdrop, lighting direction, and material language from `visual-intelligence/report-themes.json`.
    - **No Silent Degradation**: Fall back to **Track A** only if neither native image tools nor `--probe` are available (or the user explicitly asks for pure code / dynamic N). Whenever degrading to Track A due to missing image generation, you **MUST** explicitly inform the user that no image-generation model was detected (so visual realism/material fidelity will be lower than Track B) and surface the quick setup snippet (`mkdir -p ~/.config/infograph && printf 'GEMINI_API_KEY="<key>"\n' > ~/.config/infograph/env && chmod 600 ~/.config/infograph/env` using a key from `https://aistudio.google.com/apikey`, or `OPENAI_API_KEY`).
 
-### Fill-in-the-Blanks Orthographic Clean-Plate Prompt Skeletons (for Track B)
-- **Dark Studio Industrial Cutaway** *(standalone executive briefs / obsidian stages)*:
-  `Strict straight-on 16:9 orthographic front elevation (zero perspective tilt, zero angle). Matte obsidian studio background (#090C11), top 24% completely clean empty negative space for live UI callouts. STRICTLY ZERO text, letters, numbers, or logos. Museum-grade brushed gunmetal steel, machined steel flanges, thick clear borosilicate glass, dark basalt stone base. Subject: [describe continuous apparatus, N evenly spaced valves/ports, interior fluid state, catch basin, and base plinth].`
-- **Light Architectural Paper Studio Cutaway** *(embedding into light/warm-paper dashboards like #F4F1EA / #E9E7E1)*:
-  `Strict straight-on 16:9 orthographic front elevation (zero perspective tilt). Seamless warm archival studio paper backdrop (#F8F7F2), top 24% completely clean empty negative space for live UI readouts. STRICTLY ZERO text, letters, numbers, or logos. Deep oxidized charcoal steel and dark brushed bronze hardware frames, thick crystal-clear EMPTY borosilicate glass chambers, crisp studio architectural softbox lighting. Subject: [describe closed 4-wall vessels, bottom/top manifold header with bolted flanges, valve mechanism, and empty glass sight-columns].`
+### Match Physical Archetype to Mechanism (Never Force Tanks & Valves onto Every Topic)
+
+Choose the physical apparatus family from the **mechanism's actual physics**, not from a single hydraulic template:
+- **Capacity, Flow & Leakage** (budgets, queues, throughput, attrition) → closed vessels, sight-columns, manifolds, valves, weirs.
+- **Leverage, Trade-offs & Coupled Friction** (pricing elasticity, incentives, debt cycles) → geared trains, counterweights, balance beams, escapements, tension springs.
+- **Filtering, Signal & Classification** (model evaluation, funnel selection, noise vs. signal) → optical prisms, aperture blades, collimators, layered lenses, spectrographs.
+- **Load, Stress & Structural Fragility** (SLA ceilings, single points of failure, organizational load) → truss spans, keystone arches, cantilevers, strain gauges.
+- **Hidden Confounders & Layered History** (Simpson's paradox, unobserved variables, legacy debt) → geological strata, subterranean thermal/pressure uplift, fault lines, archaeological cross-sections.
+- **Routing, Thermal & Energy Saturation** (compute walls, EV charging grids, network backpressure) → busbars, heat-sink fins, circuit breakers, transformer coils.
+
+Match the **studio atmosphere** (light museum paper, anodized cleanroom, basalt darkroom, drafting vellum, or a subject-native custom palette) to the host report rather than defaulting every plate to dark obsidian or salmon paper.
+
+### Example Orthographic Clean-Plate Prompt Skeletons (for Track B — Adapt Apparatus & Materials)
+- **Example A · Light Architectural Paper Studio (e.g., Structural / Optical / Hydraulic Cutaway)**:
+  `Strict straight-on 16:9 orthographic front elevation (zero perspective tilt). Seamless warm archival or cool drafting paper backdrop (#F8F7F2 or subject-matched matte paper), top 22–24% completely clean empty negative space for live UI readouts. STRICTLY ZERO text, letters, numbers, or logos. High-contrast oxidized charcoal steel, machined brass/anodized aluminum, and domain-authentic materials (e.g., clear borosilicate glass, optical prisms, truss beams, or stratified mineral layers), crisp studio architectural softbox lighting. Subject: [describe the unified domain-native apparatus, its N calibrated zones/ports, and physical state].`
+- **Example B · Dark Studio Industrial / Telemetry Elevation (only when dark stage fits the domain)**:
+  `Strict straight-on 16:9 orthographic front elevation (zero perspective tilt, zero angle). Matte obsidian or mineral basalt studio background (#090C11), top 22–24% completely clean empty negative space for live UI callouts. STRICTLY ZERO text, letters, numbers, or logos. Museum-grade brushed gunmetal steel, machined housings, calibrated optical/thermal/mechanical elements. Subject: [describe continuous apparatus, active load/signal path, and base plinth].`
 
 Offload lighting, glass refraction, and material realism to photorealistic clean plates whenever an image generation tool is available:
 
@@ -45,22 +57,21 @@ Offload lighting, glass refraction, and material realism to photorealistic clean
   5. **Zero Tab-Switch Reload Flicker**: never reparent a live `<iframe>` via `appendChild` when switching tabs (reparenting reloads `srcdoc` and flashes a blank white void). Mount the metaphor stage inline inside the tab DOM or toggle visibility in place without moving the iframe node.
 
 - **Track A — Unified Procedural Engineering Cutaway** *(only when image generation is unavailable/unauthorized, or component count changes dynamically at runtime)*
-  Must obey **ALL 6 Concrete Anti-Ugly Rules** (no exceptions):
-  1. **Closed 4-Wall Vessels Only**: Every tank and vertical sight-column must have **all four enclosing structural walls + bolted end-caps/flanges** + recessed interior chamber. **NEVER draw open `[` C-bracket tanks missing a side wall.**
-  2. **Manifolds Never Pierce Viewing Windows**: Route distribution/collector manifolds **below the bottom flange or above the top cap** via short flanged T-junctions. **NEVER run a horizontal pipe across the middle of vertical sight-glass columns** where it cuts across liquid levels or ticks.
+  Must obey **ALL 6 Concrete Anti-Ugly Rules** (no exceptions — adapt the silhouette to the chosen archetype, not only hydraulic tanks):
+  1. **Closed, Grounded Housings Only**: Every vessel, chamber, optical housing, or structural bay must have **complete enclosing walls/frames + end-caps/joints** + recessed interior depth. **NEVER draw open `[` C-bracket containers missing a side wall.**
+  2. **Connectors Never Pierce Reading Windows**: Route manifolds, shafts, busbars, or linkages **outside the active reading window** (below bottom flanges, above top caps, or through dedicated ports). **NEVER run a bar or pipe across the middle of scale columns, gauges, or labels.**
   3. **Use Exact High-Contrast Material Palettes (Ban Grey-on-Grey Soup)**:
-     - *On Light Paper / Editorial Dashboards (`#F4F1EA` / `#E9E7E1`)*:
-       - Hardware frame gradient: **Deep oxidized charcoal steel** `#242C2F` → `#445156` → `#1A2022` (or dark bronze `#4A3B2C` → `#735D47` → `#2E241A`) — **`>= 4.5:1` contrast vs paper**! **NEVER use pale grey `#8x/#9x/#ax` frames on light paper.**
-       - Glass cavity interior: recessed `#E3E8E6` with subtle inner side-wall shadow `rgba(20,30,34,0.16)` (or dark smoked `#192125` cutaway chamber).
-       - Saturated fluid fills: `#1B6E60` / `#268A79` (healthy emerald-teal), `#C44232` (negative/alert vermilion), `#C58222` (threshold amber). **NEVER muddy grey-green `#7d9089`.**
+     - *On Light Paper / Drafting Stages (`#F4F1EA` / `#F4F4F1` / `#E9E7E1`)*:
+       - Structural frame gradient: **Deep oxidized charcoal steel** `#242C2F` → `#445156` → `#1A2022` (or dark bronze `#4A3B2C` → `#735D47` → `#2E241A`) — **`>= 4.5:1` contrast vs paper**! **NEVER use pale grey `#8x/#9x/#ax` frames on light paper.**
+       - Recessed interior cavity: `#E3E8E6` with subtle inner side-wall shadow `rgba(20,30,34,0.16)` (or dark smoked `#192125` cutaway chamber).
+       - Saturated signal/state fills: `#1B6E60` / `#268A79` (healthy emerald-teal), `#C44232` (negative/alert vermilion), `#C58222` (threshold amber). **NEVER muddy grey-green `#7d9089`.**
      - *On Dark Obsidian Instrument Stages (`#0A0E14`)*:
        - Hardware frame gradient: `#475569` → `#1C2430` → `#0F151D` with specular top rim `rgba(255,255,255,0.18)`.
-       - Fluid fills: luminous `#2DD4BF` / `#38BDF8` (steady) vs `#EF4444` / `#F59E0B` (overload/leak).
-  4. **Real Mechanical Silhouettes**:
-     - Draw valves with **bolted inlet/outlet flanges + tapered valve housing + rising bonnet + threaded stem + spoked handwheel + visible gate/aperture slot** — never a plain grey rectangle with a stick.
-     - Draw sight-glass liquid with a **bright `2px` top meniscus line**, subtle inner side shadows, and a diagonal glass sheen overlay (`linearGradient`).
-     - Terminate every pipe-to-tank or pipe-to-column join with a bolted flange collar.
-  5. **Transparent Cutaway Windows**: When layering `<canvas>` fluid behind an SVG pipe/tank, draw top and bottom steel walls separately — never cover the glass window with an opaque background `rect`.
+       - Active state fills: luminous `#2DD4BF` / `#38BDF8` (steady) vs `#EF4444` / `#F59E0B` (overload/leak).
+  4. **Real Mechanical / Physical Silhouettes (Domain-Native)**:
+     - Render real functional geometry for the chosen archetype—e.g. bolted flanges + valve bonnet/stem/handwheel (for hydraulic), toothed gears/fulcrums (for mechanical), beveled prisms/apertures (for optical), or finned busbars/insulators (for electrical)—never plain grey rectangles with sticks.
+     - For sight-glass/gauge interiors, include a crisp `2px` level highlight, subtle inner side shadows, and a subtle surface sheen overlay (`linearGradient`).
+  5. **Transparent Cutaway Windows**: When layering `<canvas>` dynamics behind an SVG frame, draw top and bottom frame walls separately — never cover the active window with an opaque background `rect`.
   6. **Honest & Consistent Badge**:
      - Continuous formula-calibrated simulator → badge **`公式联动示意 · 几何高度按规划公式校准，装置外形为示意`** (never paste `定性机制示意 · 非实测财务数值` onto calibrated numbers).
      - Pure qualitative mechanism → badge **`定性机制示意 · 非实测财务数值`**.

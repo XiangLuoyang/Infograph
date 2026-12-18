@@ -452,12 +452,16 @@ export function renderWaterfall(spec) {
     title = '',
     subtitle = '',
     unit = '',
+    deltaUnit = null,
     steps = [],
     target = null,
+    yMin: customYMin = null,
+    yMax: customYMax = null,
     width = 760
   } = spec ?? {};
   if (!Array.isArray(steps) || steps.length < 2) throw new Error('waterfall requires at least 2 steps');
 
+  const resolvedDeltaUnit = deltaUnit ?? (unit === '%' ? 'pp' : unit);
   const padL = 56, padR = target ? 118 : 24;
   const header = renderTitleBlock(title, subtitle, 16, 24);
   const topY = header.y + 18;
@@ -467,7 +471,7 @@ export function renderWaterfall(spec) {
 
   // Compute running intervals
   let running = 0;
-  const bars = steps.map(st => {
+  const rawBars = steps.map(st => {
     const v = Number(st.value) || 0;
     if (st.kind === 'start') {
       running = v;
@@ -481,9 +485,16 @@ export function renderWaterfall(spec) {
     return { ...st, y0, y1: running, end: running };
   });
 
-  const allY = [0, ...bars.flatMap(b => [b.y0, b.y1]), ...(target ? [Number(target.value) || 0] : [])];
-  const minY = Math.min(0, ...allY);
-  const maxY = niceMax(Math.max(...allY) * 1.12);
+  const allY = [0, ...rawBars.flatMap(b => [b.y0, b.y1]), ...(target ? [Number(target.value) || 0] : [])];
+  const rawMin = Math.min(0, ...allY);
+  const rawMax = Math.max(...allY);
+  const minY = Number.isFinite(customYMin) ? Number(customYMin) : rawMin;
+  const maxY = Number.isFinite(customYMax)
+    ? Number(customYMax)
+    : (unit === '%' && minY >= 0 && rawMax <= 100
+      ? (rawMax >= 70 ? 100 : Math.min(100, niceMax(rawMax * 1.08)))
+      : niceMax(rawMax * 1.12));
+  const bars = rawBars.map(b => (b.kind === 'start' || b.kind === 'total') ? { ...b, y0: minY } : b);
   const span = Math.max(1e-6, maxY - minY);
   const py = v => topY + chartH - ((v - minY) / span) * chartH;
 
@@ -494,9 +505,9 @@ export function renderWaterfall(spec) {
   s += header.svg;
 
   // Clean horizontal guides
-  [0, maxY * 0.5, maxY].forEach(v => {
+  [minY, minY + (maxY - minY) * 0.5, maxY].forEach((v, idx) => {
     const y = py(v);
-    s += `<line x1="${padL}" y1="${fmt(y)}" x2="${width - padR}" y2="${fmt(y)}" stroke="${v === 0 ? DEFAULT_TOKENS.ink : DEFAULT_TOKENS.border}" stroke-width="${v === 0 ? 1.2 : 0.8}"/>`;
+    s += `<line x1="${padL}" y1="${fmt(y)}" x2="${width - padR}" y2="${fmt(y)}" stroke="${idx === 0 ? DEFAULT_TOKENS.ink : DEFAULT_TOKENS.border}" stroke-width="${idx === 0 ? 1.2 : 0.8}"/>`;
     s += `<text x="${padL - 8}" y="${fmt(y + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10.5" font-family="${DEFAULT_TOKENS.fontMono}">${esc(defaultNumberFormat(v, unit))}</text>`;
   });
 
@@ -526,7 +537,7 @@ export function renderWaterfall(spec) {
     }
 
     s += `<rect x="${fmt(x)}" y="${fmt(top)}" width="${fmt(colW)}" height="${fmt(h)}" rx="2" fill="${fill}"/>`;
-    const disp = b.display ?? ((isTotal ? '' : (isNeg ? '−' : '+')) + defaultNumberFormat(Math.abs(Number(b.value) || 0), unit));
+    const disp = b.display ?? ((isTotal ? '' : (isNeg ? '−' : '+')) + defaultNumberFormat(Math.abs(Number(b.value) || 0), isTotal ? unit : resolvedDeltaUnit));
     let labelY = isNeg ? Math.min(topY + chartH - 4, bot + 15) : Math.max(topY - 4, top - 7);
     if (targetY !== null && Math.abs(labelY - targetY) < 11) {
       labelY = isNeg ? Math.min(topY + chartH - 4, targetY + 14) : Math.max(topY - 6, targetY - 10);
@@ -880,7 +891,8 @@ export function renderSlopegraph(spec) {
     const entityId = it.entity || it.id || it.label;
     const d1 = it.startDisplay ?? defaultNumberFormat(it.start, unit);
     const d2 = it.endDisplay ?? defaultNumberFormat(it.end, unit);
-    const diffDisp = `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)}${unit}`;
+    const deltaUnit = spec?.deltaUnit ?? (unit === '%' ? 'pp' : unit);
+    const diffDisp = `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)}${deltaUnit}`;
 
     s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(it.label)}" data-ig-value="${esc(d1)} → ${esc(d2)}（${esc(diffDisp)}）" data-ig-detail="${esc(it.note || `${leftTitle}至${rightTitle}变化`)}" style="cursor:pointer">`;
     s += `<line x1="${leftX}" y1="${fmt(y1)}" x2="${rightX}" y2="${fmt(y2)}" stroke="${col}" stroke-width="${isHighlight ? 2.4 : 1.4}" ${it.dashed ? 'stroke-dasharray="4 3"' : ''}/>`;
@@ -913,6 +925,8 @@ export function renderQuadrantBubble(spec) {
     yMedian = null,
     quadrants = ['低费高产 · 守住复制', '高费高产 · 控费扩量', '低费低产 · 查清短板', '高费低产 · 优先整改'],
     quadrantPolarity = 'top-left-good',
+    goodQuadrant = null,
+    riskQuadrant = null,
     items = [],
     width = 760,
     height = 360
@@ -941,9 +955,14 @@ export function renderQuadrantBubble(spec) {
 
   const sortedX = [...xs].sort((a, b) => a - b);
   const sortedY = [...ys].sort((a, b) => a - b);
-  const mx = Number.isFinite(xMedian) ? Number(xMedian) : sortedX[Math.floor(sortedX.length / 2)];
-  const my = Number.isFinite(yMedian) ? Number(yMedian) : sortedY[Math.floor(sortedY.length / 2)];
+  const medianOf = arr => {
+    const mid = Math.floor(arr.length / 2);
+    return arr.length % 2 === 0 ? (arr[mid - 1] + arr[mid]) / 2 : arr[mid];
+  };
+  const mx = Number.isFinite(xMedian) ? Number(xMedian) : medianOf(sortedX);
+  const my = Number.isFinite(yMedian) ? Number(yMedian) : medianOf(sortedY);
   const mxPx = px(mx), myPx = py(my);
+  const fmtAxis = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
 
   let s = svgHeader(width, H, title || '四象限诊断气泡图', id, 'data-ig-chart="quadrant-bubble"');
   s += header.svg;
@@ -967,7 +986,11 @@ export function renderQuadrantBubble(spec) {
     'bottom-right-good': { good: 'bottomRight', risk: 'topLeft' },
     neutral: { good: null, risk: null }
   };
-  const pol = polarityPairs[quadrantPolarity] ?? polarityPairs['top-left-good'];
+  const basePol = polarityPairs[quadrantPolarity] ?? polarityPairs['top-left-good'];
+  const pol = {
+    good: goodQuadrant !== null ? goodQuadrant : basePol.good,
+    risk: riskQuadrant !== null ? riskQuadrant : basePol.risk
+  };
 
   // Subtle quadrant zone tints matched to configured polarity
   if (pol.good) {
@@ -997,10 +1020,10 @@ export function renderQuadrantBubble(spec) {
   [0, 0.5, 1].forEach(k => {
     const xv = xMin + (xMax - xMin) * k;
     const yv = yMin + (yMax - yMin) * k;
-    s += `<text x="${fmt(px(xv))}" y="${fmt(topY + plotH + 16)}" text-anchor="${k === 0 ? 'start' : k === 1 ? 'end' : 'middle'}" fill="${DEFAULT_TOKENS.muted}" font-size="10" font-family="${DEFAULT_TOKENS.fontMono}">${xv.toFixed(1)}${esc(xUnit)}</text>`;
-    s += `<text x="${padL - 8}" y="${fmt(py(yv) + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10" font-family="${DEFAULT_TOKENS.fontMono}">${yv.toFixed(1)}${esc(yUnit)}</text>`;
+    s += `<text x="${fmt(px(xv))}" y="${fmt(topY + plotH + 16)}" text-anchor="${k === 0 ? 'start' : k === 1 ? 'end' : 'middle'}" fill="${DEFAULT_TOKENS.muted}" font-size="10" font-family="${DEFAULT_TOKENS.fontMono}">${fmtAxis(xv)}${esc(xUnit)}</text>`;
+    s += `<text x="${padL - 8}" y="${fmt(py(yv) + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.muted}" font-size="10" font-family="${DEFAULT_TOKENS.fontMono}">${fmtAxis(yv)}${esc(yUnit)}</text>`;
   });
-  s += `<text x="${fmt(padL + plotW / 2)}" y="${fmt(H - 6)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="11">${esc(xLabel)}（中位 ${mx.toFixed(1)}${esc(xUnit)}）</text>`;
+  s += `<text x="${fmt(padL + plotW / 2)}" y="${fmt(H - 6)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="11">${esc(xLabel)}（中位 ${fmtAxis(mx)}${esc(xUnit)}）</text>`;
   s += `<text x="14" y="${fmt(topY + plotH / 2)}" text-anchor="middle" fill="${DEFAULT_TOKENS.muted}" font-size="11" transform="rotate(-90 14 ${fmt(topY + plotH / 2)})">${esc(yLabel)}</text>`;
 
   // Draw bubbles sorted largest-first so small bubbles remain clickable on top
@@ -1019,6 +1042,8 @@ export function renderQuadrantBubble(spec) {
   })).sort((a, b) => b.r - a.r);
 
   const inQuadrant = (qKey, xVal, yVal) => {
+    // Points resting directly on the median crosshair are boundary anchors, not extreme risk/good outliers
+    if (Math.abs(xVal - mx) < 1e-9 && Math.abs(yVal - my) < 1e-9) return false;
     if (qKey === 'topLeft') return xVal <= mx && yVal >= my;
     if (qKey === 'topRight') return xVal > mx && yVal >= my;
     if (qKey === 'bottomLeft') return xVal <= mx && yVal < my;
@@ -1032,7 +1057,7 @@ export function renderQuadrantBubble(spec) {
     const fill = isRisk ? DEFAULT_TOKENS.down : isHealthy ? DEFAULT_TOKENS.up : DEFAULT_TOKENS.series[0];
     const entityId = nd.entity || nd.id || nd.label;
 
-    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(nd.label)}" data-ig-value="${Number(nd.x).toFixed(1)}${esc(xUnit)} · ${Number(nd.y).toFixed(2)}${esc(yUnit)}" data-ig-detail="${esc(nd.note || `规模 ${defaultNumberFormat(nd.size)}` )}" style="cursor:pointer">`;
+    s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(nd.label)}" data-ig-value="${fmtAxis(Number(nd.x))}${esc(xUnit)} · ${fmtAxis(Number(nd.y))}${esc(yUnit)}" data-ig-detail="${esc(nd.note || `规模 ${defaultNumberFormat(nd.size)}` )}" style="cursor:pointer">`;
     s += `<circle cx="${fmt(nd.cx)}" cy="${fmt(nd.cy)}" r="${fmt(nd.r)}" fill="${fill}" fill-opacity="0.72" stroke="${DEFAULT_TOKENS.surface}" stroke-width="1.5"/>`;
 
     // Greedy collision-free label placement (8 candidate offsets around bubble)

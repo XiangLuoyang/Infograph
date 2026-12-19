@@ -132,11 +132,12 @@ export function auditMetaphorHTML(rawHtml) {
       }
     }
 
-    // Warn if open-bracket tank helper pattern or missing glass sheen detected
-    if (!/glass|sheen|specular|meniscus/i.test(text)) {
+    // Warn on missing glass sheen / meniscus only when the apparatus actually uses a liquid/tank/vessel motif
+    const usesLiquidVesselMotif = /\b(?:tank|liquid|fluid|reservoir|vessel|aquarium|waterline|valve|siphon|pool|gauge-tube)\b|液位|水箱|储液|液面|液柱|透明舱/i.test(text);
+    if (usesLiquidVesselMotif && !/glass|sheen|specular|meniscus/i.test(text)) {
       warnings.push({
         id: 'missing-glass-sheen',
-        message: 'No glass/sheen/meniscus layer identifier detected; verify cutaway glass windows have specular highlights and meniscus lines.'
+        message: 'Liquid/vessel cutaway detected without a glass/sheen/meniscus layer identifier; verify cutaway glass windows have specular highlights and meniscus lines.'
       });
     }
   }

@@ -131,6 +131,16 @@ export function renderDirectBar(spec) {
   // Baseline vertical rule at x = barX
   s += `<line x1="${barX}" y1="${topY - 6}" x2="${barX}" y2="${topY + items.length * rowH - 6}" stroke="${DEFAULT_TOKENS.border}" stroke-width="1"/>`;
 
+  // Optional benchmark reference line drawn behind direct-value labels so text halos cleanly knock out dashes
+  const hasBenchmark = Boolean(benchmark && Number.isFinite(Number(benchmark.value)));
+  const benchX = hasBenchmark ? barX + (Math.abs(Number(benchmark.value)) / maxVal) * barW : null;
+  if (hasBenchmark) {
+    s += `<line x1="${fmt(benchX)}" y1="${topY - 8}" x2="${fmt(benchX)}" y2="${topY + items.length * rowH - 4}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+    const align = benchX > barX + barW * 0.72 ? 'end' : 'middle';
+    const tx = align === 'end' ? benchX - 4 : benchX;
+    s += `<text x="${fmt(tx)}" y="${topY - 12}" text-anchor="${align}" fill="${DEFAULT_TOKENS.ink}" font-size="11" font-weight="600">${esc(benchmark.label ?? '基准')} ${esc(benchmark.display ?? defaultNumberFormat(benchmark.value, unit))}</text>`;
+  }
+
   // Rows
   items.forEach((item, idx) => {
     const val = Number(item.value) || 0;
@@ -159,21 +169,16 @@ export function renderDirectBar(spec) {
     s += `<text x="${barX - 10}" y="${fmt(cy + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.ink}" font-size="${width <= 420 ? '11.5' : '12.5'}" font-weight="${item.highlight ? '700' : '500'}">${esc(item.label)}</text>`;
     // Bar
     s += `<rect x="${barX}" y="${fmt(by)}" width="${fmt(w)}" height="${barH}" rx="2" fill="${fill}"/>`;
-    // Attached direct label (barEnd + 8px)
+    // Crisp benchmark notch across bars that exceed the benchmark threshold
+    if (hasBenchmark && barX + w > benchX + 1) {
+      s += `<line x1="${fmt(benchX)}" y1="${fmt(by)}" x2="${fmt(benchX)}" y2="${fmt(by + barH)}" stroke="${DEFAULT_TOKENS.surface}" stroke-width="1.6" stroke-dasharray="3 2" opacity="0.92"/>`;
+    }
+    // Attached direct label (barEnd + 8px) with paper halo so dashed lines never slice through text
     const lx = barX + w + 8;
     const labelFill = item.role === 'risk' || item.role === 'negative' ? DEFAULT_TOKENS.down : DEFAULT_TOKENS.ink;
-    s += `<text x="${fmt(lx)}" y="${fmt(cy + 4)}" fill="${labelFill}" font-size="${width <= 420 ? '11.5' : '12.5'}" font-weight="700" style="font-variant-numeric:tabular-nums;paint-order:stroke;stroke:${DEFAULT_TOKENS.surface};stroke-width:4px;stroke-linejoin:round">${esc(disp)}${item.note ? `<tspan fill="${DEFAULT_TOKENS.muted}" font-weight="400" font-size="11"> · ${esc(item.note)}</tspan>` : ''}</text>`;
+    s += `<text x="${fmt(lx)}" y="${fmt(cy + 4)}" fill="${labelFill}" font-size="${width <= 420 ? '11.5' : '12.5'}" font-weight="700" style="font-variant-numeric:tabular-nums;paint-order:stroke;stroke:${DEFAULT_TOKENS.surface};stroke-width:5px;stroke-linejoin:round">${esc(disp)}${item.note ? `<tspan fill="${DEFAULT_TOKENS.muted}" font-weight="400" font-size="11"> · ${esc(item.note)}</tspan>` : ''}</text>`;
     s += '</g>';
   });
-
-  // Optional benchmark reference line drawn cleanly above bars with top callout
-  if (benchmark && Number.isFinite(Number(benchmark.value))) {
-    const bx = barX + (Math.abs(Number(benchmark.value)) / maxVal) * barW;
-    s += `<line x1="${fmt(bx)}" y1="${topY - 8}" x2="${fmt(bx)}" y2="${topY + items.length * rowH - 4}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="1.4" stroke-dasharray="4 3"/>`;
-    const align = bx > barX + barW * 0.72 ? 'end' : 'middle';
-    const tx = align === 'end' ? bx - 4 : bx;
-    s += `<text x="${fmt(tx)}" y="${topY - 12}" text-anchor="${align}" fill="${DEFAULT_TOKENS.ink}" font-size="11" font-weight="600">${esc(benchmark.label ?? '基准')} ${esc(benchmark.display ?? defaultNumberFormat(benchmark.value, unit))}</text>`;
-  }
 
   return s + '</svg>';
 }
@@ -1121,21 +1126,37 @@ export function renderBulletRange(spec) {
   } = spec ?? {};
   if (!items.length) throw new Error('bullet-range requires non-empty items');
 
-  const padL = 16, padR = 16;
+  const narrow = width <= 420;
+  const padL = narrow ? 10 : 16, padR = narrow ? 10 : 16;
   const header = renderTitleBlock(title, subtitle, padL, 24);
   const topY = header.y + 12;
-  const rowH = 38;
-  const labelW = Math.min(160, Math.max(96, Math.max(...items.map(i => String(i.label).length)) * 13));
-  const readoutW = 148;
-  const barX = padL + labelW;
-  const barW = Math.max(180, width - barX - readoutW - padR);
+  const rowH = narrow ? 50 : 38;
+  const estTextW = (str, px = 11.5) => {
+    let w = 0;
+    for (const ch of String(str)) w += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? px : px * 0.62;
+    return w;
+  };
+  const maxReadoutPx = Math.max(...items.map(it => {
+    const actual = Number(it.actual) || 0;
+    const target = Number(it.target) || 0;
+    const ratio = target > 0 ? (actual / target) * 100 : 0;
+    const txt = `${it.display ?? defaultNumberFormat(actual, unit)} (${ratio.toFixed(0)}%)`;
+    return estTextW(txt, 11.5) + 18;
+  }));
+  const labelW = narrow ? 0 : Math.min(168, Math.max(96, Math.max(...items.map(i => estTextW(i.label, 12.2))) + 14));
+  const readoutW = narrow ? 0 : Math.max(136, Math.min(220, Math.ceil(maxReadoutPx)));
+  const barX = narrow ? padL : padL + labelW;
+  const barW = narrow
+    ? Math.max(120, width - padL - padR)
+    : Math.max(140, width - barX - readoutW - padR);
   const H = topY + items.length * rowH + 14;
 
   let s = svgHeader(width, H, title || '目标子弹区间图', id, 'data-ig-chart="bullet-range"');
   s += header.svg;
 
   items.forEach((it, idx) => {
-    const cy = topY + idx * rowH + rowH / 2;
+    const rowTop = topY + idx * rowH;
+    const cy = narrow ? rowTop + 31 : rowTop + rowH / 2;
     const maxV = niceMax(Math.max(Number(it.max) || 0, Number(it.actual) || 0, Number(it.target) || 0, 1));
     const bands = Array.isArray(it.bands) && it.bands.length === 3 ? it.bands : [maxV * 0.55, maxV * 0.82, maxV];
     const xOf = v => barX + (Math.max(0, Math.min(maxV, Number(v) || 0)) / maxV) * barW;
@@ -1147,7 +1168,12 @@ export function renderBulletRange(spec) {
     const entityId = it.entity || it.id || it.label;
 
     s += `<g class="ig-entity-item" data-ig-entity="${esc(entityId)}" data-ig-label="${esc(it.label)}" data-ig-value="实际 ${esc(it.display ?? defaultNumberFormat(actual, unit))} / 目标 ${esc(it.targetDisplay ?? defaultNumberFormat(target, unit))}" data-ig-detail="达成率 ${ratio.toFixed(1)}%" style="cursor:pointer">`;
-    s += `<text x="${fmt(barX - 10)}" y="${fmt(cy + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.ink}" font-size="12" font-weight="600">${esc(it.label)}</text>`;
+    if (narrow) {
+      s += `<text x="${fmt(padL)}" y="${fmt(rowTop + 13)}" text-anchor="start" fill="${DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="600">${esc(it.label)}</text>`;
+      s += `<text x="${fmt(width - padR)}" y="${fmt(rowTop + 13)}" text-anchor="end" fill="${DEFAULT_TOKENS.ink}" font-size="11" font-weight="700" font-family="${DEFAULT_TOKENS.fontMono}">${esc(it.display ?? defaultNumberFormat(actual, unit))} <tspan fill="${barCol}" font-size="10">(${ratio.toFixed(0)}%)</tspan></text>`;
+    } else {
+      s += `<text x="${fmt(barX - 10)}" y="${fmt(cy + 4)}" text-anchor="end" fill="${DEFAULT_TOKENS.ink}" font-size="12" font-weight="600">${esc(it.label)}</text>`;
+    }
     // 3 qualitative Stephen Few range bands
     s += `<rect x="${fmt(barX)}" y="${fmt(cy - 10)}" width="${fmt(xOf(bands[2]) - barX)}" height="20" fill="${DEFAULT_TOKENS.subtle}" opacity="0.55"/>`;
     s += `<rect x="${fmt(barX)}" y="${fmt(cy - 10)}" width="${fmt(xOf(bands[1]) - barX)}" height="20" fill="${DEFAULT_TOKENS.border}" opacity="0.45"/>`;
@@ -1157,8 +1183,10 @@ export function renderBulletRange(spec) {
     // Target vertical marker tick
     const tx = xOf(target);
     s += `<line x1="${fmt(tx)}" y1="${fmt(cy - 11)}" x2="${fmt(tx)}" y2="${fmt(cy + 11)}" stroke="${DEFAULT_TOKENS.ink}" stroke-width="2.4"/>`;
-    // Direct readout on right
-    s += `<text x="${fmt(barX + barW + 10)}" y="${fmt(cy + 4)}" fill="${DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="700" font-family="${DEFAULT_TOKENS.fontMono}">${esc(it.display ?? defaultNumberFormat(actual, unit))} <tspan fill="${barCol}" font-size="10.5">(${ratio.toFixed(0)}%)</tspan></text>`;
+    // Direct readout on right (desktop)
+    if (!narrow) {
+      s += `<text x="${fmt(barX + barW + 10)}" y="${fmt(cy + 4)}" fill="${DEFAULT_TOKENS.ink}" font-size="11.5" font-weight="700" font-family="${DEFAULT_TOKENS.fontMono}">${esc(it.display ?? defaultNumberFormat(actual, unit))} <tspan fill="${barCol}" font-size="10.5">(${ratio.toFixed(0)}%)</tspan></text>`;
+    }
     s += '</g>';
   });
 

@@ -259,6 +259,33 @@ assert.ok(qbAnchor.includes('中位 150座') && !qbAnchor.includes('150.0座'), 
 assert.ok(qbAnchor.includes('fill="var(--ig-down, #b53d2d)" font-size="10.5" font-weight="700">大而挤<'), 'Explicit riskQuadrant should tint topRight risk');
 assert.ok(!qbAnchor.match(/data-ig-label="华中"[^>]*><circle[^>]*var\(--ig-down/), 'Median-intersection point must not auto-color as risk');
 
+// 15b. V2.4.2 regressions: direct-bar benchmark line paints behind value labels; bullet-range narrow 360px stacks cleanly without clipping
+const benchBar = renderChart('direct-bar', {
+  title: '回本月数',
+  unit: '个月',
+  benchmark: { value: 36, label: '回本上限' },
+  items: [
+    { entity: 'now', label: '当前净利', value: 77.8, role: 'risk' },
+    { entity: 'fix', label: '报损降至8%', value: 28.2 }
+  ]
+});
+const benchLineIdx = benchBar.indexOf('stroke-dasharray="4 3"');
+const firstRowIdx = benchBar.indexOf('data-ig-entity="now"');
+assert.ok(benchLineIdx > 0 && firstRowIdx > benchLineIdx, 'direct-bar benchmark dashed line must paint before row labels so text halo masks dashes');
+assert.ok(benchBar.includes('stroke-width:5px'), 'direct-bar direct value labels should carry a 5px paper halo');
+
+const brNarrow = renderChart('bullet-range', {
+  title: '单店月净利达标线',
+  unit: '万/月',
+  width: 360,
+  items: [
+    { entity: 'flag', label: '旗舰大店月净利', actual: 1.8, target: 5.83, max: 7.5, display: '1.8万/月' }
+  ]
+});
+assert.ok(brNarrow.includes('viewBox="0 0 360 '), 'narrow bullet-range should keep 360 viewBox');
+assert.ok(brNarrow.includes('x="350.0"') && brNarrow.includes('text-anchor="end"'), 'narrow bullet-range should right-align readout inside padR=10');
+assert.ok(brNarrow.includes('width="340.0"'), 'narrow bullet-range should span full 340px track instead of hardcoded desktop minimum');
+
 // 16. Every single one of the 82 chart types has a runnable schema that renders valid SVG
 assert.equal(Object.keys(CHART_SCHEMAS).length, CHART_TYPES.length, 'CHART_SCHEMAS must match CHART_TYPES count');
 for (const ct of CHART_TYPES) {

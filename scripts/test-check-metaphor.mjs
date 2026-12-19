@@ -43,4 +43,20 @@ const leak = auditMetaphorHTML(`
 assert.equal(leak.pass, false);
 assert.ok(leak.blockers.some(b => b.id === 'local-asset-path'));
 
-console.log('test-check-metaphor: PASS (5/5 checks)');
+// 5. Non-liquid Track A metaphor (e.g. KV-Cache memory block matrix) must NOT emit missing-glass-sheen warning
+const nonLiquid = auditMetaphorHTML(`
+  <style>:root{--surface:#0F172A}@media(prefers-reduced-motion:reduce){}</style>
+  <svg><defs><linearGradient id="block-grad"><stop offset="0" stop-color="#0EA5E9"/><stop offset="1" stop-color="#0369A1"/></linearGradient></defs><rect x="0" y="0" width="48" height="24" fill="url(#block-grad)"/></svg>
+`);
+assert.equal(nonLiquid.pass, true);
+assert.equal(nonLiquid.warnings.some(w => w.id === 'missing-glass-sheen'), false, 'Non-liquid metaphor should not trigger missing-glass-sheen');
+
+// 6. Liquid tank cutaway without glass/sheen/meniscus SHOULD still warn
+const liquidTank = auditMetaphorHTML(`
+  <style>:root{--surface:#0F172A}@media(prefers-reduced-motion:reduce){}</style>
+  <svg><defs><linearGradient id="tank-fill"><stop offset="0" stop-color="#0EA5E9"/><stop offset="1" stop-color="#0369A1"/></linearGradient></defs><rect id="reservoir-tank" width="48" height="80" fill="url(#tank-fill)"/></svg>
+`);
+assert.equal(liquidTank.pass, true);
+assert.equal(liquidTank.warnings.some(w => w.id === 'missing-glass-sheen'), true, 'Liquid tank cutaway without glass/sheen should warn');
+
+console.log('test-check-metaphor: PASS (7/7 checks)');

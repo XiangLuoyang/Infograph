@@ -181,7 +181,7 @@ export function renderLollipopDot(spec) {
     s += `<text x="${fmt(plotX - 10)}" y="${fmt(cy + 4)}" text-anchor="end" fill="${T.ink}" font-size="11.5" font-weight="${it.highlight ? 700 : 500}">${esc(it.label)}</text>`;
     s += `<line x1="${fmt(plotX)}" y1="${fmt(cy)}" x2="${fmt(ex)}" y2="${fmt(cy)}" stroke="${col}" stroke-width="${it.highlight ? 2.4 : 1.6}" opacity="0.72"/>`;
     s += `<circle cx="${fmt(ex)}" cy="${fmt(cy)}" r="${it.highlight ? 5.5 : 4.4}" fill="${col}" stroke="${T.surface}" stroke-width="1.2"/>`;
-    s += `<text x="${fmt(ex + 9)}" y="${fmt(cy + 4)}" fill="${it.highlight ? col : T.ink}" font-size="10.5" font-weight="${it.highlight ? 700 : 600}" font-family="${T.fontMono}">${esc(it.display ?? defaultFmt(val, unit))}</text>`;
+    s += `<text x="${fmt(ex + 9)}" y="${fmt(cy + 4)}" fill="${it.highlight ? col : T.ink}" font-size="10.5" font-weight="${it.highlight ? 700 : 600}" font-family="${T.fontMono}" style="paint-order:stroke;stroke:${T.surface};stroke-width:4px;stroke-linejoin:round">${esc(it.display ?? defaultFmt(val, unit))}</text>`;
     s += '</g>';
   });
 
